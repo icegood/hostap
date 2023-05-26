@@ -3399,8 +3399,13 @@ hostapd_interface_init_bss(struct hapd_interfaces *interfaces, const char *phy,
 		}
 	}
 
-	wpa_printf(MSG_INFO, "Configuration file: %s (phy %s)%s",
-		   config_fname, phy, iface ? "" : " --> new PHY");
+	if (!strncmp(config_fname, "data:", 5)) {
+		wpa_printf(MSG_INFO, "Configuration file: %s (phy %s)%s",
+		     "<inline>", phy, iface ? "" : " --> new PHY");
+	} else {
+		wpa_printf(MSG_INFO, "Configuration file: %s (phy %s)%s",
+		     config_fname, phy, iface ? "" : " --> new PHY");
+	}
 
 	conf = interfaces->config_read_cb(config_fname);
 	if (!conf)
