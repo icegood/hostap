@@ -396,11 +396,11 @@ static int error_handler(struct sockaddr_nl *nla, struct nlmsgerr *err,
 		len = strnlen((char *) nla_data(tb[NLMSGERR_ATTR_MSG]),
 			      nla_len(tb[NLMSGERR_ATTR_MSG]));
 		if (err_args->drv)
-			wpa_msg(err_args->drv->ctx, MSG_ERROR, "nl80211: kernel reports: %*s",
-				len, (char *) nla_data(tb[NLMSGERR_ATTR_MSG]));
+			wpa_msg(err_args->drv->ctx, MSG_ERROR, "nl80211: kernel reports: %*s (%d)",
+				len, (char *) nla_data(tb[NLMSGERR_ATTR_MSG]), err->error);
 		else
-			wpa_printf(MSG_ERROR, "nl80211: kernel reports: %*s",
-				   len, (char *) nla_data(tb[NLMSGERR_ATTR_MSG]));
+			wpa_printf(MSG_ERROR, "nl80211: kernel reports: %*s (%d)",
+				   len, (char *) nla_data(tb[NLMSGERR_ATTR_MSG]), err->error);
 	}
 
 	if (!err_args->err_info)
