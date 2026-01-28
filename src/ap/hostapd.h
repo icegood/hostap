@@ -929,7 +929,7 @@ static inline bool hostapd_mld_is_first_bss(struct hostapd_data *hapd)
 }
 
 #define for_each_mld_link(partner, self) \
-	if (false)
+	while (false)
 
 #endif /* CONFIG_IEEE80211BE */
 

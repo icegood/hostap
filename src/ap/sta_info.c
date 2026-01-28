@@ -219,8 +219,6 @@ static void __ap_free_sta(struct hostapd_data *hapd, struct sta_info *sta)
 }
 
 
-#ifdef CONFIG_IEEE80211BE
-
 void set_wpa_sm_for_each_partner_link(struct hostapd_data *hapd,
 				      struct sta_info *psta, void *wpa_sm)
 {
@@ -230,6 +228,7 @@ void set_wpa_sm_for_each_partner_link(struct hostapd_data *hapd,
 	if (!ap_sta_is_mld(hapd, psta))
 		return;
 
+#ifdef CONFIG_IEEE80211BE
 	for_each_mld_link(lhapd, hapd) {
 		if (lhapd == hapd)
 			continue;
@@ -238,6 +237,7 @@ void set_wpa_sm_for_each_partner_link(struct hostapd_data *hapd,
 		if (lsta)
 			lsta->wpa_sm = wpa_sm;
 	}
+#endif /* CONFIG_IEEE80211BE */
 }
 
 
@@ -252,7 +252,7 @@ void clear_wpa_sm_for_all_sta(struct hostapd_data *hapd,
 			      struct wpa_state_machine *wpa_sm)
 {
 	struct hostapd_data *lhapd;
-
+#ifdef CONFIG_IEEE80211BE
 	if (!hapd->mld)
 		return;
 
@@ -264,9 +264,8 @@ void clear_wpa_sm_for_all_sta(struct hostapd_data *hapd,
 				sta->wpa_sm = NULL;
 		}
 	}
-}
-
 #endif /* CONFIG_IEEE80211BE */
+}
 
 
 void ap_free_sta(struct hostapd_data *hapd, struct sta_info *sta)

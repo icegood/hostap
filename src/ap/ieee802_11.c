@@ -4975,7 +4975,6 @@ skip_wpa_ies:
 out:
 	if (resp != WLAN_STATUS_SUCCESS || assoc_wpa_sm) {
 		struct wpa_state_machine *sm = sta->wpa_sm;
-
 		clear_wpa_sm_for_all_sta(hapd, sm);
 		wpa_auth_sta_deinit(sm);
 
