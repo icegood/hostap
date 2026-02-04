@@ -1854,6 +1854,21 @@ int ap_switch_channel(struct wpa_supplicant *wpa_s,
 
 
 #ifdef CONFIG_CTRL_IFACE
+
+static int __ap_ctrl_iface_chanswitch(struct hostapd_iface *iface,
+				      struct csa_settings *settings)
+{
+#ifdef NEED_AP_MLME
+	if (!iface || !iface->bss[0])
+		return 0;
+
+	return hostapd_switch_channel(iface->bss[0], settings);
+#else
+	return -1;
+#endif
+}
+
+
 int ap_ctrl_iface_chanswitch(struct wpa_supplicant *wpa_s, const char *pos)
 {
 	struct csa_settings settings;
@@ -1861,11 +1876,11 @@ int ap_ctrl_iface_chanswitch(struct wpa_supplicant *wpa_s, const char *pos)
 	int ret;
 
 #ifdef CONFIG_AP
-	if (wpa_s->ap_iface)
+	if (wpa_s->ap_iface && wpa_s->ap_iface->bss[0])
 		iface = wpa_s->ap_iface;
 #endif /* CONFIG_AP */
 #ifdef CONFIG_MESH
-	if (!iface && wpa_s->ifmsh)
+	if (!iface && wpa_s->ifmsh && wpa_s->ifmsh->bss[0])
 		iface = wpa_s->ifmsh;
 #endif /* CONFIG_MESH */
 
@@ -1873,12 +1888,14 @@ int ap_ctrl_iface_chanswitch(struct wpa_supplicant *wpa_s, const char *pos)
 		return -1;
 
 	ret = hostapd_parse_csa_settings(iface, pos, &settings);
-	if (ret)
-		return ret;
 
 	settings.link_id = -1;
 
-	return ap_switch_channel(wpa_s, &settings);
+	ret = __ap_ctrl_iface_chanswitch(wpa_s->ap_iface, &settings);
+	if (ret)
+		return ret;
+
+	return __ap_ctrl_iface_chanswitch(wpa_s->ifmsh, &settings);
 }
 #endif /* CONFIG_CTRL_IFACE */
 
