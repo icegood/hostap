@@ -6710,8 +6710,7 @@ static void nl80211_teardown_ap(struct i802_bss *bss)
 	}
 
 	nl80211_put_wiphy_data_ap(bss);
-	if (bss->flink)
-		bss->flink->beacon_set = 0;
+	wpa_driver_nl80211_del_beacon_all(bss);
 }
 
 
