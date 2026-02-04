@@ -407,7 +407,11 @@ hostapd_interface_init(struct hapd_interfaces *interfaces, const char *if_name,
 	struct hostapd_iface *iface;
 	int k;
 
-	wpa_printf(MSG_DEBUG, "Configuration file: %s", config_fname);
+	if (!strncmp(config_fname, "data:", 5)) {
+		wpa_printf(MSG_DEBUG, "Configuration file: %s", "<inline>");
+	} else {
+		wpa_printf(MSG_DEBUG, "Configuration file: %s", config_fname);
+	}
 	iface = hostapd_init(interfaces, config_fname);
 	if (!iface)
 		return NULL;
