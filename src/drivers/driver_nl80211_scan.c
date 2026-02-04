@@ -440,6 +440,9 @@ int wpa_driver_nl80211_scan(struct i802_bss *bss,
 			if (bss->valid_links)
 				goto fail;
 
+			if (ret == -EBUSY)
+				goto fail;
+
 			drv->ap_scan_as_station = drv->nlmode;
 			if (wpa_driver_nl80211_set_mode(
 				    bss, NL80211_IFTYPE_STATION) ||
