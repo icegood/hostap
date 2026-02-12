@@ -417,7 +417,7 @@ int eap_server_tls_phase1(struct eap_sm *sm, struct eap_ssl_data *data)
 				return -1;
 			}
 			wpabuf_put_buf(data->tls_out, encr);
-			wpa_hexdump_buf(MSG_DEBUG,
+			wpa_hexdump_buf(
 					"EAP-TLS: Data appended to the message",
 					encr);
 			wpabuf_free(encr);
@@ -434,7 +434,7 @@ static int eap_server_tls_reassemble(struct eap_ssl_data *data, u8 flags,
 	unsigned int tls_msg_len = 0;
 	const u8 *end = *pos + *left;
 
-	wpa_hexdump(MSG_MSGDUMP, "SSL: Received data", *pos, *left);
+	wpa_hexdump("SSL: Received data", *pos, *left);
 
 	if (flags & EAP_TLS_FLAGS_LENGTH_INCLUDED) {
 		if (*left < 4) {

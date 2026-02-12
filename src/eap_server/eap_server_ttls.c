@@ -223,7 +223,7 @@ static int eap_ttls_avp_parse(struct wpabuf *buf, struct eap_ttls_avp *parse)
 			dlen -= 4;
 		}
 
-		wpa_hexdump(MSG_DEBUG, "EAP-TTLS: AVP data", dpos, dlen);
+		wpa_hexdump("EAP-TTLS: AVP data", dpos, dlen);
 
 		if (vendor_id == 0 && avp_code == RADIUS_ATTR_EAP_MESSAGE) {
 			wpa_printf(MSG_DEBUG, "EAP-TTLS: AVP - EAP Message");
@@ -251,7 +251,7 @@ static int eap_ttls_avp_parse(struct wpabuf *buf, struct eap_ttls_avp *parse)
 			}
 		} else if (vendor_id == 0 &&
 			   avp_code == RADIUS_ATTR_USER_NAME) {
-			wpa_hexdump_ascii(MSG_DEBUG, "EAP-TTLS: User-Name",
+			wpa_hexdump_ascii("EAP-TTLS: User-Name",
 					  dpos, dlen);
 			parse->user_name = dpos;
 			parse->user_name_len = dlen;
@@ -263,42 +263,42 @@ static int eap_ttls_avp_parse(struct wpabuf *buf, struct eap_ttls_avp *parse)
 			       password[password_len - 1] == '\0') {
 				password_len--;
 			}
-			wpa_hexdump_ascii_key(MSG_DEBUG, "EAP-TTLS: "
+			wpa_hexdump_ascii_key("EAP-TTLS: "
 					      "User-Password (PAP)",
 					      password, password_len);
 			parse->user_password = password;
 			parse->user_password_len = password_len;
 		} else if (vendor_id == 0 &&
 			   avp_code == RADIUS_ATTR_CHAP_CHALLENGE) {
-			wpa_hexdump(MSG_DEBUG,
+			wpa_hexdump(
 				    "EAP-TTLS: CHAP-Challenge (CHAP)",
 				    dpos, dlen);
 			parse->chap_challenge = dpos;
 			parse->chap_challenge_len = dlen;
 		} else if (vendor_id == 0 &&
 			   avp_code == RADIUS_ATTR_CHAP_PASSWORD) {
-			wpa_hexdump(MSG_DEBUG,
+			wpa_hexdump(
 				    "EAP-TTLS: CHAP-Password (CHAP)",
 				    dpos, dlen);
 			parse->chap_password = dpos;
 			parse->chap_password_len = dlen;
 		} else if (vendor_id == RADIUS_VENDOR_ID_MICROSOFT &&
 			   avp_code == RADIUS_ATTR_MS_CHAP_CHALLENGE) {
-			wpa_hexdump(MSG_DEBUG,
+			wpa_hexdump(
 				    "EAP-TTLS: MS-CHAP-Challenge",
 				    dpos, dlen);
 			parse->mschap_challenge = dpos;
 			parse->mschap_challenge_len = dlen;
 		} else if (vendor_id == RADIUS_VENDOR_ID_MICROSOFT &&
 			   avp_code == RADIUS_ATTR_MS_CHAP_RESPONSE) {
-			wpa_hexdump(MSG_DEBUG,
+			wpa_hexdump(
 				    "EAP-TTLS: MS-CHAP-Response (MSCHAP)",
 				    dpos, dlen);
 			parse->mschap_response = dpos;
 			parse->mschap_response_len = dlen;
 		} else if (vendor_id == RADIUS_VENDOR_ID_MICROSOFT &&
 			   avp_code == RADIUS_ATTR_MS_CHAP2_RESPONSE) {
-			wpa_hexdump(MSG_DEBUG,
+			wpa_hexdump(
 				    "EAP-TTLS: MS-CHAP2-Response (MSCHAPV2)",
 				    dpos, dlen);
 			parse->mschap2_response = dpos;
@@ -401,7 +401,7 @@ static struct wpabuf * eap_ttls_build_phase2_eap_req(
 	if (buf == NULL)
 		return NULL;
 
-	wpa_hexdump_buf_key(MSG_DEBUG,
+	wpa_hexdump_buf_key(
 			    "EAP-TTLS/EAP: Encapsulate Phase 2 data", buf);
 
 	buf = eap_ttls_avp_encapsulate(buf, RADIUS_ATTR_EAP_MESSAGE, 1);
@@ -411,7 +411,7 @@ static struct wpabuf * eap_ttls_build_phase2_eap_req(
 		return NULL;
 	}
 
-	wpa_hexdump_buf_key(MSG_DEBUG, "EAP-TTLS/EAP: Encrypt encapsulated "
+	wpa_hexdump_buf_key("EAP-TTLS/EAP: Encrypt encapsulated "
 			    "Phase 2 data", buf);
 
 	encr_req = eap_server_tls_encrypt(sm, &data->ssl, buf);
@@ -453,7 +453,7 @@ static struct wpabuf * eap_ttls_build_phase2_mschapv2(
 	}
 
 	wpabuf_set(&msgbuf, req, pos - req);
-	wpa_hexdump_buf_key(MSG_DEBUG, "EAP-TTLS/MSCHAPV2: Encrypting Phase 2 "
+	wpa_hexdump_buf_key("EAP-TTLS/MSCHAPV2: Encrypting Phase 2 "
 			    "data", &msgbuf);
 
 	encr_req = eap_server_tls_encrypt(sm, &data->ssl, &msgbuf);
@@ -682,9 +682,9 @@ static void eap_ttls_process_phase2_mschap(struct eap_sm *sm,
 		eap_ttls_valid_session(sm, data);
 	} else {
 		wpa_printf(MSG_DEBUG, "EAP-TTLS/MSCHAP: Invalid NT-Response");
-		wpa_hexdump(MSG_MSGDUMP, "EAP-TTLS/MSCHAP: Received",
+		wpa_hexdump("EAP-TTLS/MSCHAP: Received",
 			    response + 2 + 24, 24);
-		wpa_hexdump(MSG_MSGDUMP, "EAP-TTLS/MSCHAP: Expected",
+		wpa_hexdump("EAP-TTLS/MSCHAP: Expected",
 			    nt_response, 24);
 		eap_ttls_state(data, FAILURE);
 	}
@@ -762,11 +762,11 @@ static void eap_ttls_process_phase2_mschapv2(struct eap_sm *sm,
 	auth_challenge = challenge;
 	peer_challenge = response + 2;
 
-	wpa_hexdump_ascii(MSG_MSGDUMP, "EAP-TTLS/MSCHAPV2: User",
+	wpa_hexdump_ascii("EAP-TTLS/MSCHAPV2: User",
 			  username, username_len);
-	wpa_hexdump(MSG_MSGDUMP, "EAP-TTLS/MSCHAPV2: auth_challenge",
+	wpa_hexdump("EAP-TTLS/MSCHAPV2: auth_challenge",
 		    auth_challenge, EAP_TTLS_MSCHAPV2_CHALLENGE_LEN);
-	wpa_hexdump(MSG_MSGDUMP, "EAP-TTLS/MSCHAPV2: peer_challenge",
+	wpa_hexdump("EAP-TTLS/MSCHAPV2: peer_challenge",
 		    peer_challenge, EAP_TTLS_MSCHAPV2_CHALLENGE_LEN);
 
 	if (sm->user->password_hash) {
@@ -816,9 +816,9 @@ static void eap_ttls_process_phase2_mschapv2(struct eap_sm *sm,
 	} else {
 		wpa_printf(MSG_DEBUG, "EAP-TTLS/MSCHAPV2: Invalid "
 			   "NT-Response");
-		wpa_hexdump(MSG_MSGDUMP, "EAP-TTLS/MSCHAPV2: Received",
+		wpa_hexdump("EAP-TTLS/MSCHAPV2: Received",
 			    rx_resp, 24);
-		wpa_hexdump(MSG_MSGDUMP, "EAP-TTLS/MSCHAPV2: Expected",
+		wpa_hexdump("EAP-TTLS/MSCHAPV2: Expected",
 			    nt_response, 24);
 		data->mschapv2_resp_ok = 0;
 	}
@@ -871,7 +871,7 @@ static void eap_ttls_process_phase2_eap_response(struct eap_sm *sm,
 
 	if (in_len > sizeof(*hdr) && *pos == EAP_TYPE_NAK) {
 		left = in_len - sizeof(*hdr);
-		wpa_hexdump(MSG_DEBUG, "EAP-TTLS/EAP: Phase2 type Nak'ed; "
+		wpa_hexdump("EAP-TTLS/EAP: Phase2 type Nak'ed; "
 			    "allowed types", pos + 1, left - 1);
 		eap_sm_process_nak(sm, pos + 1, left - 1);
 		if (sm->user && sm->user_eap_method_index < EAP_MAX_METHODS &&
@@ -926,7 +926,7 @@ static void eap_ttls_process_phase2_eap_response(struct eap_sm *sm,
 	switch (data->state) {
 	case PHASE2_START:
 		if (eap_user_get(sm, sm->identity, sm->identity_len, 1) != 0) {
-			wpa_hexdump_ascii(MSG_DEBUG, "EAP_TTLS: Phase2 "
+			wpa_hexdump_ascii("EAP_TTLS: Phase2 "
 					  "Identity not found in the user "
 					  "database",
 					  sm->identity, sm->identity_len);
@@ -1040,7 +1040,7 @@ static void eap_ttls_process_phase2(struct eap_sm *sm,
 		return;
 	}
 
-	wpa_hexdump_buf_key(MSG_DEBUG, "EAP-TTLS: Decrypted Phase 2 EAP",
+	wpa_hexdump_buf_key("EAP-TTLS: Decrypted Phase 2 EAP",
 			    in_decrypted);
 
 	if (eap_ttls_avp_parse(in_decrypted, &parse) < 0) {
@@ -1234,7 +1234,7 @@ static void eap_ttls_process(struct eap_sm *sm, void *priv,
 
 	pos++;
 	id_len = *pos++;
-	wpa_hexdump_ascii(MSG_DEBUG, "EAP-TTLS: Identity from cached session",
+	wpa_hexdump_ascii("EAP-TTLS: Identity from cached session",
 			  pos, id_len);
 	os_free(sm->identity);
 	sm->identity = os_malloc(id_len ? id_len : 1);
@@ -1248,7 +1248,7 @@ static void eap_ttls_process(struct eap_sm *sm, void *priv,
 	sm->identity_len = id_len;
 
 	if (eap_user_get(sm, sm->identity, sm->identity_len, 1) != 0) {
-		wpa_hexdump_ascii(MSG_DEBUG, "EAP-TTLS: Phase2 Identity not found in the user database",
+		wpa_hexdump_ascii("EAP-TTLS: Phase2 Identity not found in the user database",
 				  sm->identity, sm->identity_len);
 		eap_ttls_state(data, FAILURE);
 		return;
@@ -1293,7 +1293,7 @@ static u8 * eap_ttls_getKey(struct eap_sm *sm, void *priv, size_t *len)
 					       EAP_TLS_KEY_LEN + EAP_EMSK_LEN);
 	if (eapKeyData) {
 		*len = EAP_TLS_KEY_LEN;
-		wpa_hexdump_key(MSG_DEBUG, "EAP-TTLS: Derived key",
+		wpa_hexdump_key("EAP-TTLS: Derived key",
 				eapKeyData, EAP_TLS_KEY_LEN);
 	} else {
 		wpa_printf(MSG_DEBUG, "EAP-TTLS: Failed to derive key");
@@ -1356,7 +1356,7 @@ static u8 * eap_ttls_get_emsk(struct eap_sm *sm, void *priv, size_t *len)
 
 	if (emsk) {
 		*len = EAP_EMSK_LEN;
-		wpa_hexdump(MSG_DEBUG, "EAP-TTLS: Derived EMSK",
+		wpa_hexdump("EAP-TTLS: Derived EMSK",
 			    emsk, EAP_EMSK_LEN);
 	} else {
 		wpa_printf(MSG_DEBUG, "EAP-TTLS: Failed to derive EMSK");

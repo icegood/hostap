@@ -195,7 +195,7 @@ void pmksa_cache_to_eapol_data(struct hostapd_data *hapd,
 			os_memcpy(eapol->identity, entry->identity,
 				  entry->identity_len);
 		}
-		wpa_hexdump_ascii(MSG_DEBUG, "STA identity from PMKSA",
+		wpa_hexdump_ascii("STA identity from PMKSA",
 				  eapol->identity, eapol->identity_len);
 	}
 
@@ -254,7 +254,7 @@ static void pmksa_cache_link_entry(struct rsn_pmksa_cache *pmksa,
 		pmksa_cache_set_expiration(pmksa);
 	wpa_printf(MSG_DEBUG, "RSN: added PMKSA cache entry for " MACSTR,
 		   MAC2STR(entry->spa));
-	wpa_hexdump(MSG_DEBUG, "RSN: added PMKID", entry->pmkid, PMKID_LEN);
+	wpa_hexdump("RSN: added PMKID", entry->pmkid, PMKID_LEN);
 }
 
 

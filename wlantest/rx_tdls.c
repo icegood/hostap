@@ -82,8 +82,8 @@ static int tdls_derive_tpk(struct wlantest_tdls *tdls, const u8 *bssid,
 		return 0;
 
 	f = (const struct rsn_ftie *) ftie;
-	wpa_hexdump(MSG_DEBUG, "TDLS ANonce", f->anonce, WPA_NONCE_LEN);
-	wpa_hexdump(MSG_DEBUG, "TDLS SNonce", f->snonce, WPA_NONCE_LEN);
+	wpa_hexdump("TDLS ANonce", f->anonce, WPA_NONCE_LEN);
+	wpa_hexdump("TDLS SNonce", f->snonce, WPA_NONCE_LEN);
 
 	/*
 	 * IEEE Std 802.11z-2010 8.5.9.1:
@@ -99,7 +99,7 @@ static int tdls_derive_tpk(struct wlantest_tdls *tdls, const u8 *bssid,
 		nonce[1] = f->anonce;
 	}
 	sha256_vector(2, nonce, len, key_input);
-	wpa_hexdump_key(MSG_DEBUG, "TDLS: TPK-Key-Input",
+	wpa_hexdump_key("TDLS: TPK-Key-Input",
 			key_input, SHA256_MAC_LEN);
 
 	/*
@@ -118,13 +118,13 @@ static int tdls_derive_tpk(struct wlantest_tdls *tdls, const u8 *bssid,
 		os_memcpy(data + ETH_ALEN, tdls->init->addr, ETH_ALEN);
 	}
 	os_memcpy(data + 2 * ETH_ALEN, bssid, ETH_ALEN);
-	wpa_hexdump(MSG_DEBUG, "TDLS: KDF Context", data, sizeof(data));
+	wpa_hexdump("TDLS: KDF Context", data, sizeof(data));
 
 	sha256_prf(key_input, SHA256_MAC_LEN, "TDLS PMK", data, sizeof(data),
 		   (u8 *) &tdls->tpk, sizeof(tdls->tpk));
-	wpa_hexdump_key(MSG_DEBUG, "TDLS: TPK-KCK",
+	wpa_hexdump_key("TDLS: TPK-KCK",
 			tdls->tpk.kck, sizeof(tdls->tpk.kck));
-	wpa_hexdump_key(MSG_DEBUG, "TDLS: TPK-TK",
+	wpa_hexdump_key("TDLS: TPK-TK",
 			tdls->tpk.tk, sizeof(tdls->tpk.tk));
 
 	return 1;
@@ -178,13 +178,13 @@ static int tdls_verify_mic(struct wlantest *wt, struct wlantest_tdls *tdls,
 	os_memset(tmp_ftie->mic, 0, 16);
 	pos += elems->ftie_len;
 
-	wpa_hexdump(MSG_DEBUG, "TDLS: Data for FTIE MIC", buf, pos - buf);
-	wpa_hexdump_key(MSG_DEBUG, "TDLS: KCK", tdls->tpk.kck, 16);
+	wpa_hexdump("TDLS: Data for FTIE MIC", buf, pos - buf);
+	wpa_hexdump_key("TDLS: KCK", tdls->tpk.kck, 16);
 	ret = omac1_aes_128(tdls->tpk.kck, buf, pos - buf, mic);
 	os_free(buf);
 	if (ret)
 		return -1;
-	wpa_hexdump(MSG_DEBUG, "TDLS: FTIE MIC", mic, 16);
+	wpa_hexdump("TDLS: FTIE MIC", mic, 16);
 	rx_ftie = (const struct rsn_ftie *) elems->ftie;
 
 	if (os_memcmp(mic, rx_ftie->mic, 16) == 0) {
@@ -517,13 +517,13 @@ static int tdls_verify_mic_teardown(struct wlantest *wt,
 	os_memset(tmp_ftie->mic, 0, 16);
 	pos += elems->ftie_len;
 
-	wpa_hexdump(MSG_DEBUG, "TDLS: Data for FTIE MIC", buf, pos - buf);
-	wpa_hexdump_key(MSG_DEBUG, "TDLS: KCK", tdls->tpk.kck, 16);
+	wpa_hexdump("TDLS: Data for FTIE MIC", buf, pos - buf);
+	wpa_hexdump_key("TDLS: KCK", tdls->tpk.kck, 16);
 	ret = omac1_aes_128(tdls->tpk.kck, buf, pos - buf, mic);
 	os_free(buf);
 	if (ret)
 		return -1;
-	wpa_hexdump(MSG_DEBUG, "TDLS: FTIE MIC", mic, 16);
+	wpa_hexdump("TDLS: FTIE MIC", mic, 16);
 	rx_ftie = (const struct rsn_ftie *) elems->ftie;
 
 	if (os_memcmp(mic, rx_ftie->mic, 16) == 0) {
@@ -576,7 +576,7 @@ static void rx_data_tdls(struct wlantest *wt, const u8 *bssid,
 {
 	/* data contains the payload of a TDLS Action frame */
 	if (len < 2 || data[0] != WLAN_ACTION_TDLS) {
-		wpa_hexdump(MSG_DEBUG, "Unrecognized encapsulated TDLS frame",
+		wpa_hexdump("Unrecognized encapsulated TDLS frame",
 			    data, len);
 		return;
 	}
@@ -610,7 +610,7 @@ void rx_data_80211_encap(struct wlantest *wt, const u8 *bssid,
 			 const u8 *sta_addr, const u8 *dst, const u8 *src,
 			 const u8 *data, size_t len)
 {
-	wpa_hexdump(MSG_EXCESSIVE, "802.11 data encap frame", data, len);
+	wpa_hexdump("802.11 data encap frame", data, len);
 	if (len < 1)
 		return;
 	if (data[0] == 0x02)

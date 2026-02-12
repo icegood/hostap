@@ -49,9 +49,9 @@ static void test_vector_tkip(void)
 	wpa_printf(MSG_INFO, "\nIEEE Std 802.11-2012, M.6.3 TKIP test "
 		   "vector\n");
 
-	wpa_hexdump(MSG_INFO, "TK", tk, sizeof(tk));
-	wpa_hexdump(MSG_INFO, "PN", pn, sizeof(pn));
-	wpa_hexdump(MSG_INFO, "Plaintext MPDU", frame, sizeof(frame));
+	wpa_hexdump("TK", tk, sizeof(tk));
+	wpa_hexdump("PN", pn, sizeof(pn));
+	wpa_hexdump("Plaintext MPDU", frame, sizeof(frame));
 
 	enc = tkip_encrypt(tk, frame, sizeof(frame), 24, NULL, pn, 0, &enc_len);
 	if (enc == NULL) {
@@ -59,7 +59,7 @@ static void test_vector_tkip(void)
 		return;
 	}
 
-	wpa_hexdump(MSG_INFO, "Encrypted MPDU (without FCS)", enc, enc_len);
+	wpa_hexdump("Encrypted MPDU (without FCS)", enc, enc_len);
 
 	wpa_debug_level = MSG_INFO;
 	plain = tkip_decrypt(tk, (const struct ieee80211_hdr *) enc,
@@ -74,7 +74,7 @@ static void test_vector_tkip(void)
 
 	if (plain_len != sizeof(frame) - 24 ||
 	    os_memcmp(plain, frame + 24, plain_len) != 0) {
-		wpa_hexdump(MSG_ERROR, "Decryption result did not match",
+		wpa_hexdump("Decryption result did not match",
 			    plain, plain_len);
 	}
 
@@ -102,10 +102,10 @@ static void test_vector_ccmp(void)
 	wpa_printf(MSG_INFO, "\nIEEE Std 802.11-2012, M.6.4 CCMP test "
 		   "vector\n");
 
-	wpa_hexdump(MSG_INFO, "TK", tk, sizeof(tk));
-	wpa_hexdump(MSG_INFO, "PN", pn, sizeof(pn));
-	wpa_hexdump(MSG_INFO, "802.11 Header", frame, 24);
-	wpa_hexdump(MSG_INFO, "Plaintext Data", frame + 24, sizeof(frame) - 24);
+	wpa_hexdump("TK", tk, sizeof(tk));
+	wpa_hexdump("PN", pn, sizeof(pn));
+	wpa_hexdump("802.11 Header", frame, 24);
+	wpa_hexdump("Plaintext Data", frame + 24, sizeof(frame) - 24);
 
 	enc = ccmp_encrypt(tk, frame, sizeof(frame), 24, NULL, NULL, NULL, NULL,
 			   pn, 0, &enc_len);
@@ -114,9 +114,9 @@ static void test_vector_ccmp(void)
 		return;
 	}
 
-	wpa_hexdump(MSG_INFO, "Encrypted MPDU (without FCS)", enc, enc_len);
+	wpa_hexdump("Encrypted MPDU (without FCS)", enc, enc_len);
 	WPA_PUT_LE32(fcs, ieee80211_crc32(enc, enc_len));
-	wpa_hexdump(MSG_INFO, "FCS", fcs, sizeof(fcs));
+	wpa_hexdump("FCS", fcs, sizeof(fcs));
 
 	wpa_debug_level = MSG_INFO;
 	plain = ccmp_decrypt(tk, (const struct ieee80211_hdr *) enc,
@@ -132,7 +132,7 @@ static void test_vector_ccmp(void)
 
 	if (plain_len != sizeof(frame) - 24 ||
 	    os_memcmp(plain, frame + 24, plain_len) != 0) {
-		wpa_hexdump(MSG_ERROR, "Decryption result did not match",
+		wpa_hexdump("Decryption result did not match",
 			    plain, plain_len);
 	}
 
@@ -193,11 +193,11 @@ static void test_vector_ccmp_pv1(void)
 		   sc, WLAN_GET_SEQ_FRAG(sc), WLAN_GET_SEQ_SEQ(sc));
 	wpa_printf(MSG_INFO, "TID = %u", tid);
 	wpa_printf(MSG_INFO, "Key ID: %u", key_id);
-	wpa_hexdump(MSG_INFO, "TK", tk, sizeof(tk));
+	wpa_hexdump("TK", tk, sizeof(tk));
 	wpa_printf(MSG_INFO, "PN = SC||BPN");
 	WPA_PUT_LE16(&pn[0], sc);
 	WPA_PUT_LE32(&pn[2], bpn);
-	wpa_hexdump(MSG_INFO, "PN (PN0..PN5)", pn, sizeof(pn));
+	wpa_hexdump("PN (PN0..PN5)", pn, sizeof(pn));
 
 	wpa_printf(MSG_INFO,
 		   "\nPV1 test vector #1:\nHeader compression used and A3 was previously stored at the receiver");
@@ -231,8 +231,8 @@ static void test_vector_ccmp_pv1(void)
 		   WLAN_GET_SEQ_FRAG(sc), WLAN_GET_SEQ_SEQ(sc));
 	wpa_printf(MSG_INFO, "A3 not present; corresponds to 02:d2:e1:28:a5:7c in uncompressed header");
 	wpa_printf(MSG_INFO, "A4 not present");
-	wpa_hexdump(MSG_INFO, "Plaintext Frame Header", frame1, 12);
-	wpa_hexdump(MSG_INFO, "Plaintext Frame Body",
+	wpa_hexdump("Plaintext Frame Header", frame1, 12);
+	wpa_hexdump("Plaintext Frame Body",
 		    frame1 + 12, sizeof(frame1) - 12);
 
 	enc = ccmp_encrypt_pv1(tk, &frame1[2], sa, da, frame1, sizeof(frame1),
@@ -242,11 +242,11 @@ static void test_vector_ccmp_pv1(void)
 		return;
 	}
 
-	wpa_hexdump(MSG_INFO, "Encrypted Frame Header", enc, 12);
-	wpa_hexdump(MSG_INFO, "Encrypted Frame Frame Body",
+	wpa_hexdump("Encrypted Frame Header", enc, 12);
+	wpa_hexdump("Encrypted Frame Frame Body",
 		    enc + 12, enc_len - 12);
 	WPA_PUT_LE32(fcs, ieee80211_crc32(enc, enc_len));
-	wpa_hexdump(MSG_INFO, "Encrypted Frame FCS", fcs, sizeof(fcs));
+	wpa_hexdump("Encrypted Frame FCS", fcs, sizeof(fcs));
 
 	wpa_printf(MSG_INFO,
 		   "\nPV1 test vector #2:\nHeader compression used and A3 was not previously stored at the receiver");
@@ -280,8 +280,8 @@ static void test_vector_ccmp_pv1(void)
 		   WLAN_GET_SEQ_FRAG(sc), WLAN_GET_SEQ_SEQ(sc));
 	wpa_printf(MSG_INFO, "A3=" MACSTR, MAC2STR(&frame2[12]));
 	wpa_printf(MSG_INFO, "A4 not present");
-	wpa_hexdump(MSG_INFO, "Plaintext Frame Header", frame2, 18);
-	wpa_hexdump(MSG_INFO, "Plaintext Frame Body",
+	wpa_hexdump("Plaintext Frame Header", frame2, 18);
+	wpa_hexdump("Plaintext Frame Body",
 		    frame2 + 18, sizeof(frame2) - 18);
 
 	enc = ccmp_encrypt_pv1(tk, &frame2[2], sa, &frame2[12],
@@ -292,11 +292,11 @@ static void test_vector_ccmp_pv1(void)
 		return;
 	}
 
-	wpa_hexdump(MSG_INFO, "Encrypted Frame Header", enc, 18);
-	wpa_hexdump(MSG_INFO, "Encrypted Frame Frame Body",
+	wpa_hexdump("Encrypted Frame Header", enc, 18);
+	wpa_hexdump("Encrypted Frame Frame Body",
 		    enc + 18, enc_len - 18);
 	WPA_PUT_LE32(fcs, ieee80211_crc32(enc, enc_len));
-	wpa_hexdump(MSG_INFO, "Encrypted Frame FCS", fcs, sizeof(fcs));
+	wpa_hexdump("Encrypted Frame FCS", fcs, sizeof(fcs));
 
 	wpa_printf(MSG_INFO,
 		   "\nPV1 test vector #3:\nType 3 frame from SA to DA(=BSSID) (i.e., no separate DA in this example)");
@@ -324,8 +324,8 @@ static void test_vector_ccmp_pv1(void)
 	wpa_printf(MSG_INFO,
 		   "A3 not present; corresponds to 02:d2:e1:28:a5:7c in uncompressed header");
 	wpa_printf(MSG_INFO, "A4 not present");
-	wpa_hexdump(MSG_INFO, "Plaintext Frame Header", frame3, 16);
-	wpa_hexdump(MSG_INFO, "Plaintext Frame Body",
+	wpa_hexdump("Plaintext Frame Header", frame3, 16);
+	wpa_hexdump("Plaintext Frame Body",
 		    frame3 + 16, sizeof(frame3) - 16);
 
 	enc = ccmp_encrypt_pv1(tk, &frame3[2], &frame3[8], da,
@@ -336,11 +336,11 @@ static void test_vector_ccmp_pv1(void)
 		return;
 	}
 
-	wpa_hexdump(MSG_INFO, "Encrypted Frame Header", enc, 16);
-	wpa_hexdump(MSG_INFO, "Encrypted Frame Frame Body",
+	wpa_hexdump("Encrypted Frame Header", enc, 16);
+	wpa_hexdump("Encrypted Frame Frame Body",
 		    enc + 16, enc_len - 16);
 	WPA_PUT_LE32(fcs, ieee80211_crc32(enc, enc_len));
-	wpa_hexdump(MSG_INFO, "Encrypted Frame FCS", fcs, sizeof(fcs));
+	wpa_hexdump("Encrypted Frame FCS", fcs, sizeof(fcs));
 }
 
 
@@ -363,9 +363,9 @@ static void test_vector_bip(void)
 	wpa_printf(MSG_INFO, "\nIEEE Std 802.11-2012, M.9.1 BIP with broadcast "
 		   "Deauthentication frame\n");
 
-	wpa_hexdump(MSG_INFO, "IGTK", igtk, sizeof(igtk));
+	wpa_hexdump("IGTK", igtk, sizeof(igtk));
 	wpa_printf(MSG_INFO, "IPN: 0x%llx", (long long unsigned int) ipn);
-	wpa_hexdump(MSG_INFO, "Plaintext frame", frame, sizeof(frame));
+	wpa_hexdump("Plaintext frame", frame, sizeof(frame));
 
 	prot = bip_protect(igtk, sizeof(igtk), frame, sizeof(frame),
 			   ipn, 4, &prot_len);
@@ -374,7 +374,7 @@ static void test_vector_bip(void)
 		return;
 	}
 
-	wpa_hexdump(MSG_INFO, "Protected MPDU (without FCS)", prot, prot_len);
+	wpa_hexdump("Protected MPDU (without FCS)", prot, prot_len);
 	os_free(prot);
 }
 
@@ -403,9 +403,9 @@ static void test_vector_bip_s1g_beacon(void)
 	wpa_printf(MSG_INFO,
 		   "\nIEEE P802.11REVme/D4.0, J.9.2 S1G Beacon frame with BIP-CMAC-128, no optional header fields, S1G Beacon Compatibility element in body\n");
 
-	wpa_hexdump(MSG_INFO, "IGTK", igtk, sizeof(igtk));
-	wpa_hexdump(MSG_INFO, "IPN", ipn, sizeof(ipn));
-	wpa_hexdump(MSG_INFO, "Plaintext frame", frame, sizeof(frame));
+	wpa_hexdump("IGTK", igtk, sizeof(igtk));
+	wpa_hexdump("IPN", ipn, sizeof(ipn));
+	wpa_hexdump("Plaintext frame", frame, sizeof(frame));
 
 	prot = bip_protect_s1g_beacon(igtk, sizeof(igtk), frame, sizeof(frame),
 				      ipn, 7, false, &prot_len);
@@ -415,7 +415,7 @@ static void test_vector_bip_s1g_beacon(void)
 		return;
 	}
 
-	wpa_hexdump(MSG_INFO, "Protected MPDU (without FCS)", prot, prot_len);
+	wpa_hexdump("Protected MPDU (without FCS)", prot, prot_len);
 	os_free(prot);
 }
 
@@ -442,9 +442,9 @@ static void test_vector_bip_s1g_beacon_ext(void)
 	wpa_printf(MSG_INFO,
 		   "\nIEEE P802.11REVme/D4.0, J.9.2 S1G Beacon frame with BIP-CMAC-128, all optional header fields, no body elements\n");
 
-	wpa_hexdump(MSG_INFO, "IGTK", igtk, sizeof(igtk));
-	wpa_hexdump(MSG_INFO, "IPN", ipn, sizeof(ipn));
-	wpa_hexdump(MSG_INFO, "Plaintext frame", frame, sizeof(frame));
+	wpa_hexdump("IGTK", igtk, sizeof(igtk));
+	wpa_hexdump("IPN", ipn, sizeof(ipn));
+	wpa_hexdump("Plaintext frame", frame, sizeof(frame));
 
 	prot = bip_protect_s1g_beacon(igtk, sizeof(igtk), frame, sizeof(frame),
 				      ipn, 6, false, &prot_len);
@@ -454,7 +454,7 @@ static void test_vector_bip_s1g_beacon_ext(void)
 		return;
 	}
 
-	wpa_hexdump(MSG_INFO, "Protected MPDU (without FCS)", prot, prot_len);
+	wpa_hexdump("Protected MPDU (without FCS)", prot, prot_len);
 	os_free(prot);
 }
 
@@ -483,9 +483,9 @@ static void test_vector_bip_s1g_beacon_bce(void)
 	wpa_printf(MSG_INFO,
 		   "\nIEEE P802.11REVme/D4.0, J.9.2 S1G Beacon frame with BIP-CMAC-128 using BCE, no optional header fields, S1G Beacon Compatibility element in body\n");
 
-	wpa_hexdump(MSG_INFO, "IGTK", igtk, sizeof(igtk));
-	wpa_hexdump(MSG_INFO, "IPN", ipn, sizeof(ipn));
-	wpa_hexdump(MSG_INFO, "Plaintext frame", frame, sizeof(frame));
+	wpa_hexdump("IGTK", igtk, sizeof(igtk));
+	wpa_hexdump("IPN", ipn, sizeof(ipn));
+	wpa_hexdump("Plaintext frame", frame, sizeof(frame));
 
 	prot = bip_protect_s1g_beacon(igtk, sizeof(igtk), frame, sizeof(frame),
 				      ipn, 7, true, &prot_len);
@@ -495,7 +495,7 @@ static void test_vector_bip_s1g_beacon_bce(void)
 		return;
 	}
 
-	wpa_hexdump(MSG_INFO, "Protected MPDU (without FCS)", prot, prot_len);
+	wpa_hexdump("Protected MPDU (without FCS)", prot, prot_len);
 	os_free(prot);
 }
 
@@ -522,9 +522,9 @@ static void test_vector_bip_s1g_beacon_bce_ext(void)
 	wpa_printf(MSG_INFO,
 		   "\nIEEE P802.11REVme/D4.0, J.9.2 S1G Beacon frame with BIP-CMAC-128 using BCE, all optional header fields, no body elements\n");
 
-	wpa_hexdump(MSG_INFO, "IGTK", igtk, sizeof(igtk));
-	wpa_hexdump(MSG_INFO, "IPN", ipn, sizeof(ipn));
-	wpa_hexdump(MSG_INFO, "Plaintext frame", frame, sizeof(frame));
+	wpa_hexdump("IGTK", igtk, sizeof(igtk));
+	wpa_hexdump("IPN", ipn, sizeof(ipn));
+	wpa_hexdump("Plaintext frame", frame, sizeof(frame));
 
 	prot = bip_protect_s1g_beacon(igtk, sizeof(igtk), frame, sizeof(frame),
 				      ipn, 6, true, &prot_len);
@@ -534,7 +534,7 @@ static void test_vector_bip_s1g_beacon_bce_ext(void)
 		return;
 	}
 
-	wpa_hexdump(MSG_INFO, "Protected MPDU (without FCS)", prot, prot_len);
+	wpa_hexdump("Protected MPDU (without FCS)", prot, prot_len);
 	os_free(prot);
 }
 
@@ -556,10 +556,10 @@ static void test_vector_ccmp_mgmt(void)
 	wpa_printf(MSG_INFO, "\nIEEE Std 802.11-2012, M.9.2 CCMP with unicast "
 		   "Deauthentication frame\n");
 
-	wpa_hexdump(MSG_INFO, "TK", tk, sizeof(tk));
-	wpa_hexdump(MSG_INFO, "PN", pn, sizeof(pn));
-	wpa_hexdump(MSG_INFO, "802.11 Header", frame, 24);
-	wpa_hexdump(MSG_INFO, "Plaintext Data", frame + 24, sizeof(frame) - 24);
+	wpa_hexdump("TK", tk, sizeof(tk));
+	wpa_hexdump("PN", pn, sizeof(pn));
+	wpa_hexdump("802.11 Header", frame, 24);
+	wpa_hexdump("Plaintext Data", frame + 24, sizeof(frame) - 24);
 
 	enc = ccmp_encrypt(tk, frame, sizeof(frame), 24, NULL, NULL, NULL, NULL,
 			   pn, 0, &enc_len);
@@ -568,7 +568,7 @@ static void test_vector_ccmp_mgmt(void)
 		return;
 	}
 
-	wpa_hexdump(MSG_INFO, "Encrypted MPDU (without FCS)", enc, enc_len);
+	wpa_hexdump("Encrypted MPDU (without FCS)", enc, enc_len);
 
 	wpa_debug_level = MSG_INFO;
 	plain = ccmp_decrypt(tk, (const struct ieee80211_hdr *) enc,
@@ -584,7 +584,7 @@ static void test_vector_ccmp_mgmt(void)
 
 	if (plain_len != sizeof(frame) - 24 ||
 	    os_memcmp(plain, frame + 24, plain_len) != 0) {
-		wpa_hexdump(MSG_ERROR, "Decryption result did not match",
+		wpa_hexdump("Decryption result did not match",
 			    plain, plain_len);
 	}
 
@@ -729,10 +729,10 @@ static int run_gcmp(int idx, const struct gcmp_test *vector)
 		   "\nIEEE Std 802.11ad-2012, M.11.1 GCMP test mpdu #%d\n",
 		   idx);
 
-	wpa_hexdump(MSG_INFO, "TK", vector->tk, sizeof(vector->tk));
-	wpa_hexdump(MSG_INFO, "PN", vector->pn, sizeof(vector->pn));
-	wpa_hexdump(MSG_INFO, "802.11 Header", vector->frame, vector->hdr_len);
-	wpa_hexdump(MSG_INFO, "Plaintext Data",
+	wpa_hexdump("TK", vector->tk, sizeof(vector->tk));
+	wpa_hexdump("PN", vector->pn, sizeof(vector->pn));
+	wpa_hexdump("802.11 Header", vector->frame, vector->hdr_len);
+	wpa_hexdump("Plaintext Data",
 		    vector->frame + vector->hdr_len,
 		    vector->payload_len);
 
@@ -749,7 +749,7 @@ static int run_gcmp(int idx, const struct gcmp_test *vector)
 		return 1;
 	}
 
-	wpa_hexdump(MSG_INFO, "Encrypted MPDU (without FCS)", enc, enc_len);
+	wpa_hexdump("Encrypted MPDU (without FCS)", enc, enc_len);
 	if (os_memcmp(vector->encr, enc + vector->hdr_len + 8,
 		      vector->payload_len) != 0) {
 		wpa_printf(MSG_ERROR, "GCMP test mpdu #%d enctypted data mismatch",
@@ -762,7 +762,7 @@ static int run_gcmp(int idx, const struct gcmp_test *vector)
 		err++;
 	}
 	WPA_PUT_LE32(fcs, ieee80211_crc32(enc, enc_len));
-	wpa_hexdump(MSG_INFO, "FCS", fcs, sizeof(fcs));
+	wpa_hexdump("FCS", fcs, sizeof(fcs));
 
 	wpa_debug_level = MSG_INFO;
 	plain = gcmp_decrypt(vector->tk, sizeof(vector->tk),
@@ -779,7 +779,7 @@ static int run_gcmp(int idx, const struct gcmp_test *vector)
 
 	if (plain_len != vector->payload_len ||
 	    os_memcmp(plain, vector->frame + vector->hdr_len, plain_len) != 0) {
-		wpa_hexdump(MSG_ERROR, "Decryption result did not match",
+		wpa_hexdump("Decryption result did not match",
 			    plain, plain_len);
 		err++;
 	}
@@ -846,10 +846,10 @@ static int test_vector_gcmp_256(void)
 
 	wpa_printf(MSG_INFO, "\nIEEE P802.11ac/D7.0, M.11.1 GCMP-256 test vector\n");
 
-	wpa_hexdump(MSG_INFO, "TK", tk, sizeof(tk));
-	wpa_hexdump(MSG_INFO, "PN", pn, sizeof(pn));
-	wpa_hexdump(MSG_INFO, "802.11 Header", frame, 26);
-	wpa_hexdump(MSG_INFO, "Plaintext Data", frame + 26, sizeof(frame) - 26);
+	wpa_hexdump("TK", tk, sizeof(tk));
+	wpa_hexdump("PN", pn, sizeof(pn));
+	wpa_hexdump("802.11 Header", frame, 26);
+	wpa_hexdump("Plaintext Data", frame + 26, sizeof(frame) - 26);
 
 	enc = gcmp_encrypt(tk, sizeof(tk), frame, sizeof(frame), 26, frame + 24,
 			   NULL, NULL, NULL, pn, 0, &enc_len);
@@ -858,13 +858,13 @@ static int test_vector_gcmp_256(void)
 		return 1;
 	}
 
-	wpa_hexdump(MSG_INFO, "Encrypted MPDU (without FCS)", enc, enc_len);
+	wpa_hexdump("Encrypted MPDU (without FCS)", enc, enc_len);
 	if (enc_len != sizeof(encr) || os_memcmp(enc, encr, enc_len) != 0) {
 		wpa_printf(MSG_ERROR, "GCMP-256 test vector mismatch");
 		err++;
 	}
 	WPA_PUT_LE32(fcs, ieee80211_crc32(enc, enc_len));
-	wpa_hexdump(MSG_INFO, "FCS", fcs, sizeof(fcs));
+	wpa_hexdump("FCS", fcs, sizeof(fcs));
 
 	wpa_debug_level = MSG_INFO;
 	plain = gcmp_decrypt(tk, sizeof(tk), (const struct ieee80211_hdr *) enc,
@@ -880,7 +880,7 @@ static int test_vector_gcmp_256(void)
 
 	if (plain_len != sizeof(frame) - 26 ||
 	    os_memcmp(plain, frame + 26, plain_len) != 0) {
-		wpa_hexdump(MSG_ERROR, "Decryption result did not match",
+		wpa_hexdump("Decryption result did not match",
 			    plain, plain_len);
 		err++;
 	}
@@ -925,10 +925,10 @@ static int test_vector_ccmp_256(void)
 
 	wpa_printf(MSG_INFO, "\nIEEE P802.11ac/D7.0, M.6.4 CCMP-256 test vector\n");
 
-	wpa_hexdump(MSG_INFO, "TK", tk, sizeof(tk));
-	wpa_hexdump(MSG_INFO, "PN", pn, sizeof(pn));
-	wpa_hexdump(MSG_INFO, "802.11 Header", frame, 24);
-	wpa_hexdump(MSG_INFO, "Plaintext Data", frame + 24, sizeof(frame) - 24);
+	wpa_hexdump("TK", tk, sizeof(tk));
+	wpa_hexdump("PN", pn, sizeof(pn));
+	wpa_hexdump("802.11 Header", frame, 24);
+	wpa_hexdump("Plaintext Data", frame + 24, sizeof(frame) - 24);
 
 	enc = ccmp_256_encrypt(tk, frame, sizeof(frame), 24, NULL, NULL, NULL,
 			       NULL, pn, 0, &enc_len);
@@ -937,13 +937,13 @@ static int test_vector_ccmp_256(void)
 		return 1;
 	}
 
-	wpa_hexdump(MSG_INFO, "Encrypted MPDU (without FCS)", enc, enc_len);
+	wpa_hexdump("Encrypted MPDU (without FCS)", enc, enc_len);
 	if (enc_len != sizeof(encr) || os_memcmp(enc, encr, enc_len) != 0) {
 		wpa_printf(MSG_ERROR, "CCMP-256 test vector mismatch");
 		err++;
 	}
 	WPA_PUT_LE32(fcs, ieee80211_crc32(enc, enc_len));
-	wpa_hexdump(MSG_INFO, "FCS", fcs, sizeof(fcs));
+	wpa_hexdump("FCS", fcs, sizeof(fcs));
 
 	wpa_debug_level = MSG_INFO;
 	plain = ccmp_256_decrypt(tk, (const struct ieee80211_hdr *) enc,
@@ -959,7 +959,7 @@ static int test_vector_ccmp_256(void)
 
 	if (plain_len != sizeof(frame) - 24 ||
 	    os_memcmp(plain, frame + 24, plain_len) != 0) {
-		wpa_hexdump(MSG_ERROR, "Decryption result did not match",
+		wpa_hexdump("Decryption result did not match",
 			    plain, plain_len);
 		err++;
 	}
@@ -999,9 +999,9 @@ static int test_vector_bip_gmac_128(void)
 	wpa_printf(MSG_INFO, "\nIEEE P802.11ac/D7.0, M.9.1 BIP-GMAC-128 with broadcast "
 		   "Deauthentication frame\n");
 
-	wpa_hexdump(MSG_INFO, "IGTK", igtk, sizeof(igtk));
-	wpa_hexdump(MSG_INFO, "IPN", ipn, sizeof(ipn));
-	wpa_hexdump(MSG_INFO, "Plaintext frame", frame, sizeof(frame));
+	wpa_hexdump("IGTK", igtk, sizeof(igtk));
+	wpa_hexdump("IPN", ipn, sizeof(ipn));
+	wpa_hexdump("Plaintext frame", frame, sizeof(frame));
 
 	prot = bip_gmac_protect(igtk, sizeof(igtk), frame, sizeof(frame),
 				ipn, 4, &prot_len);
@@ -1010,7 +1010,7 @@ static int test_vector_bip_gmac_128(void)
 		return 1;
 	}
 
-	wpa_hexdump(MSG_INFO, "Protected MPDU (without FCS)", prot, prot_len);
+	wpa_hexdump("Protected MPDU (without FCS)", prot, prot_len);
 	if (prot_len != sizeof(res) || os_memcmp(res, prot, prot_len) != 0) {
 		wpa_printf(MSG_ERROR, "BIP-GMAC-128 test vector mismatch");
 		err++;
@@ -1050,9 +1050,9 @@ static int test_vector_bip_gmac_128_s1g_beacon(void)
 	wpa_printf(MSG_INFO,
 		   "\nIEEE P802.11REVme/D4.0, J.9.2 S1G Beacon frame with BIP-GMAC-128, no optional header fields, S1G Beacon Compatibility element in body\n");
 
-	wpa_hexdump(MSG_INFO, "IGTK", igtk, sizeof(igtk));
-	wpa_hexdump(MSG_INFO, "IPN", ipn, sizeof(ipn));
-	wpa_hexdump(MSG_INFO, "Plaintext frame", frame, sizeof(frame));
+	wpa_hexdump("IGTK", igtk, sizeof(igtk));
+	wpa_hexdump("IPN", ipn, sizeof(ipn));
+	wpa_hexdump("Plaintext frame", frame, sizeof(frame));
 
 	prot = bip_gmac_protect_s1g_beacon(igtk, sizeof(igtk), frame,
 					   sizeof(frame), ipn, 6, false,
@@ -1063,7 +1063,7 @@ static int test_vector_bip_gmac_128_s1g_beacon(void)
 		return 1;
 	}
 
-	wpa_hexdump(MSG_INFO, "Protected MPDU (without FCS)", prot, prot_len);
+	wpa_hexdump("Protected MPDU (without FCS)", prot, prot_len);
 	if (prot_len != sizeof(res) || os_memcmp(res, prot, prot_len) != 0) {
 		wpa_printf(MSG_ERROR,
 			   "S1G Beacon frame with BIP-GMAC-128 test vector mismatch");
@@ -1103,9 +1103,9 @@ static int test_vector_bip_gmac_128_s1g_beacon_ext(void)
 	wpa_printf(MSG_INFO,
 		   "\nIEEE P802.11REVme/D4.0, J.9.2 S1G Beacon frame with BIP-GMAC-128, all optional header fields, no body elements\n");
 
-	wpa_hexdump(MSG_INFO, "IGTK", igtk, sizeof(igtk));
-	wpa_hexdump(MSG_INFO, "IPN", ipn, sizeof(ipn));
-	wpa_hexdump(MSG_INFO, "Plaintext frame", frame, sizeof(frame));
+	wpa_hexdump("IGTK", igtk, sizeof(igtk));
+	wpa_hexdump("IPN", ipn, sizeof(ipn));
+	wpa_hexdump("Plaintext frame", frame, sizeof(frame));
 
 	prot = bip_gmac_protect_s1g_beacon(igtk, sizeof(igtk), frame,
 					   sizeof(frame), ipn, 7, false,
@@ -1116,7 +1116,7 @@ static int test_vector_bip_gmac_128_s1g_beacon_ext(void)
 		return 1;
 	}
 
-	wpa_hexdump(MSG_INFO, "Protected MPDU (without FCS)", prot, prot_len);
+	wpa_hexdump("Protected MPDU (without FCS)", prot, prot_len);
 	if (prot_len != sizeof(res) || os_memcmp(res, prot, prot_len) != 0) {
 		wpa_printf(MSG_ERROR,
 			   "S1G Beacon frame with BIP-GMAC-128 test vector mismatch");
@@ -1156,9 +1156,9 @@ static int test_vector_bip_gmac_128_s1g_beacon_bce(void)
 	wpa_printf(MSG_INFO,
 		   "\nIEEE P802.11REVme/D4.0, J.9.2 S1G Beacon frame with BIP-GMAC-128 using BCE, no optional header fields, S1G Beacon Compatibility element in body\n");
 
-	wpa_hexdump(MSG_INFO, "IGTK", igtk, sizeof(igtk));
-	wpa_hexdump(MSG_INFO, "IPN", ipn, sizeof(ipn));
-	wpa_hexdump(MSG_INFO, "Plaintext frame", frame, sizeof(frame));
+	wpa_hexdump("IGTK", igtk, sizeof(igtk));
+	wpa_hexdump("IPN", ipn, sizeof(ipn));
+	wpa_hexdump("Plaintext frame", frame, sizeof(frame));
 
 	prot = bip_gmac_protect_s1g_beacon(igtk, sizeof(igtk), frame,
 					   sizeof(frame), ipn, 6, true,
@@ -1169,7 +1169,7 @@ static int test_vector_bip_gmac_128_s1g_beacon_bce(void)
 		return 1;
 	}
 
-	wpa_hexdump(MSG_INFO, "Protected MPDU (without FCS)", prot, prot_len);
+	wpa_hexdump("Protected MPDU (without FCS)", prot, prot_len);
 	if (prot_len != sizeof(res) || os_memcmp(res, prot, prot_len) != 0) {
 		wpa_printf(MSG_ERROR,
 			   "S1G Beacon frame with BIP-GMAC-128 using BCE test vector mismatch");
@@ -1208,9 +1208,9 @@ static int test_vector_bip_gmac_128_s1g_beacon_bce_ext(void)
 	wpa_printf(MSG_INFO,
 		   "\nIEEE P802.11REVme/D4.0, J.9.2 S1G Beacon frame with BIP-GMAC-128 using BCE, all optional header fields, no body elements\n");
 
-	wpa_hexdump(MSG_INFO, "IGTK", igtk, sizeof(igtk));
-	wpa_hexdump(MSG_INFO, "IPN", ipn, sizeof(ipn));
-	wpa_hexdump(MSG_INFO, "Plaintext frame", frame, sizeof(frame));
+	wpa_hexdump("IGTK", igtk, sizeof(igtk));
+	wpa_hexdump("IPN", ipn, sizeof(ipn));
+	wpa_hexdump("Plaintext frame", frame, sizeof(frame));
 
 	prot = bip_gmac_protect_s1g_beacon(igtk, sizeof(igtk), frame,
 					   sizeof(frame), ipn, 7, true,
@@ -1221,7 +1221,7 @@ static int test_vector_bip_gmac_128_s1g_beacon_bce_ext(void)
 		return 1;
 	}
 
-	wpa_hexdump(MSG_INFO, "Protected MPDU (without FCS)", prot, prot_len);
+	wpa_hexdump("Protected MPDU (without FCS)", prot, prot_len);
 	if (prot_len != sizeof(res) || os_memcmp(res, prot, prot_len) != 0) {
 		wpa_printf(MSG_ERROR,
 			   "S1G Beacon frame with BIP-GMAC-128 using BCE test vector mismatch");
@@ -1263,9 +1263,9 @@ static int test_vector_bip_gmac_256(void)
 
 	wpa_printf(MSG_INFO, "\nIEEE P802.11ac/D7.0, M.9.1 BIP-GMAC-256 with broadcast Deauthentication frame\n");
 
-	wpa_hexdump(MSG_INFO, "IGTK", igtk, sizeof(igtk));
-	wpa_hexdump(MSG_INFO, "IPN", ipn, sizeof(ipn));
-	wpa_hexdump(MSG_INFO, "Plaintext frame", frame, sizeof(frame));
+	wpa_hexdump("IGTK", igtk, sizeof(igtk));
+	wpa_hexdump("IPN", ipn, sizeof(ipn));
+	wpa_hexdump("Plaintext frame", frame, sizeof(frame));
 
 	prot = bip_gmac_protect(igtk, sizeof(igtk), frame, sizeof(frame),
 				ipn, 4, &prot_len);
@@ -1274,7 +1274,7 @@ static int test_vector_bip_gmac_256(void)
 		return 1;
 	}
 
-	wpa_hexdump(MSG_INFO, "Protected MPDU (without FCS)", prot, prot_len);
+	wpa_hexdump("Protected MPDU (without FCS)", prot, prot_len);
 	if (prot_len != sizeof(res) || os_memcmp(res, prot, prot_len) != 0) {
 		wpa_printf(MSG_ERROR, "BIP-GMAC-256 test vector mismatch");
 		err++;
@@ -1316,9 +1316,9 @@ static int test_vector_bip_gmac_256_s1g_beacon(void)
 	wpa_printf(MSG_INFO,
 		   "\nIEEE P802.11REVme/D4.0, J.9.2 S1G Beacon frame with BIP-GMAC-256, no optional header fields, S1G Beacon Compatibility element in body\n");
 
-	wpa_hexdump(MSG_INFO, "IGTK", igtk, sizeof(igtk));
-	wpa_hexdump(MSG_INFO, "IPN", ipn, sizeof(ipn));
-	wpa_hexdump(MSG_INFO, "Plaintext frame", frame, sizeof(frame));
+	wpa_hexdump("IGTK", igtk, sizeof(igtk));
+	wpa_hexdump("IPN", ipn, sizeof(ipn));
+	wpa_hexdump("Plaintext frame", frame, sizeof(frame));
 
 	prot = bip_gmac_protect_s1g_beacon(igtk, sizeof(igtk), frame,
 					   sizeof(frame), ipn, 7, false,
@@ -1329,7 +1329,7 @@ static int test_vector_bip_gmac_256_s1g_beacon(void)
 		return 1;
 	}
 
-	wpa_hexdump(MSG_INFO, "Protected MPDU (without FCS)", prot, prot_len);
+	wpa_hexdump("Protected MPDU (without FCS)", prot, prot_len);
 	if (prot_len != sizeof(res) || os_memcmp(res, prot, prot_len) != 0) {
 		wpa_printf(MSG_ERROR,
 			   "S1G Beacon frame with BIP-GMAC-256 test vector mismatch");
@@ -1371,9 +1371,9 @@ static int test_vector_bip_gmac_256_s1g_beacon_ext(void)
 	wpa_printf(MSG_INFO,
 		   "\nIEEE P802.11REVme/D4.0, J.9.2 S1G Beacon frame with BIP-GMAC-256, all optional header fields, no body elements\n");
 
-	wpa_hexdump(MSG_INFO, "IGTK", igtk, sizeof(igtk));
-	wpa_hexdump(MSG_INFO, "IPN", ipn, sizeof(ipn));
-	wpa_hexdump(MSG_INFO, "Plaintext frame", frame, sizeof(frame));
+	wpa_hexdump("IGTK", igtk, sizeof(igtk));
+	wpa_hexdump("IPN", ipn, sizeof(ipn));
+	wpa_hexdump("Plaintext frame", frame, sizeof(frame));
 
 	prot = bip_gmac_protect_s1g_beacon(igtk, sizeof(igtk), frame,
 					   sizeof(frame), ipn, 6, false,
@@ -1384,7 +1384,7 @@ static int test_vector_bip_gmac_256_s1g_beacon_ext(void)
 		return 1;
 	}
 
-	wpa_hexdump(MSG_INFO, "Protected MPDU (without FCS)", prot, prot_len);
+	wpa_hexdump("Protected MPDU (without FCS)", prot, prot_len);
 	if (prot_len != sizeof(res) || os_memcmp(res, prot, prot_len) != 0) {
 		wpa_printf(MSG_ERROR,
 			   "S1G Beacon frame with BIP-GMAC-256 test vector mismatch");
@@ -1426,9 +1426,9 @@ static int test_vector_bip_gmac_256_s1g_beacon_bce(void)
 	wpa_printf(MSG_INFO,
 		   "\nIEEE P802.11REVme/D4.0, J.9.2 S1G Beacon frame with BIP-GMAC-256 using BCE, no optional header fields, S1G Beacon Compatibility element in body\n");
 
-	wpa_hexdump(MSG_INFO, "IGTK", igtk, sizeof(igtk));
-	wpa_hexdump(MSG_INFO, "IPN", ipn, sizeof(ipn));
-	wpa_hexdump(MSG_INFO, "Plaintext frame", frame, sizeof(frame));
+	wpa_hexdump("IGTK", igtk, sizeof(igtk));
+	wpa_hexdump("IPN", ipn, sizeof(ipn));
+	wpa_hexdump("Plaintext frame", frame, sizeof(frame));
 
 	prot = bip_gmac_protect_s1g_beacon(igtk, sizeof(igtk), frame,
 					   sizeof(frame), ipn, 7, true,
@@ -1439,7 +1439,7 @@ static int test_vector_bip_gmac_256_s1g_beacon_bce(void)
 		return 1;
 	}
 
-	wpa_hexdump(MSG_INFO, "Protected MPDU (without FCS)", prot, prot_len);
+	wpa_hexdump("Protected MPDU (without FCS)", prot, prot_len);
 	if (prot_len != sizeof(res) || os_memcmp(res, prot, prot_len) != 0) {
 		wpa_printf(MSG_ERROR,
 			   "S1G Beacon frame with BIP-GMAC-256 using BCE test vector mismatch");
@@ -1480,9 +1480,9 @@ static int test_vector_bip_gmac_256_s1g_beacon_bce_ext(void)
 	wpa_printf(MSG_INFO,
 		   "\nIEEE P802.11REVme/D4.0, J.9.2 S1G Beacon frame with BIP-GMAC-256 using BCE, all optional header fields, no body elements\n");
 
-	wpa_hexdump(MSG_INFO, "IGTK", igtk, sizeof(igtk));
-	wpa_hexdump(MSG_INFO, "IPN", ipn, sizeof(ipn));
-	wpa_hexdump(MSG_INFO, "Plaintext frame", frame, sizeof(frame));
+	wpa_hexdump("IGTK", igtk, sizeof(igtk));
+	wpa_hexdump("IPN", ipn, sizeof(ipn));
+	wpa_hexdump("Plaintext frame", frame, sizeof(frame));
 
 	prot = bip_gmac_protect_s1g_beacon(igtk, sizeof(igtk), frame,
 					   sizeof(frame), ipn, 6, true,
@@ -1493,7 +1493,7 @@ static int test_vector_bip_gmac_256_s1g_beacon_bce_ext(void)
 		return 1;
 	}
 
-	wpa_hexdump(MSG_INFO, "Protected MPDU (without FCS)", prot, prot_len);
+	wpa_hexdump("Protected MPDU (without FCS)", prot, prot_len);
 	if (prot_len != sizeof(res) || os_memcmp(res, prot, prot_len) != 0) {
 		wpa_printf(MSG_ERROR,
 			   "S1G Beacon frame with BIP-GMAC-256 using BCE test vector mismatch");

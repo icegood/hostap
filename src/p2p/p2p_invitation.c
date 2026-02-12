@@ -829,7 +829,7 @@ int p2p_invite(struct p2p_data *p2p, const u8 *peer, enum p2p_invite_role role,
 		p2p->invite_go_dev_addr = p2p->invite_go_dev_addr_buf;
 	} else
 		p2p->invite_go_dev_addr = NULL;
-	wpa_hexdump_ascii(MSG_DEBUG, "Invitation for SSID",
+	wpa_hexdump_ascii("Invitation for SSID",
 			  ssid, ssid_len);
 	if (dev_pw_id >= 0) {
 		p2p_dbg(p2p, "Invitation to use Device Password ID %d",

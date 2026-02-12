@@ -492,7 +492,7 @@ static int pkcs12_certbag(struct tlsv1_credentials *cred,
 		return -1;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "PKCS #12: x509Certificate",
+	wpa_hexdump("PKCS #12: x509Certificate",
 		    hdr.payload, hdr.length);
 	if (cred->cert) {
 		struct x509_certificate *cert;
@@ -531,7 +531,7 @@ static int pkcs12_parse_attr_friendly_name(const u8 *pos, const u8 *end)
 				"PKCS #12: Expected BMPSTRING (friendlyName)");
 		return 0;
 	}
-	wpa_hexdump_ascii(MSG_DEBUG, "PKCS #12: friendlyName",
+	wpa_hexdump_ascii("PKCS #12: friendlyName",
 			  hdr.payload, hdr.length);
 	return 0;
 }
@@ -556,7 +556,7 @@ static int pkcs12_parse_attr_local_key_id(const u8 *pos, const u8 *end)
 				"PKCS #12: Expected OCTET STRING (localKeyID)");
 		return -1;
 	}
-	wpa_hexdump_key(MSG_DEBUG, "PKCS #12: localKeyID",
+	wpa_hexdump_key("PKCS #12: localKeyID",
 			hdr.payload, hdr.length);
 	return 0;
 }
@@ -588,7 +588,7 @@ static int pkcs12_parse_attr(const u8 *pos, size_t len)
 		asn1_unexpected(&hdr, "PKCS #12: Expected SET (attrValues)");
 		return -1;
 	}
-	wpa_hexdump_key(MSG_MSGDUMP, "PKCS #12: attrValues",
+	wpa_hexdump_key("PKCS #12: attrValues",
 			hdr.payload, hdr.length);
 	pos = hdr.payload;
 	end = hdr.payload + hdr.length;
@@ -613,7 +613,7 @@ static int pkcs12_safebag(struct tlsv1_credentials *cred,
 	const u8 *value;
 	size_t value_len;
 
-	wpa_hexdump_key(MSG_MSGDUMP, "PKCS #12: SafeBag", buf, len);
+	wpa_hexdump_key("PKCS #12: SafeBag", buf, len);
 
 	/* BAG-TYPE ::= TYPE-IDENTIFIER */
 	if (asn1_get_oid(pos, end - pos, &oid, &pos)) {
@@ -633,7 +633,7 @@ static int pkcs12_safebag(struct tlsv1_credentials *cred,
 	}
 	value = hdr.payload;
 	value_len = hdr.length;
-	wpa_hexdump_key(MSG_MSGDUMP, "PKCS #12: bagValue", value, value_len);
+	wpa_hexdump_key("PKCS #12: bagValue", value, value_len);
 	pos = hdr.payload + hdr.length;
 
 	if (pos < end) {
@@ -644,7 +644,7 @@ static int pkcs12_safebag(struct tlsv1_credentials *cred,
 					"PKCS #12: Expected SET (bagAttributes)");
 			return -1;
 		}
-		wpa_hexdump_key(MSG_MSGDUMP, "PKCS #12: bagAttributes",
+		wpa_hexdump_key("PKCS #12: bagAttributes",
 				hdr.payload, hdr.length);
 
 		pos = hdr.payload;
@@ -728,7 +728,7 @@ static int pkcs12_parse_content_data(struct tlsv1_credentials *cred,
 		return -1;
 	}
 
-	wpa_hexdump(MSG_MSGDUMP, "PKCS #12: Data", hdr.payload, hdr.length);
+	wpa_hexdump("PKCS #12: Data", hdr.payload, hdr.length);
 
 	return pkcs12_safecontents(cred, hdr.payload, hdr.length, passwd);
 }
@@ -771,7 +771,7 @@ static int pkcs12_parse_content_enc_data(struct tlsv1_credentials *cred,
 	}
 	pos = hdr.payload + hdr.length;
 
-	wpa_hexdump(MSG_MSGDUMP, "PKCS #12: EncryptedContentInfo",
+	wpa_hexdump("PKCS #12: EncryptedContentInfo",
 		    pos, end - pos);
 
 	/*
@@ -829,7 +829,7 @@ static int pkcs12_parse_content_enc_data(struct tlsv1_credentials *cred,
 	data = pkcs5_decrypt(enc_alg, enc_alg_len, hdr.payload, hdr.length,
 			     passwd, &data_len);
 	if (data) {
-		wpa_hexdump_key(MSG_MSGDUMP,
+		wpa_hexdump_key(
 				"PKCS #12: Decrypted encryptedContent",
 				data, data_len);
 		res = pkcs12_safecontents(cred, data, data_len, passwd);
@@ -850,7 +850,7 @@ static int pkcs12_parse_content(struct tlsv1_credentials *cred,
 	char txt[80];
 	struct asn1_hdr hdr;
 
-	wpa_hexdump(MSG_MSGDUMP, "PKCS #12: ContentInfo", buf, len);
+	wpa_hexdump("PKCS #12: ContentInfo", buf, len);
 
 	if (asn1_get_oid(pos, end - pos, &oid, &pos)) {
 		wpa_printf(MSG_DEBUG,
@@ -970,7 +970,7 @@ static int pkcs12_parse(struct tlsv1_credentials *cred,
 	 *     -- EncryptedData if password-encrypted
 	 *     -- EnvelopedData if public key-encrypted
 	 */
-	wpa_hexdump(MSG_MSGDUMP, "PKCS #12: Data content",
+	wpa_hexdump("PKCS #12: Data content",
 		    hdr.payload, hdr.length);
 
 	if (asn1_get_next(hdr.payload, hdr.length, &hdr) < 0 ||
@@ -1099,7 +1099,7 @@ static int tlsv1_set_dhparams_der(struct tlsv1_credentials *cred,
 		return -1;
 	}
 
-	wpa_hexdump(MSG_MSGDUMP, "DH: prime (p)", hdr.payload, hdr.length);
+	wpa_hexdump("DH: prime (p)", hdr.payload, hdr.length);
 	if (hdr.length == 0)
 		return -1;
 	os_free(cred->dh_p);
@@ -1116,7 +1116,7 @@ static int tlsv1_set_dhparams_der(struct tlsv1_credentials *cred,
 		return -1;
 	}
 
-	wpa_hexdump(MSG_MSGDUMP, "DH: base (g)", hdr.payload, hdr.length);
+	wpa_hexdump("DH: base (g)", hdr.payload, hdr.length);
 	if (hdr.length == 0)
 		return -1;
 	os_free(cred->dh_g);

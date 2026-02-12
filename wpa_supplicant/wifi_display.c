@@ -172,20 +172,20 @@ static int wifi_display_update_wfd_ie(struct wpa_global *global)
 			       global->wfd_subelem[WFD_SUBELEM_COUPLED_SINK]);
 
 	ie = wifi_display_encaps(buf);
-	wpa_hexdump_buf(MSG_DEBUG, "WFD: WFD IE for Beacon", ie);
+	wpa_hexdump_buf("WFD: WFD IE for Beacon", ie);
 	p2p_set_wfd_ie_beacon(global->p2p, ie);
 
 	ie = wifi_display_encaps(buf);
-	wpa_hexdump_buf(MSG_DEBUG, "WFD: WFD IE for (Re)Association Request",
+	wpa_hexdump_buf("WFD: WFD IE for (Re)Association Request",
 			ie);
 	p2p_set_wfd_ie_assoc_req(global->p2p, ie);
 
 	ie = wifi_display_encaps(buf);
-	wpa_hexdump_buf(MSG_DEBUG, "WFD: WFD IE for GO Negotiation", ie);
+	wpa_hexdump_buf("WFD: WFD IE for GO Negotiation", ie);
 	p2p_set_wfd_ie_go_neg(global->p2p, ie);
 
 	ie = wifi_display_encaps(buf);
-	wpa_hexdump_buf(MSG_DEBUG, "WFD: WFD IE for Provision Discovery "
+	wpa_hexdump_buf("WFD: WFD IE for Provision Discovery "
 			"Request", ie);
 	p2p_set_wfd_ie_prov_disc_req(global->p2p, ie);
 
@@ -195,14 +195,14 @@ static int wifi_display_update_wfd_ie(struct wpa_global *global)
 			       global->wfd_subelem[WFD_SUBELEM_EXT_CAPAB]);
 
 	ie = wifi_display_encaps(buf);
-	wpa_hexdump_buf(MSG_DEBUG, "WFD: WFD IE for Probe Request", ie);
+	wpa_hexdump_buf("WFD: WFD IE for Probe Request", ie);
 	p2p_set_wfd_ie_probe_req(global->p2p, ie);
 
 	if (global->wfd_subelem[WFD_SUBELEM_SESSION_INFO])
 		wpabuf_put_buf(buf,
 			       global->wfd_subelem[WFD_SUBELEM_SESSION_INFO]);
 	ie = wifi_display_encaps(buf);
-	wpa_hexdump_buf(MSG_DEBUG, "WFD: WFD IE for Probe Response", ie);
+	wpa_hexdump_buf("WFD: WFD IE for Probe Response", ie);
 	p2p_set_wfd_ie_probe_resp(global->p2p, ie);
 
 	/* Remove WFD Extended Capability from buffer */
@@ -212,11 +212,11 @@ static int wifi_display_update_wfd_ie(struct wpa_global *global)
 			       global->wfd_subelem[WFD_SUBELEM_SESSION_INFO]);
 
 	ie = wifi_display_encaps(buf);
-	wpa_hexdump_buf(MSG_DEBUG, "WFD: WFD IE for P2P Invitation", ie);
+	wpa_hexdump_buf("WFD: WFD IE for P2P Invitation", ie);
 	p2p_set_wfd_ie_invitation(global->p2p, ie);
 
 	ie = wifi_display_encaps(buf);
-	wpa_hexdump_buf(MSG_DEBUG, "WFD: WFD IE for Provision Discovery "
+	wpa_hexdump_buf("WFD: WFD IE for Provision Discovery "
 			"Response", ie);
 	p2p_set_wfd_ie_prov_disc_resp(global->p2p, ie);
 

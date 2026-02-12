@@ -465,7 +465,7 @@ static void ieee802_11_rx_bss_trans_mgmt_query(struct hostapd_data *hapd,
 		   MACSTR " dialog_token=%u reason=%u",
 		   MAC2STR(addr), dialog_token, reason);
 
-	wpa_hexdump(MSG_DEBUG, "WNM: BSS Transition Candidate List Entries",
+	wpa_hexdump("WNM: BSS Transition Candidate List Entries",
 		    pos, end - pos);
 
 	hex_len = 2 * (end - pos) + 1;
@@ -573,7 +573,7 @@ static void ieee802_11_rx_bss_trans_mgmt_resp(struct hostapd_data *hapd,
 						    status_code, bss_termination_delay,
 						    target_bssid, pos, end - pos);
 
-	wpa_hexdump(MSG_DEBUG, "WNM: BSS Transition Candidate List Entries",
+	wpa_hexdump("WNM: BSS Transition Candidate List Entries",
 		    pos, end - pos);
 }
 
@@ -596,7 +596,7 @@ static void wnm_beacon_protection_failure(struct hostapd_data *hapd,
 	}
 
 	hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-		       HOSTAPD_LEVEL_INFO,
+		       MSG_INFO,
 		       "Beacon protection failure reported");
 	wpa_msg(hapd->msg_ctx, MSG_INFO, WPA_EVENT_UNPROT_BEACON "reporter="
 		MACSTR, MAC2STR(addr));
@@ -619,7 +619,7 @@ static void ieee802_11_rx_wnm_notification_req(struct hostapd_data *hapd,
 		   "WNM: Received WNM Notification Request frame from "
 		   MACSTR " (dialog_token=%u type=%u)",
 		   MAC2STR(addr), dialog_token, type);
-	wpa_hexdump(MSG_MSGDUMP, "WNM: Notification Request subelements",
+	wpa_hexdump("WNM: Notification Request subelements",
 		    buf, len);
 	switch (type) {
 	case WNM_NOTIF_TYPE_BEACON_PROTECTION_FAILURE:
@@ -660,7 +660,7 @@ static void ieee802_11_rx_wnm_coloc_intf_report(struct hostapd_data *hapd,
 		   "WNM: Received Collocated Interference Report frame from "
 		   MACSTR " (dialog_token=%u)",
 		   MAC2STR(addr), dialog_token);
-	wpa_hexdump(MSG_MSGDUMP, "WNM: Collocated Interference Report Elements",
+	wpa_hexdump("WNM: Collocated Interference Report Elements",
 		    buf, len);
 
 	hex_len = 2 * len + 1;
@@ -734,7 +734,7 @@ static void ieee802_11_rx_wnm_event_report(struct hostapd_data *hapd,
 		   report_ie->type, wnm_event_type2str(report_ie->type));
 
 	pos += 2 + fixed_field_len;
-	wpa_hexdump(MSG_MSGDUMP, "WNM: Event Report", pos, end - pos);
+	wpa_hexdump("WNM: Event Report", pos, end - pos);
 
 	sta = ap_get_sta(hapd, addr);
 	if (!sta || !(sta->flags & WLAN_STA_ASSOC)) {

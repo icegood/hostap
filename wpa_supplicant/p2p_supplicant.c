@@ -1150,9 +1150,9 @@ static int wpas_p2p_persistent_group(struct wpa_supplicant *wpa_s,
 		wpa_printf(MSG_DEBUG, "P2P: Could not figure out whether "
 			   "group is persistent - BSS " MACSTR
 			   " did not include P2P IE", MAC2STR(bssid));
-		wpa_hexdump(MSG_DEBUG, "P2P: Probe Response IEs",
+		wpa_hexdump("P2P: Probe Response IEs",
 			    wpa_bss_ie_ptr(bss), bss->ie_len);
-		wpa_hexdump(MSG_DEBUG, "P2P: Beacon IEs",
+		wpa_hexdump("P2P: Beacon IEs",
 			    wpa_bss_ie_ptr(bss) + bss->ie_len,
 			    bss->beacon_ie_len);
 		return 0;
@@ -1670,7 +1670,7 @@ static void wpas_p2p_free_send_action_work(struct wpa_supplicant *wpa_s)
 		   wpa_s->p2p_send_action_work, awork->freq,
 		   MAC2STR(awork->dst), MAC2STR(awork->src),
 		   MAC2STR(awork->bssid), awork->wait_time);
-	wpa_hexdump(MSG_DEBUG, "P2P: Freeing pending Action frame",
+	wpa_hexdump("P2P: Freeing pending Action frame",
 		    awork->buf, awork->len);
 	os_free(awork);
 	wpa_s->p2p_send_action_work->ctx = NULL;
@@ -2029,7 +2029,7 @@ static void wpas_start_gc(struct wpa_supplicant *wpa_s,
 		   " dev_addr " MACSTR,
 		   MAC2STR(res->peer_interface_addr),
 		   MAC2STR(res->peer_device_addr));
-	wpa_hexdump_ascii(MSG_DEBUG, "P2P: Start connect for SSID",
+	wpa_hexdump_ascii("P2P: Start connect for SSID",
 			  res->ssid, res->ssid_len);
 	wpa_supplicant_ap_deinit(wpa_s);
 	wpas_copy_go_neg_results(wpa_s, res);
@@ -2123,7 +2123,7 @@ static void wpas_start_wps_enrollee(struct wpa_supplicant *wpa_s,
 		   " dev_addr " MACSTR " wps_method %d",
 		   MAC2STR(res->peer_interface_addr),
 		   MAC2STR(res->peer_device_addr), res->wps_method);
-	wpa_hexdump_ascii(MSG_DEBUG, "P2P: Start WPS Enrollee for SSID",
+	wpa_hexdump_ascii("P2P: Start WPS Enrollee for SSID",
 			  res->ssid, res->ssid_len);
 	wpa_supplicant_ap_deinit(wpa_s);
 	wpas_copy_go_neg_results(wpa_s, res);
@@ -4649,11 +4649,11 @@ static int wpas_p2p_setup_channels(struct wpa_supplicant *wpa_s,
 			}
 		}
 		if (reg) {
-			wpa_hexdump(MSG_DEBUG, "P2P: Channels",
+			wpa_hexdump("P2P: Channels",
 				    reg->channel, reg->channels);
 		}
 		if (cli_reg) {
-			wpa_hexdump(MSG_DEBUG, "P2P: Channels (client only)",
+			wpa_hexdump("P2P: Channels (client only)",
 				    cli_reg->channel, cli_reg->channels);
 		}
 	}
@@ -10466,7 +10466,7 @@ static struct wpabuf * wpas_p2p_nfc_handover(int ndef, struct wpabuf *wsc,
 
 	wpabuf_free(wsc);
 	wpabuf_free(p2p);
-	wpa_hexdump_buf(MSG_DEBUG,
+	wpa_hexdump_buf(
 			"P2P: Generated NFC connection handover message", ret);
 
 	if (ndef && ret) {
@@ -10728,7 +10728,7 @@ static int wpas_p2p_nfc_connection_handover(struct wpa_supplicant *wpa_s,
 	os_memset(&params, 0, sizeof(params));
 	params.sel = sel;
 
-	wpa_hexdump_buf(MSG_DEBUG, "P2P: Received NFC tag payload", data);
+	wpa_hexdump_buf("P2P: Received NFC tag payload", data);
 
 	pos = wpabuf_head(data);
 	end = pos + wpabuf_len(data);
@@ -10765,12 +10765,12 @@ static int wpas_p2p_nfc_connection_handover(struct wpa_supplicant *wpa_s,
 	params.p2p_len = len;
 	pos += len;
 
-	wpa_hexdump(MSG_DEBUG, "P2P: WSC attributes",
+	wpa_hexdump("P2P: WSC attributes",
 		    params.wsc_attr, params.wsc_len);
-	wpa_hexdump(MSG_DEBUG, "P2P: P2P attributes",
+	wpa_hexdump("P2P: P2P attributes",
 		    params.p2p_attr, params.p2p_len);
 	if (pos < end) {
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "P2P: Ignored extra data after P2P attributes",
 			    pos, end - pos);
 	}
@@ -10824,7 +10824,7 @@ static int wpas_p2p_nfc_connection_handover(struct wpa_supplicant *wpa_s,
 
 	id = WPA_GET_BE16(params.oob_dev_pw + WPS_OOB_PUBKEY_HASH_LEN);
 	wpa_printf(MSG_DEBUG, "P2P: Peer OOB Dev Pw %u", id);
-	wpa_hexdump(MSG_DEBUG, "P2P: Peer OOB Public Key hash",
+	wpa_hexdump("P2P: Peer OOB Public Key hash",
 		    params.oob_dev_pw, WPS_OOB_PUBKEY_HASH_LEN);
 	os_memcpy(wpa_s->p2p_peer_oob_pubkey_hash,
 		  params.oob_dev_pw, WPS_OOB_PUBKEY_HASH_LEN);
@@ -10840,7 +10840,7 @@ static int wpas_p2p_nfc_connection_handover(struct wpa_supplicant *wpa_s,
 		}
 		wpa_printf(MSG_DEBUG, "P2P: Static handover - use peer OOB "
 			   "Device Password Id %u", id);
-		wpa_hexdump_key(MSG_DEBUG, "P2P: Peer OOB Device Password",
+		wpa_hexdump_key("P2P: Peer OOB Device Password",
 				params.oob_dev_pw + WPS_OOB_PUBKEY_HASH_LEN + 2,
 				params.oob_dev_pw_len -
 				WPS_OOB_PUBKEY_HASH_LEN - 2);
@@ -10905,9 +10905,9 @@ int wpas_p2p_nfc_report_handover(struct wpa_supplicant *wpa_s, int init,
 
 	wpa_printf(MSG_DEBUG, "NFC: P2P connection handover reported");
 
-	wpa_hexdump_ascii(MSG_DEBUG, "NFC: Req",
+	wpa_hexdump_ascii("NFC: Req",
 			  wpabuf_head(req), wpabuf_len(req));
-	wpa_hexdump_ascii(MSG_DEBUG, "NFC: Sel",
+	wpa_hexdump_ascii("NFC: Sel",
 			  wpabuf_head(sel), wpabuf_len(sel));
 	if (forced_freq)
 		wpa_printf(MSG_DEBUG, "NFC: Forced freq %d", forced_freq);

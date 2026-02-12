@@ -195,7 +195,7 @@ static int hostapd_ctrl_iface_wps_check_pin(
 	char *pos;
 	int ret;
 
-	wpa_hexdump_ascii_key(MSG_DEBUG, "WPS_CHECK_PIN",
+	wpa_hexdump_ascii_key("WPS_CHECK_PIN",
 			      (u8 *) cmd, os_strlen(cmd));
 	for (pos = cmd, len = 0; *pos != '\0'; pos++) {
 		if (*pos < '0' || *pos > '9')
@@ -4724,7 +4724,6 @@ static void hostapd_ctrl_iface_receive(int sock, void *eloop_ctx,
 	char *reply, *pos = buf;
 	const int reply_size = 4096;
 	int reply_len;
-	int level = MSG_DEBUG;
 #ifdef CONFIG_CTRL_IFACE_UDP
 	unsigned char lcookie[CTRL_IFACE_COOKIE_LEN];
 #endif /* CONFIG_CTRL_IFACE_UDP */
@@ -4778,10 +4777,7 @@ static void hostapd_ctrl_iface_receive(int sock, void *eloop_ctx,
 	while (*pos == ' ')
 		pos++;
 #endif /* CONFIG_CTRL_IFACE_UDP */
-
-	if (os_strcmp(pos, "PING") == 0)
-		level = MSG_EXCESSIVE;
-	wpa_hexdump_ascii(level, "RX ctrl_iface", pos, res);
+	wpa_hexdump_ascii("RX ctrl_iface", pos, res);
 
 	reply_len = hostapd_ctrl_iface_receive_process(hapd, pos,
 						       reply, reply_size,
@@ -4903,7 +4899,6 @@ static void hostapd_mld_ctrl_iface_receive(int sock, void *eloop_ctx,
 	char *reply, *pos = buf;
 	const size_t reply_size = 4096;
 	int reply_len;
-	int level = MSG_DEBUG;
 
 	res = recvfrom(sock, buf, sizeof(buf) - 1, 0,
 		       (struct sockaddr *) &from, &fromlen);
@@ -4924,10 +4919,7 @@ static void hostapd_mld_ctrl_iface_receive(int sock, void *eloop_ctx,
 		return;
 	}
 
-	if (os_strcmp(pos, "PING") == 0)
-		level = MSG_EXCESSIVE;
-
-	wpa_hexdump_ascii(level, "RX MLD ctrl_iface", pos, res);
+	wpa_hexdump_ascii("RX MLD ctrl_iface", pos, res);
 
 	reply_len = hostapd_mld_ctrl_iface_receive_process(mld, pos,
 							   reply, reply_size,

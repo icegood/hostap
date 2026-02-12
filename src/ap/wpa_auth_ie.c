@@ -578,7 +578,7 @@ int wpa_auth_gen_wpa_ie(struct wpa_authenticator *wpa_auth)
 
 #ifdef CONFIG_TESTING_OPTIONS
 	if (wpa_auth->conf.own_ie_override_len) {
-		wpa_hexdump(MSG_DEBUG, "WPA: Forced own IE(s) for testing",
+		wpa_hexdump("WPA: Forced own IE(s) for testing",
 			    wpa_auth->conf.own_ie_override,
 			    wpa_auth->conf.own_ie_override_len);
 		os_free(wpa_auth->wpa_ie);
@@ -598,7 +598,7 @@ int wpa_auth_gen_wpa_ie(struct wpa_authenticator *wpa_auth)
 	if (wpa_auth->conf.wpa & WPA_PROTO_RSN) {
 #ifdef CONFIG_TESTING_OPTIONS
 		if (wpa_auth->conf.rsne_override_set) {
-			wpa_hexdump(MSG_DEBUG,
+			wpa_hexdump(
 				    "RSN: Forced own RSNE for testing",
 				    wpa_auth->conf.rsne_override,
 				    wpa_auth->conf.rsne_override_len);
@@ -619,7 +619,7 @@ int wpa_auth_gen_wpa_ie(struct wpa_authenticator *wpa_auth)
 #ifdef CONFIG_TESTING_OPTIONS
 	rsnxe:
 		if (wpa_auth->conf.rsnxe_override_set) {
-			wpa_hexdump(MSG_DEBUG,
+			wpa_hexdump(
 				    "RSN: Forced own RSNXE for testing",
 				    wpa_auth->conf.rsnxe_override,
 				    wpa_auth->conf.rsnxe_override_len);
@@ -664,7 +664,7 @@ fte:
 	    wpa_auth->conf.rsn_override_key_mgmt) {
 #ifdef CONFIG_TESTING_OPTIONS
 		if (wpa_auth->conf.rsnoe_override_set) {
-			wpa_hexdump(MSG_DEBUG,
+			wpa_hexdump(
 				    "RSN: Forced own RSNOE for testing",
 				    wpa_auth->conf.rsnoe_override,
 				    wpa_auth->conf.rsnoe_override_len);
@@ -690,7 +690,7 @@ rsno2e:
 	    wpa_auth->conf.rsn_override_key_mgmt_2) {
 #ifdef CONFIG_TESTING_OPTIONS
 		if (wpa_auth->conf.rsno2e_override_set) {
-			wpa_hexdump(MSG_DEBUG,
+			wpa_hexdump(
 				    "RSN: Forced own RSNO2E for testing",
 				    wpa_auth->conf.rsno2e_override,
 				    wpa_auth->conf.rsno2e_override_len);
@@ -717,7 +717,7 @@ rsnxoe:
 	     wpa_auth->conf.rsn_override_key_mgmt_2)) {
 #ifdef CONFIG_TESTING_OPTIONS
 		if (wpa_auth->conf.rsnxoe_override_set) {
-			wpa_hexdump(MSG_DEBUG,
+			wpa_hexdump(
 				    "RSN: Forced own RSNXOE for testing",
 				    wpa_auth->conf.rsnxoe_override,
 				    wpa_auth->conf.rsnxoe_override_len);
@@ -740,7 +740,7 @@ rsnxoe:
 done:
 #endif /* CONFIG_TESTING_OPTIONS */
 
-	wpa_hexdump(MSG_DEBUG, "RSN: Own IEs", buf, pos - buf);
+	wpa_hexdump("RSN: Own IEs", buf, pos - buf);
 	os_free(wpa_auth->wpa_ie);
 	wpa_auth->wpa_ie = os_malloc(pos - buf);
 	if (wpa_auth->wpa_ie == NULL)
@@ -965,7 +965,7 @@ wpa_validate_wpa_ie(struct wpa_authenticator *wpa_auth,
 	if (res) {
 		wpa_printf(MSG_DEBUG, "Failed to parse WPA/RSN IE from "
 			   MACSTR " (res=%d)", MAC2STR(sm->addr), res);
-		wpa_hexdump(MSG_DEBUG, "WPA/RSN IE", wpa_ie, wpa_ie_len);
+		wpa_hexdump("WPA/RSN IE", wpa_ie, wpa_ie_len);
 		return WPA_INVALID_IE;
 	}
 
@@ -1151,7 +1151,7 @@ wpa_validate_wpa_ie(struct wpa_authenticator *wpa_auth,
 		}
 		if (os_memcmp(mdie, wpa_auth->conf.mobility_domain,
 			      MOBILITY_DOMAIN_ID_LEN) != 0) {
-			wpa_hexdump(MSG_DEBUG, "RSN: Attempted to use unknown "
+			wpa_hexdump("RSN: Attempted to use unknown "
 				    "MDIE", mdie, MOBILITY_DOMAIN_ID_LEN);
 			return WPA_INVALID_MDIE;
 		}
@@ -1218,7 +1218,7 @@ wpa_validate_wpa_ie(struct wpa_authenticator *wpa_auth,
 	for (i = 0; i < data.num_pmkid; i++) {
 		struct rsn_pmksa_cache *pmksa = wpa_auth->pmksa;
 
-		wpa_hexdump(MSG_DEBUG, "RSN IE: STA PMKID",
+		wpa_hexdump("RSN IE: STA PMKID",
 			    &data.pmkid[i * PMKID_LEN], PMKID_LEN);
 #ifdef CONFIG_IEEE80211BE
 		if (is_ml)
@@ -1419,7 +1419,7 @@ u8 * wpa_auth_write_assoc_resp_owe(struct wpa_state_machine *sm,
 	if (conf->own_ie_override_len) {
 		if (max_len < conf->own_ie_override_len)
 			return NULL;
-		wpa_hexdump(MSG_DEBUG, "WPA: Forced own IE(s) for testing",
+		wpa_hexdump("WPA: Forced own IE(s) for testing",
 			    conf->own_ie_override, conf->own_ie_override_len);
 		os_memcpy(pos, conf->own_ie_override,
 			  conf->own_ie_override_len);

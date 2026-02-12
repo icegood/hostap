@@ -457,7 +457,7 @@ static void eap_server_erp_init(struct eap_sm *sm)
 		goto fail;
 	}
 
-	wpa_hexdump_key(MSG_DEBUG, "EAP: EMSK", emsk, emsk_len);
+	wpa_hexdump_key("EAP: EMSK", emsk, emsk_len);
 
 	WPA_PUT_BE16(len, EAP_EMSK_NAME_LEN);
 	if (hmac_sha256_kdf(sm->eap_if.eapSessionId, sm->eap_if.eapSessionIdLen,
@@ -466,7 +466,7 @@ static void eap_server_erp_init(struct eap_sm *sm)
 		wpa_printf(MSG_DEBUG, "EAP: Could not derive EMSKname");
 		goto fail;
 	}
-	wpa_hexdump(MSG_DEBUG, "EAP: EMSKname", EMSKname, EAP_EMSK_NAME_LEN);
+	wpa_hexdump("EAP: EMSKname", EMSKname, EAP_EMSK_NAME_LEN);
 
 	pos = wpa_snprintf_hex(erp->keyname_nai, nai_buf_len,
 			       EMSKname, EAP_EMSK_NAME_LEN);
@@ -481,7 +481,7 @@ static void eap_server_erp_init(struct eap_sm *sm)
 		goto fail;
 	}
 	erp->rRK_len = emsk_len;
-	wpa_hexdump_key(MSG_DEBUG, "EAP: ERP rRK", erp->rRK, erp->rRK_len);
+	wpa_hexdump_key("EAP: ERP rRK", erp->rRK, erp->rRK_len);
 
 	ctx[0] = EAP_ERP_CS_HMAC_SHA256_128;
 	WPA_PUT_BE16(&ctx[1], erp->rRK_len);
@@ -492,7 +492,7 @@ static void eap_server_erp_init(struct eap_sm *sm)
 		goto fail;
 	}
 	erp->rIK_len = erp->rRK_len;
-	wpa_hexdump_key(MSG_DEBUG, "EAP: ERP rIK", erp->rIK, erp->rIK_len);
+	wpa_hexdump_key("EAP: ERP rIK", erp->rIK, erp->rIK_len);
 
 	if (eap_erp_add_key(sm, erp) == 0) {
 		wpa_printf(MSG_DEBUG, "EAP: Stored ERP keys %s",
@@ -532,7 +532,7 @@ SM_STATE(EAP, METHOD_RESPONSE)
 			sm->eap_if.eapSessionId = sm->m->getSessionId(
 				sm, sm->eap_method_priv,
 				&sm->eap_if.eapSessionIdLen);
-			wpa_hexdump(MSG_DEBUG, "EAP: Session-Id",
+			wpa_hexdump("EAP: Session-Id",
 				    sm->eap_if.eapSessionId,
 				    sm->eap_if.eapSessionIdLen);
 		}
@@ -785,7 +785,7 @@ static void erp_send_finish_reauth(struct eap_sm *sm,
 	}
 	sm->eap_if.eapKeyDataLen = erp->rRK_len;
 	sm->eap_if.eapKeyAvailable = true;
-	wpa_hexdump_key(MSG_DEBUG, "EAP: ERP rMSK",
+	wpa_hexdump_key("EAP: ERP rMSK",
 			sm->eap_if.eapKeyData, sm->eap_if.eapKeyDataLen);
 	sm->eap_if.eapSuccess = true;
 
@@ -823,7 +823,7 @@ SM_STATE(EAP, INITIATE_RECEIVED)
 	hdr = wpabuf_head(sm->eap_if.eapRespData);
 	ehdr = wpabuf_head(sm->eap_if.eapRespData);
 
-	wpa_hexdump(MSG_DEBUG, "EAP: EAP-Initiate/Re-Auth", pos, len);
+	wpa_hexdump("EAP: EAP-Initiate/Re-Auth", pos, len);
 	if (len < 4) {
 		wpa_printf(MSG_INFO, "EAP: Too short EAP-Initiate/Re-auth");
 		goto fail;
@@ -851,7 +851,7 @@ SM_STATE(EAP, INITIATE_RECEIVED)
 		goto fail;
 	}
 
-	wpa_hexdump_ascii(MSG_DEBUG, "EAP: EAP-Initiate/Re-auth - keyName-NAI",
+	wpa_hexdump_ascii("EAP: EAP-Initiate/Re-auth - keyName-NAI",
 			  parse.keyname, parse.keyname_len);
 	if (parse.keyname_len > 253) {
 		wpa_printf(MSG_DEBUG,
@@ -973,7 +973,7 @@ SM_STATE(EAP, INITIATE_RECEIVED)
 	 * Parse TVs/TLVs again now that we know the exact part of the buffer
 	 * that contains them.
 	 */
-	wpa_hexdump(MSG_DEBUG, "EAP: EAP-Initiate/Re-Auth TVs/TLVs",
+	wpa_hexdump("EAP: EAP-Initiate/Re-Auth TVs/TLVs",
 		    tlvs, end - tlvs);
 	if (erp_parse_tlvs(tlvs, end, &parse, 0) < 0)
 		goto fail;
@@ -1627,10 +1627,10 @@ void eap_sm_process_nak(struct eap_sm *sm, const u8 *nak_list, size_t len)
 	wpa_printf(MSG_MSGDUMP, "EAP: processing NAK (current EAP method "
 		   "index %d)", sm->user_eap_method_index);
 
-	wpa_hexdump(MSG_MSGDUMP, "EAP: configured methods",
+	wpa_hexdump("EAP: configured methods",
 		    (u8 *) sm->user->methods,
 		    EAP_MAX_METHODS * sizeof(sm->user->methods[0]));
-	wpa_hexdump(MSG_MSGDUMP, "EAP: list of methods supported by the peer",
+	wpa_hexdump("EAP: list of methods supported by the peer",
 		    nak_list, len);
 
 	i = sm->user_eap_method_index;
@@ -1664,7 +1664,7 @@ void eap_sm_process_nak(struct eap_sm *sm, const u8 *nak_list, size_t len)
 		sm->user->methods[EAP_MAX_METHODS - 1].method = EAP_TYPE_NONE;
 	}
 
-	wpa_hexdump(MSG_MSGDUMP, "EAP: new list of configured methods",
+	wpa_hexdump("EAP: new list of configured methods",
 		    (u8 *) sm->user->methods, EAP_MAX_METHODS *
 		    sizeof(sm->user->methods[0]));
 }
@@ -2029,7 +2029,7 @@ void eap_erp_update_identity(struct eap_sm *sm, const u8 *eap, size_t len)
 
 	if (erp_parse_tlvs(pos, end, &parse, 1) < 0 || !parse.keyname)
 		return;
-	wpa_hexdump_ascii(MSG_DEBUG,
+	wpa_hexdump_ascii(
 			  "EAP: Update identity based on EAP-Initiate/Re-auth keyName-NAI",
 			  parse.keyname, parse.keyname_len);
 	os_free(sm->identity);

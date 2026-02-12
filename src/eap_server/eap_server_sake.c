@@ -155,7 +155,7 @@ static struct wpabuf * eap_sake_build_challenge(struct eap_sm *sm,
 		data->state = FAILURE;
 		return NULL;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "EAP-SAKE: RAND_S (server rand)",
+	wpa_hexdump("EAP-SAKE: RAND_S (server rand)",
 		    data->rand_s, EAP_SAKE_RAND_LEN);
 
 	plen = 2 + EAP_SAKE_RAND_LEN + 2 + sm->cfg->server_id_len;
@@ -435,7 +435,7 @@ static void eap_sake_process(struct eap_sm *sm, void *priv,
 	subtype = resp->subtype;
 	pos = (u8 *) (resp + 1);
 
-	wpa_hexdump(MSG_DEBUG, "EAP-SAKE: Received attributes",
+	wpa_hexdump("EAP-SAKE: Received attributes",
 		    pos, end - pos);
 
 	switch (subtype) {
@@ -520,7 +520,7 @@ static u8 * eap_sake_get_session_id(struct eap_sm *sm, void *priv, size_t *len)
 	id[0] = EAP_TYPE_SAKE;
 	os_memcpy(id + 1, data->rand_s, EAP_SAKE_RAND_LEN);
 	os_memcpy(id + 1 + EAP_SAKE_RAND_LEN, data->rand_s, EAP_SAKE_RAND_LEN);
-	wpa_hexdump(MSG_DEBUG, "EAP-SAKE: Derived Session-Id", id, *len);
+	wpa_hexdump("EAP-SAKE: Derived Session-Id", id, *len);
 
 	return id;
 }

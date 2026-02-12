@@ -527,7 +527,7 @@ static struct wpabuf * dpp_tcp_encaps(const u8 *hdr, const u8 *buf, size_t len)
 	wpabuf_put_u8(msg, WLAN_PA_VENDOR_SPECIFIC);
 	wpabuf_put_data(msg, hdr, DPP_HDR_LEN);
 	wpabuf_put_data(msg, buf, len);
-	wpa_hexdump_buf(MSG_MSGDUMP, "DPP: Outgoing TCP message", msg);
+	wpa_hexdump_buf("DPP: Outgoing TCP message", msg);
 	return msg;
 }
 
@@ -698,7 +698,7 @@ int dpp_relay_rx_gas_req(struct dpp_global *dpp, const u8 *src, const u8 *data,
 	wpabuf_put_be32(msg, 1 + data_len);
 	wpabuf_put_u8(msg, WLAN_PA_GAS_INITIAL_REQ);
 	wpabuf_put_data(msg, data, data_len);
-	wpa_hexdump_buf(MSG_MSGDUMP, "DPP: Outgoing TCP message", msg);
+	wpa_hexdump_buf("DPP: Outgoing TCP message", msg);
 
 	wpabuf_free(conn->msg_out);
 	conn->msg_out_pos = 0;
@@ -755,7 +755,7 @@ static int dpp_controller_rx_auth_req(struct dpp_connection *conn,
 			   "Missing or invalid required Responder Bootstrapping Key Hash attribute");
 		return -1;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "DPP: Responder Bootstrapping Key Hash",
+	wpa_hexdump("DPP: Responder Bootstrapping Key Hash",
 		    r_bootstrap, r_bootstrap_len);
 
 	i_bootstrap = dpp_get_attr(buf, len, DPP_ATTR_I_BOOTSTRAP_KEY_HASH,
@@ -765,7 +765,7 @@ static int dpp_controller_rx_auth_req(struct dpp_connection *conn,
 			   "Missing or invalid required Initiator Bootstrapping Key Hash attribute");
 		return -1;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "DPP: Initiator Bootstrapping Key Hash",
+	wpa_hexdump("DPP: Initiator Bootstrapping Key Hash",
 		    i_bootstrap, i_bootstrap_len);
 
 	/* Try to find own and peer bootstrapping key matches based on the
@@ -964,7 +964,7 @@ static int dpp_controller_rx_presence_announcement(struct dpp_connection *conn,
 			"Missing or invalid required Responder Bootstrapping Key Hash attribute");
 		return -1;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "DPP: Responder Bootstrapping Key Hash",
+	wpa_hexdump("DPP: Responder Bootstrapping Key Hash",
 		    r_bootstrap, r_bootstrap_len);
 	peer_bi = dpp_bootstrap_find_chirp(dpp, r_bootstrap);
 	if (!peer_bi) {
@@ -1019,7 +1019,7 @@ static int dpp_controller_rx_reconfig_announcement(struct dpp_connection *conn,
 			"Missing or invalid required Configurator C-sign key Hash attribute");
 		return -1;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "DPP: Configurator C-sign key Hash (kid)",
+	wpa_hexdump("DPP: Configurator C-sign key Hash (kid)",
 		    csign_hash, csign_hash_len);
 	conf = dpp_configurator_find_kid(dpp, csign_hash);
 	if (!conf) {
@@ -1245,7 +1245,7 @@ static int dpp_controller_rx_action(struct dpp_connection *conn, const u8 *msg,
 	wpa_printf(MSG_DEBUG, "DPP: Received message type %u", type);
 	pos += DPP_HDR_LEN;
 
-	wpa_hexdump(MSG_MSGDUMP, "DPP: Received message attributes",
+	wpa_hexdump("DPP: Received message attributes",
 		    pos, end - pos);
 	if (dpp_check_attrs(pos, end - pos) < 0)
 		return -1;
@@ -1328,7 +1328,7 @@ static int dpp_tcp_send_comeback_delay(struct dpp_connection *conn, u8 action)
 	wpabuf_put_le16(buf, 0); /* Query Response Length */
 
 	/* Send Config Response over TCP */
-	wpa_hexdump_buf(MSG_MSGDUMP, "DPP: Outgoing TCP message", buf);
+	wpa_hexdump_buf("DPP: Outgoing TCP message", buf);
 	wpabuf_free(conn->msg_out);
 	conn->msg_out_pos = 0;
 	conn->msg_out = buf;
@@ -1371,7 +1371,7 @@ static int dpp_tcp_send_gas_resp(struct dpp_connection *conn, u8 action,
 
 	/* Send Config Response over TCP; GAS fragmentation is taken care of by
 	 * the Relay */
-	wpa_hexdump_buf(MSG_MSGDUMP, "DPP: Outgoing TCP message", buf);
+	wpa_hexdump_buf("DPP: Outgoing TCP message", buf);
 	wpabuf_free(conn->msg_out);
 	conn->msg_out_pos = 0;
 	conn->msg_out = buf;
@@ -1639,7 +1639,7 @@ static void dpp_tcp_gas_query_comeback(void *eloop_ctx, void *timeout_ctx)
 	wpabuf_put_be32(msg, 2);
 	wpabuf_put_u8(msg, WLAN_PA_GAS_COMEBACK_REQ);
 	wpabuf_put_u8(msg, conn->gas_dialog_token);
-	wpa_hexdump_buf(MSG_MSGDUMP, "DPP: Outgoing TCP message", msg);
+	wpa_hexdump_buf("DPP: Outgoing TCP message", msg);
 
 	wpabuf_free(conn->msg_out);
 	conn->msg_out_pos = 0;
@@ -1818,7 +1818,7 @@ static void dpp_controller_rx(int sd, void *eloop_ctx, void *sock_ctx)
 	}
 
 	conn->msg_len_octets = 0;
-	wpa_hexdump_buf(MSG_DEBUG, "DPP: Received TCP message", conn->msg);
+	wpa_hexdump_buf("DPP: Received TCP message", conn->msg);
 	if (wpabuf_len(conn->msg) < 1) {
 		dpp_connection_remove(conn);
 		return;

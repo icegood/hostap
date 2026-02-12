@@ -64,7 +64,7 @@ void wpas_rrm_process_neighbor_rep(struct wpa_supplicant *wpa_s,
 {
 	struct wpabuf *neighbor_rep;
 
-	wpa_hexdump(MSG_DEBUG, "RRM: New Neighbor Report", report, report_len);
+	wpa_hexdump("RRM: New Neighbor Report", report, report_len);
 	if (report_len < 1)
 		return;
 
@@ -338,7 +338,7 @@ wpas_rrm_build_lci_report(struct wpa_supplicant *wpa_s,
 	}
 
 	/* Subelements are formatted exactly like elements */
-	wpa_hexdump(MSG_DEBUG, "LCI request subelements", request, len);
+	wpa_hexdump("LCI request subelements", request, len);
 	subelem = get_ie(request, len, LCI_REQ_SUBELEM_MAX_AGE);
 	if (subelem && subelem[1] == 2)
 		max_age = WPA_GET_LE16(subelem + 2);
@@ -1002,7 +1002,7 @@ static void wpas_beacon_rep_table(struct wpa_supplicant *wpa_s,
 	if (!(*buf))
 		wpas_beacon_rep_no_results(wpa_s, buf);
 
-	wpa_hexdump_buf(MSG_DEBUG, "RRM: Radio Measurement report", *buf);
+	wpa_hexdump_buf("RRM: Radio Measurement report", *buf);
 }
 
 
@@ -1508,7 +1508,7 @@ void wpas_rrm_handle_link_measurement_request(struct wpa_supplicant *wpa_s,
 	wpabuf_put_u8(buf, WLAN_ACTION_RADIO_MEASUREMENT);
 	wpabuf_put_u8(buf, WLAN_RRM_LINK_MEASUREMENT_REPORT);
 	wpabuf_put_data(buf, &report, sizeof(report));
-	wpa_hexdump_buf(MSG_DEBUG, "RRM: Link measurement report", buf);
+	wpa_hexdump_buf("RRM: Link measurement report", buf);
 
 	if (wpa_drv_send_action(wpa_s, wpa_s->assoc_freq, 0, src,
 				wpa_s->own_addr, wpa_s->bssid,
@@ -1629,7 +1629,7 @@ int wpas_beacon_rep_scan_process(struct wpa_supplicant *wpa_s,
 	if (!buf && wpas_beacon_rep_no_results(wpa_s, &buf))
 		goto out;
 
-	wpa_hexdump_buf(MSG_DEBUG, "RRM: Radio Measurement report", buf);
+	wpa_hexdump_buf("RRM: Radio Measurement report", buf);
 
 	wpas_rrm_send_msr_report(wpa_s, buf);
 	wpabuf_free(buf);

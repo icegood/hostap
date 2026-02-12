@@ -142,7 +142,7 @@ int wps_build_req_dev_type(struct wps_device_data *dev, struct wpabuf *msg,
 	unsigned int i;
 
 	for (i = 0; i < num_req_dev_types; i++) {
-		wpa_hexdump(MSG_DEBUG, "WPS: * Requested Device Type",
+		wpa_hexdump("WPS: * Requested Device Type",
 			    req_dev_types + i * WPS_DEV_TYPE_LEN,
 			    WPS_DEV_TYPE_LEN);
 		wpabuf_put_be16(msg, ATTR_REQUESTED_DEV_TYPE);
@@ -205,7 +205,7 @@ int wps_build_os_version(struct wps_device_data *dev, struct wpabuf *msg)
 int wps_build_vendor_ext_m1(struct wps_device_data *dev, struct wpabuf *msg)
 {
 	if (dev->vendor_ext_m1 != NULL) {
-		wpa_hexdump(MSG_DEBUG, "WPS:  * Vendor Extension M1",
+		wpa_hexdump("WPS:  * Vendor Extension M1",
 			    wpabuf_head_u8(dev->vendor_ext_m1),
 			    wpabuf_len(dev->vendor_ext_m1));
 		wpabuf_put_be16(msg, ATTR_VENDOR_EXT);
@@ -230,7 +230,7 @@ int wps_build_vendor_ext(struct wps_device_data *dev, struct wpabuf *msg)
 	for (i = 0; i < MAX_WPS_VENDOR_EXTENSIONS; i++) {
 		if (dev->vendor_ext[i] == NULL)
 			continue;
-		wpa_hexdump(MSG_DEBUG, "WPS:  * Vendor Extension",
+		wpa_hexdump("WPS:  * Vendor Extension",
 			    wpabuf_head_u8(dev->vendor_ext[i]),
 			    wpabuf_len(dev->vendor_ext[i]));
 		wpabuf_put_be16(msg, ATTR_VENDOR_EXT);
@@ -247,7 +247,7 @@ int wps_build_application_ext(struct wps_device_data *dev, struct wpabuf *msg)
 	if (!dev->application_ext)
 		return 0;
 
-	wpa_hexdump_buf(MSG_DEBUG, "WPS:  * Application Extension",
+	wpa_hexdump_buf("WPS:  * Application Extension",
 			dev->application_ext);
 	wpabuf_put_be16(msg, ATTR_APPLICATION_EXT);
 	wpabuf_put_be16(msg, wpabuf_len(dev->application_ext));
@@ -265,7 +265,7 @@ static int wps_process_manufacturer(struct wps_device_data *dev, const u8 *str,
 		return -1;
 	}
 
-	wpa_hexdump_ascii(MSG_DEBUG, "WPS: Manufacturer", str, str_len);
+	wpa_hexdump_ascii("WPS: Manufacturer", str, str_len);
 
 	os_free(dev->manufacturer);
 	dev->manufacturer = dup_binstr(str, str_len);
@@ -284,7 +284,7 @@ static int wps_process_model_name(struct wps_device_data *dev, const u8 *str,
 		return -1;
 	}
 
-	wpa_hexdump_ascii(MSG_DEBUG, "WPS: Model Name", str, str_len);
+	wpa_hexdump_ascii("WPS: Model Name", str, str_len);
 
 	os_free(dev->model_name);
 	dev->model_name = dup_binstr(str, str_len);
@@ -303,7 +303,7 @@ static int wps_process_model_number(struct wps_device_data *dev, const u8 *str,
 		return -1;
 	}
 
-	wpa_hexdump_ascii(MSG_DEBUG, "WPS: Model Number", str, str_len);
+	wpa_hexdump_ascii("WPS: Model Number", str, str_len);
 
 	os_free(dev->model_number);
 	dev->model_number = dup_binstr(str, str_len);
@@ -322,7 +322,7 @@ static int wps_process_serial_number(struct wps_device_data *dev,
 		return -1;
 	}
 
-	wpa_hexdump_ascii(MSG_DEBUG, "WPS: Serial Number", str, str_len);
+	wpa_hexdump_ascii("WPS: Serial Number", str, str_len);
 
 	os_free(dev->serial_number);
 	dev->serial_number = dup_binstr(str, str_len);
@@ -341,7 +341,7 @@ static int wps_process_dev_name(struct wps_device_data *dev, const u8 *str,
 		return -1;
 	}
 
-	wpa_hexdump_ascii(MSG_DEBUG, "WPS: Device Name", str, str_len);
+	wpa_hexdump_ascii("WPS: Device Name", str, str_len);
 
 	os_free(dev->device_name);
 	dev->device_name = dup_binstr(str, str_len);

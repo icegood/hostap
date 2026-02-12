@@ -281,14 +281,14 @@ static void hostapd_wpa_auth_logger(void *ctx, const u8 *addr,
 
 	switch (level) {
 	case LOGGER_WARNING:
-		hlevel = HOSTAPD_LEVEL_WARNING;
+		hlevel = MSG_WARNING;
 		break;
 	case LOGGER_INFO:
-		hlevel = HOSTAPD_LEVEL_INFO;
+		hlevel = MSG_INFO;
 		break;
 	case LOGGER_DEBUG:
 	default:
-		hlevel = HOSTAPD_LEVEL_DEBUG;
+		hlevel = MSG_DEBUG;
 		break;
 	}
 
@@ -1226,9 +1226,9 @@ static int hostapd_wpa_auth_set_vlan(void *ctx, const u8 *sta_addr,
 	if (!(hapd->iface->drv_flags & WPA_DRIVER_FLAGS_VLAN_OFFLOAD)) {
 		if (vlan->notempty &&
 		    !hostapd_vlan_valid(hapd->conf->vlan, vlan)) {
-			hostapd_logger(hapd, sta->addr,
+			hostapd_logger(hapd, ap_sta_get_addr(sta),
 				       HOSTAPD_MODULE_IEEE80211,
-				       HOSTAPD_LEVEL_INFO,
+				       MSG_INFO,
 				       "Invalid VLAN %d%s received from FT",
 				       vlan->untagged, vlan->tagged[0] ?
 				       "+" : "");
@@ -1247,8 +1247,8 @@ static int hostapd_wpa_auth_set_vlan(void *ctx, const u8 *sta_addr,
 	ap_sta_bind_vlan(hapd, sta);
 
 	if (sta->vlan_id)
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_INFO, "VLAN ID %d", sta->vlan_id);
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+			       MSG_INFO, "VLAN ID %d", sta->vlan_id);
 
 	return 0;
 }
@@ -1569,8 +1569,8 @@ static void hostapd_request_radius_psk(void *ctx, const u8 *addr, int key_mgmt,
 
 	wpa_printf(MSG_DEBUG, "RADIUS PSK request for " MACSTR " key_mgmt=0x%x",
 		   MAC2STR(addr), key_mgmt);
-	wpa_hexdump(MSG_DEBUG, "ANonce", anonce, WPA_NONCE_LEN);
-	wpa_hexdump(MSG_DEBUG, "EAPOL", eapol, eapol_len);
+	wpa_hexdump("ANonce", anonce, WPA_NONCE_LEN);
+	wpa_hexdump("EAPOL", eapol, eapol_len);
 	hostapd_acl_req_radius_psk(hapd, addr, key_mgmt, anonce, eapol,
 				   eapol_len);
 }

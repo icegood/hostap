@@ -61,7 +61,7 @@ static int printf_encode_decode_tests(void)
 		binlen = printf_decode(bin, sizeof(bin), buf);
 		if (binlen != test->len ||
 		    os_memcmp(bin, test->data, binlen) != 0) {
-			wpa_hexdump(MSG_ERROR, "Error in decoding#1",
+			wpa_hexdump("Error in decoding#1",
 				    bin, binlen);
 			errors++;
 		}
@@ -69,7 +69,7 @@ static int printf_encode_decode_tests(void)
 		binlen = printf_decode(bin, sizeof(bin), test->encoded);
 		if (binlen != test->len ||
 		    os_memcmp(bin, test->data, binlen) != 0) {
-			wpa_hexdump(MSG_ERROR, "Error in decoding#2",
+			wpa_hexdump("Error in decoding#2",
 				    bin, binlen);
 			errors++;
 		}

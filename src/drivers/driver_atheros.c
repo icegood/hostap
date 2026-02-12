@@ -711,7 +711,7 @@ atheros_set_opt_ie(void *priv, const u8 *ie, size_t ie_len)
 
 	wpa_printf(MSG_DEBUG, "%s buflen = %lu", __func__,
 		   (unsigned long) ie_len);
-	wpa_hexdump(MSG_DEBUG, "atheros: set_generic_elem", ie, ie_len);
+	wpa_hexdump("atheros: set_generic_elem", ie, ie_len);
 
 	wpabuf_free(drv->wpa_ie);
 	if (ie)
@@ -733,7 +733,7 @@ atheros_set_opt_ie(void *priv, const u8 *ie, size_t ie_len)
 			  wpabuf_len(drv->wps_beacon_ie));
 		app_ie->app_buflen = ie_len + wpabuf_len(drv->wps_beacon_ie);
 	}
-	wpa_hexdump(MSG_DEBUG, "atheros: SET_APPIEBUF(Beacon)",
+	wpa_hexdump("atheros: SET_APPIEBUF(Beacon)",
 		    app_ie->app_buf, app_ie->app_buflen);
 	set80211priv(drv, IEEE80211_IOCTL_SET_APPIEBUF, app_ie,
 		     sizeof(struct ieee80211req_getset_appiebuf) +
@@ -749,7 +749,7 @@ atheros_set_opt_ie(void *priv, const u8 *ie, size_t ie_len)
 			wpabuf_len(drv->wps_probe_resp_ie);
 	} else
 		app_ie->app_buflen = ie_len;
-	wpa_hexdump(MSG_DEBUG, "atheros: SET_APPIEBUF(ProbeResp)",
+	wpa_hexdump("atheros: SET_APPIEBUF(ProbeResp)",
 		    app_ie->app_buf, app_ie->app_buflen);
 	set80211priv(drv, IEEE80211_IOCTL_SET_APPIEBUF, app_ie,
 		     sizeof(struct ieee80211req_getset_appiebuf) +
@@ -1008,7 +1008,7 @@ atheros_set_wps_ie(void *priv, const u8 *ie, size_t len, u32 frametype)
 
 	wpa_printf(MSG_DEBUG, "%s buflen = %lu frametype=%u", __func__,
 		   (unsigned long) len, frametype);
-	wpa_hexdump(MSG_DEBUG, "atheros: IE", ie, len);
+	wpa_hexdump("atheros: IE", ie, len);
 
 	beac_ie = (struct ieee80211req_getset_appiebuf *) buf;
 	beac_ie->app_frmtype = frametype;
@@ -1020,14 +1020,14 @@ atheros_set_wps_ie(void *priv, const u8 *ie, size_t len, u32 frametype)
 	if (((frametype == IEEE80211_APPIE_FRAME_BEACON) ||
 	     (frametype == IEEE80211_APPIE_FRAME_PROBE_RESP)) &&
 	    (drv->wpa_ie != NULL)) {
-		wpa_hexdump_buf(MSG_DEBUG, "atheros: Append WPA/RSN IE",
+		wpa_hexdump_buf("atheros: Append WPA/RSN IE",
 				drv->wpa_ie);
 		os_memcpy(&(beac_ie->app_buf[len]), wpabuf_head(drv->wpa_ie),
 			  wpabuf_len(drv->wpa_ie));
 		beac_ie->app_buflen += wpabuf_len(drv->wpa_ie);
 	}
 
-	wpa_hexdump(MSG_DEBUG, "atheros: SET_APPIEBUF",
+	wpa_hexdump("atheros: SET_APPIEBUF",
 		    beac_ie->app_buf, beac_ie->app_buflen);
 	return set80211priv(drv, IEEE80211_IOCTL_SET_APPIEBUF, beac_ie,
 			    sizeof(struct ieee80211req_getset_appiebuf) +
@@ -1041,10 +1041,10 @@ atheros_set_ap_wps_ie(void *priv, const struct wpabuf *beacon,
 {
 	struct atheros_driver_data *drv = priv;
 
-	wpa_hexdump_buf(MSG_DEBUG, "atheros: set_ap_wps_ie - beacon", beacon);
-	wpa_hexdump_buf(MSG_DEBUG, "atheros: set_ap_wps_ie - proberesp",
+	wpa_hexdump_buf("atheros: set_ap_wps_ie - beacon", beacon);
+	wpa_hexdump_buf("atheros: set_ap_wps_ie - proberesp",
 			proberesp);
-	wpa_hexdump_buf(MSG_DEBUG, "atheros: set_ap_wps_ie - assocresp",
+	wpa_hexdump_buf("atheros: set_ap_wps_ie - assocresp",
 			assocresp);
 	wpabuf_free(drv->wps_beacon_ie);
 	drv->wps_beacon_ie = beacon ? wpabuf_dup(beacon) : NULL;
@@ -1090,11 +1090,11 @@ atheros_sta_auth(void *priv, struct wpa_driver_sta_auth_params *params)
 			  IEEE80211_MAX_WPA_KEK_LEN);
 		mlme.fils_aad.kek_len = params->fils_kek_len;
 		mlme.im_op = IEEE80211_MLME_AUTH_FILS;
-		wpa_hexdump(MSG_DEBUG, "FILS: ANonce",
+		wpa_hexdump("FILS: ANonce",
 			    mlme.fils_aad.ANonce, FILS_NONCE_LEN);
-		wpa_hexdump(MSG_DEBUG, "FILS: SNonce",
+		wpa_hexdump("FILS: SNonce",
 			    mlme.fils_aad.SNonce, FILS_NONCE_LEN);
-		wpa_hexdump_key(MSG_DEBUG, "FILS: KEK",
+		wpa_hexdump_key("FILS: KEK",
 				mlme.fils_aad.kek, mlme.fils_aad.kek_len);
 	} else {
 		mlme.im_op = IEEE80211_MLME_AUTH;
@@ -1190,12 +1190,12 @@ atheros_new_sta(struct atheros_driver_data *drv, u8 addr[IEEE80211_ADDR_LEN])
 			   __func__, strerror(errno));
 		goto no_ie;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "atheros req WPA IE",
+	wpa_hexdump("atheros req WPA IE",
 		    ie.wpa_ie, IEEE80211_MAX_OPT_IE);
-	wpa_hexdump(MSG_MSGDUMP, "atheros req RSN IE",
+	wpa_hexdump("atheros req RSN IE",
 		    ie.rsn_ie, IEEE80211_MAX_OPT_IE);
 #ifdef ATH_WPS_IE
-	wpa_hexdump(MSG_MSGDUMP, "atheros req WPS IE",
+	wpa_hexdump("atheros req WPS IE",
 		    ie.wps_ie, IEEE80211_MAX_OPT_IE);
 #endif /* ATH_WPS_IE */
 	iebuf = ie.wpa_ie;
@@ -1363,7 +1363,7 @@ static void send_action_cb_event(struct atheros_driver_data *drv,
 		wpa_printf(MSG_DEBUG,
 			   "athr: Too short event message (data_len=%d sizeof(*sa)=%d)",
 			   (int) data_len, (int) sizeof(*sa));
-		wpa_hexdump(MSG_DEBUG, "athr: Short event message",
+		wpa_hexdump("athr: Short event message",
 			    data, data_len);
 		return;
 	}
@@ -1421,7 +1421,7 @@ static void fetch_pending_big_events(struct atheros_driver_data *drv)
 			return;
 		}
 		data_len = iwr.u.data.length;
-		wpa_hexdump(MSG_DEBUG, "athr: P2P_FETCH_FRAME data",
+		wpa_hexdump("athr: P2P_FETCH_FRAME data",
 			    (u8 *) tbuf, data_len);
 		if (data_len < sizeof(freq) + sizeof(frame_type) + 24) {
 			wpa_printf(MSG_DEBUG, "athr: frame too short");
@@ -1680,7 +1680,7 @@ atheros_send_eapol(void *priv, const u8 *addr, const u8 *data, size_t data_len,
 	eth->h_proto = host_to_be16(ETH_P_EAPOL);
 	os_memcpy(eth + 1, data, data_len);
 
-	wpa_hexdump(MSG_MSGDUMP, "TX EAPOL", bp, len);
+	wpa_hexdump("TX EAPOL", bp, len);
 
 	status = l2_packet_send(drv->sock_xmit, addr, ETH_P_EAPOL, bp, len);
 
@@ -1931,16 +1931,16 @@ static int atheros_set_ap(void *priv, struct wpa_driver_ap_params *params)
 		   params->pairwise_ciphers, params->group_cipher,
 		   params->key_mgmt_suites, params->auth_algs,
 		   params->wpa_version, params->privacy, params->interworking);
-	wpa_hexdump_ascii(MSG_DEBUG, "atheros: SSID",
+	wpa_hexdump_ascii("atheros: SSID",
 			  params->ssid, params->ssid_len);
 	if (params->hessid)
 		wpa_printf(MSG_DEBUG, "atheros: HESSID " MACSTR,
 			   MAC2STR(params->hessid));
-	wpa_hexdump_buf(MSG_DEBUG, "atheros: beacon_ies",
+	wpa_hexdump_buf("atheros: beacon_ies",
 			params->beacon_ies);
-	wpa_hexdump_buf(MSG_DEBUG, "atheros: proberesp_ies",
+	wpa_hexdump_buf("atheros: proberesp_ies",
 			params->proberesp_ies);
-	wpa_hexdump_buf(MSG_DEBUG, "atheros: assocresp_ies",
+	wpa_hexdump_buf("atheros: assocresp_ies",
 			params->assocresp_ies);
 
 	return 0;
@@ -2066,8 +2066,8 @@ static int atheros_send_action(void *priv, unsigned int freq,
 		   MACSTR ", bssid=" MACSTR,
 		   __func__, act->freq, wait, MAC2STR(act->dst_addr),
 		   MAC2STR(act->src_addr), MAC2STR(act->bssid));
-	wpa_hexdump(MSG_MSGDUMP, "athr: act", (u8 *) act, sizeof(*act));
-	wpa_hexdump(MSG_MSGDUMP, "athr: data", data, data_len);
+	wpa_hexdump("athr: act", (u8 *) act, sizeof(*act));
+	wpa_hexdump("athr: data", data, data_len);
 
 	res = set80211big(drv, IEEE80211_IOC_P2P_SEND_ACTION,
 			  act, sizeof(*act) + data_len);

@@ -41,7 +41,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 				    buf, sizeof(buf));
 		radius_msg_get_vlanid(msg, &untagged, num_tagged, tagged);
 		eap = radius_msg_get_eap(msg);
-		wpa_hexdump_buf(MSG_INFO, "EAP", eap);
+		wpa_hexdump_buf("EAP", eap);
 		wpabuf_free(eap);
 		pw = radius_msg_get_tunnel_password(msg, &keylen,
 						    (const u8 *) "test", 4,

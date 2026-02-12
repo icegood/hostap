@@ -85,11 +85,11 @@ void dpp_debug_print_key(const char *title, struct crypto_ec_key *key)
 
 	der = crypto_ec_key_get_ecprivate_key(key, true);
 	if (der) {
-		wpa_hexdump_buf_key(MSG_DEBUG, "DPP: ECPrivateKey", der);
+		wpa_hexdump_buf_key("DPP: ECPrivateKey", der);
 	} else {
 		der = crypto_ec_key_get_subject_public_key(key);
 		if (der)
-			wpa_hexdump_buf_key(MSG_DEBUG, "DPP: EC_PUBKEY", der);
+			wpa_hexdump_buf_key("DPP: EC_PUBKEY", der);
 	}
 
 	wpabuf_clear_free(der);
@@ -326,7 +326,7 @@ int dpp_bootstrap_key_hash(struct dpp_bootstrap_info *bi)
 	der = crypto_ec_key_get_subject_public_key(bi->pubkey);
 	if (!der)
 		return -1;
-	wpa_hexdump_buf(MSG_DEBUG, "DPP: Compressed public key (DER)",
+	wpa_hexdump_buf("DPP: Compressed public key (DER)",
 			der);
 	res = dpp_bi_pubkey_hash(bi, wpabuf_head(der), wpabuf_len(der));
 	if (res < 0)
@@ -361,7 +361,7 @@ int dpp_keygen(struct dpp_bootstrap_info *bi, const char *curve,
 	der = crypto_ec_key_get_subject_public_key(bi->pubkey);
 	if (!der)
 		goto fail;
-	wpa_hexdump_buf(MSG_DEBUG, "DPP: Compressed public key (DER)",
+	wpa_hexdump_buf("DPP: Compressed public key (DER)",
 			der);
 
 	if (dpp_bi_pubkey_hash(bi, wpabuf_head(der), wpabuf_len(der)) < 0) {
@@ -404,7 +404,7 @@ int dpp_derive_k1(const u8 *Mx, size_t Mx_len, u8 *k1, unsigned int hash_len)
 	os_memset(salt, 0, hash_len);
 	if (dpp_hmac(hash_len, salt, hash_len, Mx, Mx_len, prk) < 0)
 		return -1;
-	wpa_hexdump_key(MSG_DEBUG, "DPP: PRK = HKDF-Extract(<>, IKM=M.x)",
+	wpa_hexdump_key("DPP: PRK = HKDF-Extract(<>, IKM=M.x)",
 			prk, hash_len);
 
 	/* HKDF-Expand(PRK, info, L) */
@@ -413,7 +413,7 @@ int dpp_derive_k1(const u8 *Mx, size_t Mx_len, u8 *k1, unsigned int hash_len)
 	if (res < 0)
 		return -1;
 
-	wpa_hexdump_key(MSG_DEBUG, "DPP: k1 = HKDF-Expand(PRK, info, L)",
+	wpa_hexdump_key("DPP: k1 = HKDF-Expand(PRK, info, L)",
 			k1, hash_len);
 	return 0;
 }
@@ -432,7 +432,7 @@ int dpp_derive_k2(const u8 *Nx, size_t Nx_len, u8 *k2, unsigned int hash_len)
 	res = dpp_hmac(hash_len, salt, hash_len, Nx, Nx_len, prk);
 	if (res < 0)
 		return -1;
-	wpa_hexdump_key(MSG_DEBUG, "DPP: PRK = HKDF-Extract(<>, IKM=N.x)",
+	wpa_hexdump_key("DPP: PRK = HKDF-Extract(<>, IKM=N.x)",
 			prk, hash_len);
 
 	/* HKDF-Expand(PRK, info, L) */
@@ -441,7 +441,7 @@ int dpp_derive_k2(const u8 *Nx, size_t Nx_len, u8 *k2, unsigned int hash_len)
 	if (res < 0)
 		return -1;
 
-	wpa_hexdump_key(MSG_DEBUG, "DPP: k2 = HKDF-Expand(PRK, info, L)",
+	wpa_hexdump_key("DPP: k2 = HKDF-Expand(PRK, info, L)",
 			k2, hash_len);
 	return 0;
 }
@@ -487,7 +487,7 @@ int dpp_derive_bk_ke(struct dpp_authentication *auth)
 			      num_elem, addr, len, auth->bk);
 	if (res < 0)
 		return -1;
-	wpa_hexdump_key(MSG_DEBUG,
+	wpa_hexdump_key(
 			"DPP: bk = HKDF-Extract(I-nonce | R-nonce, M.x | N.x [| L.x])",
 			auth->bk, hash_len);
 
@@ -497,7 +497,7 @@ int dpp_derive_bk_ke(struct dpp_authentication *auth)
 	if (res < 0)
 		return -1;
 
-	wpa_hexdump_key(MSG_DEBUG,
+	wpa_hexdump_key(
 			"DPP: ke = HKDF-Expand(bk, \"DPP Key\", length)",
 			auth->ke, hash_len);
 
@@ -561,7 +561,7 @@ int dpp_bi_pubkey_hash(struct dpp_bootstrap_info *bi,
 	len[0] = data_len;
 	if (sha256_vector(1, addr, len, bi->pubkey_hash) < 0)
 		return -1;
-	wpa_hexdump(MSG_DEBUG, "DPP: Public key hash",
+	wpa_hexdump("DPP: Public key hash",
 		    bi->pubkey_hash, SHA256_MAC_LEN);
 
 	addr[0] = (const u8 *) "chirp";
@@ -570,7 +570,7 @@ int dpp_bi_pubkey_hash(struct dpp_bootstrap_info *bi,
 	len[1] = data_len;
 	if (sha256_vector(2, addr, len, bi->pubkey_hash_chirp) < 0)
 		return -1;
-	wpa_hexdump(MSG_DEBUG, "DPP: Public key hash (chirp)",
+	wpa_hexdump("DPP: Public key hash (chirp)",
 		    bi->pubkey_hash_chirp, SHA256_MAC_LEN);
 
 	return 0;
@@ -680,7 +680,7 @@ dpp_parse_jws_prot_hdr(const struct dpp_curve_params *curve,
 		wpa_printf(MSG_DEBUG, "DPP: No kid string value found");
 		goto fail;
 	}
-	wpa_hexdump_buf(MSG_DEBUG, "DPP: JWS Protected Header kid (decoded)",
+	wpa_hexdump_buf("DPP: JWS Protected Header kid (decoded)",
 			kid);
 
 fail:
@@ -705,7 +705,7 @@ static int dpp_check_pubkey_match(struct crypto_ec_key *pub,
 		return -1;
 	addr[0] = wpabuf_head(uncomp);
 	len[0] = wpabuf_len(uncomp);
-	wpa_hexdump(MSG_DEBUG, "DPP: Uncompressed public key",
+	wpa_hexdump("DPP: Uncompressed public key",
 		    addr[0], len[0]);
 	res = sha256_vector(1, addr, len, hash);
 	wpabuf_free(uncomp);
@@ -714,7 +714,7 @@ static int dpp_check_pubkey_match(struct crypto_ec_key *pub,
 	if (os_memcmp(hash, wpabuf_head(r_hash), SHA256_MAC_LEN) != 0) {
 		wpa_printf(MSG_DEBUG,
 			   "DPP: Received hash value does not match calculated public key hash value");
-		wpa_hexdump(MSG_DEBUG, "DPP: Calculated hash",
+		wpa_hexdump("DPP: Calculated hash",
 			    hash, SHA256_MAC_LEN);
 		return -1;
 	}
@@ -756,7 +756,7 @@ dpp_process_signed_connector(struct dpp_signed_connector_info *info,
 		ret = DPP_STATUS_INVALID_CONNECTOR;
 		goto fail;
 	}
-	wpa_hexdump_ascii(MSG_DEBUG,
+	wpa_hexdump_ascii(
 			  "DPP: signedConnector - JWS Protected Header",
 			  prot_hdr, prot_hdr_len);
 	kid = dpp_parse_jws_prot_hdr(curve, prot_hdr, prot_hdr_len, &hash_func);
@@ -788,7 +788,7 @@ dpp_process_signed_connector(struct dpp_signed_connector_info *info,
 		ret = DPP_STATUS_INVALID_CONNECTOR;
 		goto fail;
 	}
-	wpa_hexdump_ascii(MSG_DEBUG,
+	wpa_hexdump_ascii(
 			  "DPP: signedConnector - JWS Payload",
 			  info->payload, info->payload_len);
 	pos = end + 1;
@@ -799,7 +799,7 @@ dpp_process_signed_connector(struct dpp_signed_connector_info *info,
 		ret = DPP_STATUS_INVALID_CONNECTOR;
 		goto fail;
 		}
-	wpa_hexdump(MSG_DEBUG, "DPP: signedConnector - signature",
+	wpa_hexdump("DPP: signedConnector - signature",
 		    signature, signature_len);
 
 	if (dpp_check_pubkey_match(csign_pub, kid) < 0) {
@@ -874,7 +874,7 @@ dpp_check_signed_connector(struct dpp_signed_connector_info *info,
 		goto fail;
 	}
 
-	wpa_hexdump_ascii(MSG_DEBUG, "DPP: Peer signedConnector",
+	wpa_hexdump_ascii("DPP: Peer signedConnector",
 			  peer_connector, peer_connector_len);
 	signed_connector = os_malloc(peer_connector_len + 1);
 	if (!signed_connector)
@@ -958,10 +958,10 @@ int dpp_gen_r_auth(struct dpp_authentication *auth, u8 *r_auth)
 
 	wpa_printf(MSG_DEBUG, "DPP: R-auth hash components");
 	for (i = 0; i < num_elem; i++)
-		wpa_hexdump(MSG_DEBUG, "DPP: hash component", addr[i], len[i]);
+		wpa_hexdump("DPP: hash component", addr[i], len[i]);
 	res = dpp_hash_vector(auth->curve, num_elem, addr, len, r_auth);
 	if (res == 0)
-		wpa_hexdump(MSG_DEBUG, "DPP: R-auth", r_auth,
+		wpa_hexdump("DPP: R-auth", r_auth,
 			    auth->curve->hash_len);
 fail:
 	wpabuf_free(pix);
@@ -1045,10 +1045,10 @@ int dpp_gen_i_auth(struct dpp_authentication *auth, u8 *i_auth)
 
 	wpa_printf(MSG_DEBUG, "DPP: I-auth hash components");
 	for (i = 0; i < num_elem; i++)
-		wpa_hexdump(MSG_DEBUG, "DPP: hash component", addr[i], len[i]);
+		wpa_hexdump("DPP: hash component", addr[i], len[i]);
 	res = dpp_hash_vector(auth->curve, num_elem, addr, len, i_auth);
 	if (res == 0)
-		wpa_hexdump(MSG_DEBUG, "DPP: I-auth", i_auth,
+		wpa_hexdump("DPP: I-auth", i_auth,
 			    auth->curve->hash_len);
 fail:
 	wpabuf_free(pix);
@@ -1088,7 +1088,7 @@ int dpp_auth_derive_l_responder(struct dpp_authentication *auth)
 				 auth->secret_len) < 0)
 		goto fail;
 
-	wpa_hexdump_key(MSG_DEBUG, "DPP: L.x", auth->Lx, auth->secret_len);
+	wpa_hexdump_key("DPP: L.x", auth->Lx, auth->secret_len);
 	auth->Lx_len = auth->secret_len;
 	ret = 0;
 fail:
@@ -1130,7 +1130,7 @@ int dpp_auth_derive_l_initiator(struct dpp_authentication *auth)
 				 auth->secret_len) < 0)
 		goto fail;
 
-	wpa_hexdump_key(MSG_DEBUG, "DPP: L.x", auth->Lx, auth->secret_len);
+	wpa_hexdump_key("DPP: L.x", auth->Lx, auth->secret_len);
 	auth->Lx_len = auth->secret_len;
 	ret = 0;
 fail:
@@ -1157,7 +1157,7 @@ int dpp_derive_pmk(const u8 *Nx, size_t Nx_len, u8 *pmk, unsigned int hash_len)
 	os_memset(salt, 0, hash_len);
 	if (dpp_hmac(hash_len, salt, hash_len, Nx, Nx_len, prk) < 0)
 		return -1;
-	wpa_hexdump_key(MSG_DEBUG, "DPP: PRK = HKDF-Extract(<>, IKM=N.x)",
+	wpa_hexdump_key("DPP: PRK = HKDF-Extract(<>, IKM=N.x)",
 			prk, hash_len);
 
 	/* HKDF-Expand(PRK, info, L) */
@@ -1166,7 +1166,7 @@ int dpp_derive_pmk(const u8 *Nx, size_t Nx_len, u8 *pmk, unsigned int hash_len)
 	if (res < 0)
 		return -1;
 
-	wpa_hexdump_key(MSG_DEBUG, "DPP: PMK = HKDF-Expand(PRK, info, L)",
+	wpa_hexdump_key("DPP: PMK = HKDF-Expand(PRK, info, L)",
 			pmk, hash_len);
 	return 0;
 }
@@ -1197,14 +1197,14 @@ int dpp_derive_pmkid(const struct dpp_curve_params *curve,
 		addr[0] = wpabuf_head(pkx);
 		addr[1] = wpabuf_head(nkx);
 	}
-	wpa_hexdump(MSG_DEBUG, "DPP: PMKID hash payload 1", addr[0], len[0]);
-	wpa_hexdump(MSG_DEBUG, "DPP: PMKID hash payload 2", addr[1], len[1]);
+	wpa_hexdump("DPP: PMKID hash payload 1", addr[0], len[0]);
+	wpa_hexdump("DPP: PMKID hash payload 2", addr[1], len[1]);
 	res = sha256_vector(2, addr, len, hash);
 	if (res < 0)
 		goto fail;
-	wpa_hexdump(MSG_DEBUG, "DPP: PMKID hash output", hash, SHA256_MAC_LEN);
+	wpa_hexdump("DPP: PMKID hash output", hash, SHA256_MAC_LEN);
 	os_memcpy(pmkid, hash, PMKID_LEN);
-	wpa_hexdump(MSG_DEBUG, "DPP: PMKID", pmkid, PMKID_LEN);
+	wpa_hexdump("DPP: PMKID", pmkid, PMKID_LEN);
 	ret = 0;
 fail:
 	wpabuf_free(nkx);
@@ -1492,13 +1492,13 @@ dpp_pkex_derive_Qi(const struct dpp_curve_params *curve, const u8 *mac_init,
 		len[num_elem] = os_strlen(identifier);
 		num_elem++;
 	}
-	wpa_hexdump_ascii_key(MSG_DEBUG, "DPP: code", code, code_len);
+	wpa_hexdump_ascii_key("DPP: code", code, code_len);
 	addr[num_elem] = (const u8 *) code;
 	len[num_elem] = code_len;
 	num_elem++;
 	if (dpp_hash_vector(curve, num_elem, addr, len, hash) < 0)
 		goto fail;
-	wpa_hexdump_key(MSG_DEBUG,
+	wpa_hexdump_key(
 			"DPP: H([MAC-Initiator |] [identifier |] code)",
 			hash, curve->hash_len);
 	Pi_key = dpp_pkex_get_role_elem(curve, 1);
@@ -1567,13 +1567,13 @@ dpp_pkex_derive_Qr(const struct dpp_curve_params *curve, const u8 *mac_resp,
 		len[num_elem] = os_strlen(identifier);
 		num_elem++;
 	}
-	wpa_hexdump_ascii_key(MSG_DEBUG, "DPP: code", code, code_len);
+	wpa_hexdump_ascii_key("DPP: code", code, code_len);
 	addr[num_elem] = (const u8 *) code;
 	len[num_elem] = code_len;
 	num_elem++;
 	if (dpp_hash_vector(curve, num_elem, addr, len, hash) < 0)
 		goto fail;
-	wpa_hexdump_key(MSG_DEBUG,
+	wpa_hexdump_key(
 			"DPP: H([MAC-Responder |] [identifier |] code)",
 			hash, curve->hash_len);
 	Pr_key = dpp_pkex_get_role_elem(curve, 0);
@@ -1638,7 +1638,7 @@ int dpp_pkex_derive_z(const u8 *mac_init, const u8 *mac_resp,
 	os_memset(salt, 0, hash_len);
 	if (dpp_hmac(hash_len, salt, hash_len, Kx, Kx_len, prk) < 0)
 		return -1;
-	wpa_hexdump_key(MSG_DEBUG, "DPP: PRK = HKDF-Extract(<>, IKM)",
+	wpa_hexdump_key("DPP: PRK = HKDF-Extract(<>, IKM)",
 			prk, hash_len);
 	if (mac_init && mac_resp)
 		info_len = 2 * ETH_ALEN;
@@ -1681,7 +1681,7 @@ int dpp_pkex_derive_z(const u8 *mac_init, const u8 *mac_resp,
 	if (res < 0)
 		return -1;
 
-	wpa_hexdump_key(MSG_DEBUG, "DPP: z = HKDF-Expand(PRK, info, L)",
+	wpa_hexdump_key("DPP: z = HKDF-Expand(PRK, info, L)",
 			z, hash_len);
 	return 0;
 }
@@ -1730,7 +1730,7 @@ int dpp_reconfig_derive_ke_responder(struct dpp_authentication *auth,
 		wpa_printf(MSG_ERROR, "DPP: Failed to generate E-nonce");
 		goto fail;
 	}
-	wpa_hexdump_key(MSG_DEBUG, "DPP: E-nonce",
+	wpa_hexdump_key("DPP: E-nonce",
 			auth->e_nonce, auth->curve->nonce_len);
 
 	/* M = { cR + pR } * CI */
@@ -1751,7 +1751,7 @@ int dpp_reconfig_derive_ke_responder(struct dpp_authentication *auth,
 		wpa_printf(MSG_ERROR, "DPP: Error during M computation");
 		goto fail;
 	}
-	wpa_hexdump_key(MSG_DEBUG, "DPP: M.x", Mx, curve->prime_len);
+	wpa_hexdump_key("DPP: M.x", Mx, curve->prime_len);
 
 	/* ke = HKDF(C-nonce | E-nonce, "dpp reconfig key", M.x) */
 
@@ -1761,13 +1761,13 @@ int dpp_reconfig_derive_ke_responder(struct dpp_authentication *auth,
 	if (dpp_hmac(curve->hash_len, nonces, 2 * curve->nonce_len,
 		     Mx, curve->prime_len, prk) < 0)
 		goto fail;
-	wpa_hexdump_key(MSG_DEBUG, "DPP: PRK", prk, curve->hash_len);
+	wpa_hexdump_key("DPP: PRK", prk, curve->hash_len);
 
 	/* HKDF-Expand(PRK, "dpp reconfig key", L) */
 	if (dpp_hkdf_expand(curve->hash_len, prk, curve->hash_len,
 			    "dpp reconfig key", auth->ke, curve->hash_len) < 0)
 		goto fail;
-	wpa_hexdump_key(MSG_DEBUG,
+	wpa_hexdump_key(
 			"DPP: ke = HKDF(C-nonce | E-nonce, \"dpp reconfig key\", M.x)",
 			auth->ke, curve->hash_len);
 
@@ -1844,7 +1844,7 @@ int dpp_reconfig_derive_ke_initiator(struct dpp_authentication *auth,
 		goto fail;
 	}
 
-	wpa_hexdump_key(MSG_DEBUG, "DPP: M.x", Mx, curve->prime_len);
+	wpa_hexdump_key("DPP: M.x", Mx, curve->prime_len);
 
 	/* ke = HKDF(C-nonce | E-nonce, "dpp reconfig key", M.x) */
 
@@ -1854,13 +1854,13 @@ int dpp_reconfig_derive_ke_initiator(struct dpp_authentication *auth,
 	if (dpp_hmac(curve->hash_len, nonces, 2 * curve->nonce_len,
 		     Mx, curve->prime_len, prk) < 0)
 		goto fail;
-	wpa_hexdump_key(MSG_DEBUG, "DPP: PRK", prk, curve->hash_len);
+	wpa_hexdump_key("DPP: PRK", prk, curve->hash_len);
 
 	/* HKDF-Expand(PRK, "dpp reconfig key", L) */
 	if (dpp_hkdf_expand(curve->hash_len, prk, curve->hash_len,
 			    "dpp reconfig key", auth->ke, curve->hash_len) < 0)
 		goto fail;
-	wpa_hexdump_key(MSG_DEBUG,
+	wpa_hexdump_key(
 			"DPP: ke = HKDF(C-nonce | E-nonce, \"dpp reconfig key\", M.x)",
 			auth->ke, curve->hash_len);
 
@@ -1944,7 +1944,7 @@ dpp_build_conn_signature(struct dpp_configurator *conf,
 		wpa_printf(MSG_DEBUG, "DPP: Hash computation failed");
 		goto fail;
 	}
-	wpa_hexdump(MSG_DEBUG, "DPP: Hash value for Connector signature",
+	wpa_hexdump("DPP: Hash value for Connector signature",
 		    hash, curve->hash_len);
 
 	sig = crypto_ec_key_sign_r_s(conf->csign, hash, curve->hash_len);
@@ -1953,7 +1953,7 @@ dpp_build_conn_signature(struct dpp_configurator *conf,
 		goto fail;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "DPP: signedConnector ECDSA signature (raw r,s)",
+	wpa_hexdump("DPP: signedConnector ECDSA signature (raw r,s)",
 		    wpabuf_head(sig), wpabuf_len(sig));
 	signed3 = base64_url_encode(wpabuf_head(sig), wpabuf_len(sig),
 				    signed3_len);
@@ -2043,7 +2043,7 @@ struct dpp_pfs * dpp_pfs_init(const u8 *net_access_key,
 	wpabuf_put_le16(pfs->ie, pfs->curve->ike_group);
 	wpabuf_put_buf(pfs->ie, pub);
 	wpabuf_free(pub);
-	wpa_hexdump_buf(MSG_DEBUG, "DPP: Diffie-Hellman Parameter element",
+	wpa_hexdump_buf("DPP: Diffie-Hellman Parameter element",
 			pfs->ie);
 
 	return pfs;
@@ -2070,7 +2070,7 @@ int dpp_pfs_process(struct dpp_pfs *pfs, const u8 *peer_ie, size_t peer_ie_len)
 		wpa_printf(MSG_DEBUG, "DPP: Invalid peer DH public key");
 		return -1;
 	}
-	wpa_hexdump_buf_key(MSG_DEBUG, "DPP: DH shared secret", pfs->secret);
+	wpa_hexdump_buf_key("DPP: DH shared secret", pfs->secret);
 	return 0;
 }
 
@@ -2121,7 +2121,7 @@ struct wpabuf * dpp_build_csr(struct dpp_authentication *auth, const char *name)
 	if (dpp_hkdf_expand(hash_len, auth->bk, hash_len,
 			    "CSR challengePassword", cp, DPP_CP_LEN) < 0)
 		goto fail;
-	wpa_hexdump_key(MSG_DEBUG,
+	wpa_hexdump_key(
 			"DPP: cp = HKDF-Expand(bk, \"CSR challengePassword\", 64)",
 			cp, DPP_CP_LEN);
 	password = base64_encode_no_lf(cp, DPP_CP_LEN, &password_len);
@@ -2147,7 +2147,7 @@ struct wpabuf * dpp_build_csr(struct dpp_authentication *auth, const char *name)
 	buf = crypto_csr_sign(csr, key, hash_sign_algo);
 	if (!buf)
 		goto fail;
-	wpa_hexdump_buf(MSG_DEBUG, "DPP: CSR", buf);
+	wpa_hexdump_buf("DPP: CSR", buf);
 
 fail:
 	bin_clear_free(password, password_len);
@@ -2206,14 +2206,14 @@ int dpp_validate_csr(struct dpp_authentication *auth,
 			   cp_len);
 		goto fail;
 	}
-	wpa_hexdump_key(MSG_DEBUG, "DPP: cp from CSR challengePassword",
+	wpa_hexdump_key("DPP: cp from CSR challengePassword",
 			cp, cp_len);
 
 	/* cp = HKDF-Expand(bk, "CSR challengePassword", 64) */
 	if (dpp_hkdf_expand(hash_len, auth->bk, hash_len,
 			    "CSR challengePassword", exp_cp, DPP_CP_LEN) < 0)
 		goto fail;
-	wpa_hexdump_key(MSG_DEBUG,
+	wpa_hexdump_key(
 			"DPP: cp = HKDF-Expand(bk, \"CSR challengePassword\", 64)",
 			exp_cp, DPP_CP_LEN);
 	if (os_memcmp_const(cp, exp_cp, DPP_CP_LEN) != 0) {
@@ -2430,7 +2430,7 @@ int dpp_derive_auth_i(struct dpp_authentication *auth, u8 *auth_i)
 		     Sx, &Sx_len) < 0)
 		goto fail;
 
-	wpa_hexdump_key(MSG_DEBUG, "DPP: S.x", Sx, Sx_len);
+	wpa_hexdump_key("DPP: S.x", Sx, Sx_len);
 
 	/* tmp = HKDF-Extract(bk, S.x) */
 	addr[0] = Sx;
@@ -2438,7 +2438,7 @@ int dpp_derive_auth_i(struct dpp_authentication *auth, u8 *auth_i)
 	res = dpp_hmac_vector(hash_len, auth->bk, hash_len, 1, addr, len, tmp);
 	if (res < 0)
 		goto fail;
-	wpa_hexdump_key(MSG_DEBUG, "DPP: HKDF-Extract(bk, S.x)",
+	wpa_hexdump_key("DPP: HKDF-Extract(bk, S.x)",
 			tmp, hash_len);
 	/* k = HKDF-Expand(tmp, "New DPP Protocol Key", len(hash-output))
 	 */
@@ -2446,7 +2446,7 @@ int dpp_derive_auth_i(struct dpp_authentication *auth, u8 *auth_i)
 	if (res < 0)
 		return -1;
 
-	wpa_hexdump_key(MSG_DEBUG,
+	wpa_hexdump_key(
 			"DPP: k = HKDF-Expand(\"New DPP Protocol Key\")",
 			k, hash_len);
 
@@ -2472,7 +2472,7 @@ int dpp_derive_auth_i(struct dpp_authentication *auth, u8 *auth_i)
 
 	if (dpp_hmac_vector(hash_len, k, hash_len, 3, addr, len, auth_i) < 0)
 		goto fail;
-	wpa_hexdump_key(MSG_DEBUG,
+	wpa_hexdump_key(
 			"DPP: Auth-I = HMAC(k, E-nonce | Pc.x | Pe.x)",
 			auth_i, hash_len);
 	ret = 0;
@@ -2600,10 +2600,10 @@ char * dpp_corrupt_connector_signature(const char *connector)
 	signature = base64_url_decode(pos, os_strlen(pos), &signature_len);
 	if (!signature || signature_len == 0)
 		goto fail;
-	wpa_hexdump(MSG_DEBUG, "DPP: Original Connector signature",
+	wpa_hexdump("DPP: Original Connector signature",
 		    signature, signature_len);
 	signature[signature_len - 1] ^= 0x01;
-	wpa_hexdump(MSG_DEBUG, "DPP: Corrupted Connector signature",
+	wpa_hexdump("DPP: Corrupted Connector signature",
 		    signature, signature_len);
 	signed3 = base64_url_encode(signature, signature_len, &signed3_len);
 	if (!signed3)

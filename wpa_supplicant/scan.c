@@ -1040,7 +1040,7 @@ static int wpa_set_ssids_from_scan_req(struct wpa_supplicant *wpa_s,
 		params->ssids[i].ssid = wpa_s->ssids_from_scan_req[i].ssid;
 		params->ssids[i].ssid_len =
 			wpa_s->ssids_from_scan_req[i].ssid_len;
-		wpa_hexdump_ascii(MSG_DEBUG, "specific SSID",
+		wpa_hexdump_ascii("specific SSID",
 				  params->ssids[i].ssid,
 				  params->ssids[i].ssid_len);
 	}
@@ -1251,7 +1251,7 @@ static void wpa_supplicant_scan(void *eloop_ctx, void *timeout_ctx)
 		 */
 		/* Setup SSID */
 		ssid = wpa_s->current_ssid;
-		wpa_hexdump_ascii(MSG_DEBUG, "Scan SSID",
+		wpa_hexdump_ascii("Scan SSID",
 				  ssid->ssid, ssid->ssid_len);
 		params.ssids[0].ssid = ssid->ssid;
 		params.ssids[0].ssid_len = ssid->ssid_len;
@@ -1280,7 +1280,7 @@ static void wpa_supplicant_scan(void *eloop_ctx, void *timeout_ctx)
 		while (ssid) {
 			if (!wpas_network_disabled(wpa_s, ssid) &&
 			    ssid->scan_ssid) {
-				wpa_hexdump_ascii(MSG_DEBUG, "Scan SSID",
+				wpa_hexdump_ascii("Scan SSID",
 						  ssid->ssid, ssid->ssid_len);
 				params.ssids[params.num_ssids].ssid =
 					ssid->ssid;
@@ -2572,10 +2572,10 @@ static void dump_scan_res(struct wpa_scan_results *scan_res)
 		}
 		pos = (u8 *) (r + 1);
 		if (r->ie_len)
-			wpa_hexdump(MSG_EXCESSIVE, "IEs", pos, r->ie_len);
+			wpa_hexdump("IEs", pos, r->ie_len);
 		pos += r->ie_len;
 		if (r->beacon_ie_len)
-			wpa_hexdump(MSG_EXCESSIVE, "Beacon IEs",
+			wpa_hexdump("Beacon IEs",
 				    pos, r->beacon_ie_len);
 	}
 #endif /* CONFIG_NO_STDOUT_DEBUG */

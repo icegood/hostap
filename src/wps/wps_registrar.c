@@ -247,7 +247,7 @@ static void wps_registrar_add_authorized_mac(struct wps_registrar *reg,
 		os_memcpy(reg->authorized_macs[i], reg->authorized_macs[i - 1],
 			  ETH_ALEN);
 	os_memcpy(reg->authorized_macs[0], addr, ETH_ALEN);
-	wpa_hexdump(MSG_DEBUG, "WPS: Authorized MACs",
+	wpa_hexdump("WPS: Authorized MACs",
 		    (u8 *) reg->authorized_macs, sizeof(reg->authorized_macs));
 }
 
@@ -272,7 +272,7 @@ static void wps_registrar_remove_authorized_mac(struct wps_registrar *reg,
 			  ETH_ALEN);
 	os_memset(reg->authorized_macs[WPS_MAX_AUTHORIZED_MACS - 1], 0,
 		  ETH_ALEN);
-	wpa_hexdump(MSG_DEBUG, "WPS: Authorized MACs",
+	wpa_hexdump("WPS: Authorized MACs",
 		    (u8 *) reg->authorized_macs, sizeof(reg->authorized_macs));
 }
 
@@ -414,7 +414,7 @@ static void wps_registrar_remove_pbc_session(struct wps_registrar *reg,
 			pbc = pbc->next;
 			wpa_printf(MSG_DEBUG, "WPS: Removing PBC session for "
 				   "addr=" MACSTR, MAC2STR(tmp->addr));
-			wpa_hexdump(MSG_DEBUG, "WPS: Removed UUID-E",
+			wpa_hexdump("WPS: Removed UUID-E",
 				    tmp->uuid_e, WPS_UUID_LEN);
 			os_free(tmp);
 			continue;
@@ -439,7 +439,7 @@ int wps_registrar_pbc_overlap(struct wps_registrar *reg,
 
 	if (uuid_e) {
 		wpa_printf(MSG_DEBUG, "WPS: Add one for the requested UUID");
-		wpa_hexdump(MSG_DEBUG, "WPS: Requested UUID",
+		wpa_hexdump("WPS: Requested UUID",
 			    uuid_e, WPS_UUID_LEN);
 		count++;
 	}
@@ -447,7 +447,7 @@ int wps_registrar_pbc_overlap(struct wps_registrar *reg,
 	for (pbc = reg->pbc_sessions; pbc; pbc = pbc->next) {
 		wpa_printf(MSG_DEBUG, "WPS: Consider PBC session with " MACSTR,
 			   MAC2STR(pbc->addr));
-		wpa_hexdump(MSG_DEBUG, "WPS: UUID-E",
+		wpa_hexdump("WPS: UUID-E",
 			    pbc->uuid_e, WPS_UUID_LEN);
 		if (os_reltime_expired(&now, &pbc->timestamp,
 				       WPS_PBC_WALK_TIME)) {
@@ -817,8 +817,8 @@ int wps_registrar_add_pin(struct wps_registrar *reg, const u8 *addr,
 
 	wpa_printf(MSG_DEBUG, "WPS: A new PIN configured (timeout=%d)",
 		   timeout);
-	wpa_hexdump(MSG_DEBUG, "WPS: UUID", uuid, WPS_UUID_LEN);
-	wpa_hexdump_ascii_key(MSG_DEBUG, "WPS: PIN", pin, pin_len);
+	wpa_hexdump("WPS: UUID", uuid, WPS_UUID_LEN);
+	wpa_hexdump_ascii_key("WPS: PIN", pin, pin_len);
 	reg->selected_registrar = 1;
 	reg->pbc = 0;
 	if (addr)
@@ -862,7 +862,7 @@ static void wps_registrar_expire_pins(struct wps_registrar *reg)
 	{
 		if ((pin->flags & PIN_EXPIRES) &&
 		    os_reltime_before(&pin->expiration, &now)) {
-			wpa_hexdump(MSG_DEBUG, "WPS: Expired PIN for UUID",
+			wpa_hexdump("WPS: Expired PIN for UUID",
 				    pin->uuid, WPS_UUID_LEN);
 			wps_registrar_remove_pin(reg, pin);
 		}
@@ -890,7 +890,7 @@ static int wps_registrar_invalidate_wildcard_pin(struct wps_registrar *reg,
 		     os_memcmp_const(dev_pw, pin->pin, dev_pw_len) != 0))
 			continue; /* different PIN */
 		if (pin->wildcard_uuid) {
-			wpa_hexdump(MSG_DEBUG, "WPS: Invalidated PIN for UUID",
+			wpa_hexdump("WPS: Invalidated PIN for UUID",
 				    pin->uuid, WPS_UUID_LEN);
 			wps_registrar_remove_pin(reg, pin);
 			return 0;
@@ -914,7 +914,7 @@ int wps_registrar_invalidate_pin(struct wps_registrar *reg, const u8 *uuid)
 	dl_list_for_each_safe(pin, prev, &reg->pins, struct wps_uuid_pin, list)
 	{
 		if (os_memcmp(pin->uuid, uuid, WPS_UUID_LEN) == 0) {
-			wpa_hexdump(MSG_DEBUG, "WPS: Invalidated PIN for UUID",
+			wpa_hexdump("WPS: Invalidated PIN for UUID",
 				    pin->uuid, WPS_UUID_LEN);
 			wps_registrar_remove_pin(reg, pin);
 			return 0;
@@ -1109,7 +1109,7 @@ void wps_registrar_complete(struct wps_registrar *registrar, const u8 *uuid_e,
 	if (dev_pw &&
 	    wps_registrar_invalidate_wildcard_pin(registrar, dev_pw,
 						  dev_pw_len) == 0) {
-		wpa_hexdump_key(MSG_DEBUG, "WPS: Invalidated wildcard PIN",
+		wpa_hexdump_key("WPS: Invalidated wildcard PIN",
 				dev_pw, dev_pw_len);
 	}
 }
@@ -1150,7 +1150,7 @@ void wps_registrar_probe_req_rx(struct wps_registrar *reg, const u8 *addr,
 	struct wps_parse_attr attr;
 	int skip_add = 0;
 
-	wpa_hexdump_buf(MSG_MSGDUMP,
+	wpa_hexdump_buf(
 			"WPS: Probe Request with WPS data received",
 			wps_data);
 
@@ -1197,7 +1197,7 @@ void wps_registrar_probe_req_rx(struct wps_registrar *reg, const u8 *addr,
 			   "UUID-E included");
 		return;
 	}
-	wpa_hexdump(MSG_DEBUG, "WPS: UUID-E from Probe Request", attr.uuid_e,
+	wpa_hexdump("WPS: UUID-E from Probe Request", attr.uuid_e,
 		    WPS_UUID_LEN);
 
 #ifdef WPS_WORKAROUNDS
@@ -1459,8 +1459,8 @@ static int wps_build_r_hash(struct wps_data *wps, struct wpabuf *msg)
 
 	if (random_get_bytes(wps->snonce, 2 * WPS_SECRET_NONCE_LEN) < 0)
 		return -1;
-	wpa_hexdump(MSG_DEBUG, "WPS: R-S1", wps->snonce, WPS_SECRET_NONCE_LEN);
-	wpa_hexdump(MSG_DEBUG, "WPS: R-S2",
+	wpa_hexdump("WPS: R-S1", wps->snonce, WPS_SECRET_NONCE_LEN);
+	wpa_hexdump("WPS: R-S2",
 		    wps->snonce + WPS_SECRET_NONCE_LEN, WPS_SECRET_NONCE_LEN);
 
 	if (wps->dh_pubkey_e == NULL || wps->dh_pubkey_r == NULL) {
@@ -1483,7 +1483,7 @@ static int wps_build_r_hash(struct wps_data *wps, struct wpabuf *msg)
 	addr[3] = wpabuf_head(wps->dh_pubkey_r);
 	len[3] = wpabuf_len(wps->dh_pubkey_r);
 	hmac_sha256_vector(wps->authkey, WPS_AUTHKEY_LEN, 4, addr, len, hash);
-	wpa_hexdump(MSG_DEBUG, "WPS: R-Hash1", hash, SHA256_MAC_LEN);
+	wpa_hexdump("WPS: R-Hash1", hash, SHA256_MAC_LEN);
 
 	wpa_printf(MSG_DEBUG, "WPS:  * R-Hash2");
 	wpabuf_put_be16(msg, ATTR_R_HASH2);
@@ -1493,7 +1493,7 @@ static int wps_build_r_hash(struct wps_data *wps, struct wpabuf *msg)
 	addr[0] = wps->snonce + WPS_SECRET_NONCE_LEN;
 	addr[1] = wps->psk2;
 	hmac_sha256_vector(wps->authkey, WPS_AUTHKEY_LEN, 4, addr, len, hash);
-	wpa_hexdump(MSG_DEBUG, "WPS: R-Hash2", hash, SHA256_MAC_LEN);
+	wpa_hexdump("WPS: R-Hash2", hash, SHA256_MAC_LEN);
 
 	return 0;
 }
@@ -1535,7 +1535,7 @@ static int wps_build_cred_ssid(struct wpabuf *msg,
 			       const struct wps_credential *cred)
 {
 	wpa_printf(MSG_DEBUG, "WPS:  * SSID");
-	wpa_hexdump_ascii(MSG_DEBUG, "WPS: SSID for Credential",
+	wpa_hexdump_ascii("WPS: SSID for Credential",
 			  cred->ssid, cred->ssid_len);
 	wpabuf_put_be16(msg, ATTR_SSID);
 	wpabuf_put_be16(msg, cred->ssid_len);
@@ -1573,7 +1573,7 @@ static int wps_build_cred_network_key(struct wpabuf *msg,
 {
 	wpa_printf(MSG_DEBUG, "WPS:  * Network Key (len=%d)",
 		   (int) cred->key_len);
-	wpa_hexdump_key(MSG_DEBUG, "WPS: Network Key",
+	wpa_hexdump_key("WPS: Network Key",
 			cred->key, cred->key_len);
 	wpabuf_put_be16(msg, ATTR_NETWORK_KEY);
 	wpabuf_put_be16(msg, cred->key_len);
@@ -1736,12 +1736,12 @@ int wps_build_cred(struct wps_data *wps, struct wpabuf *msg)
 		while (wps->new_psk_len &&
 		       wps->new_psk[wps->new_psk_len - 1] == '=')
 			wps->new_psk_len--;
-		wpa_hexdump_ascii_key(MSG_DEBUG, "WPS: Generated passphrase",
+		wpa_hexdump_ascii_key("WPS: Generated passphrase",
 				      wps->new_psk, wps->new_psk_len);
 		os_memcpy(wps->cred.key, wps->new_psk, wps->new_psk_len);
 		wps->cred.key_len = wps->new_psk_len;
 	} else if (wps_cp_lookup_pskfile(reg, wps->mac_addr_e, &pskfile_psk)) {
-		wpa_hexdump_key(MSG_DEBUG, "WPS: Use PSK from wpa_psk_file",
+		wpa_hexdump_key("WPS: Use PSK from wpa_psk_file",
 				pskfile_psk, PMK_LEN);
 		wpa_snprintf_hex(hex, sizeof(hex), pskfile_psk, PMK_LEN);
 		os_memcpy(wps->cred.key, hex, PMK_LEN * 2);
@@ -1774,7 +1774,7 @@ int wps_build_cred(struct wps_data *wps, struct wpabuf *msg)
 			wps->new_psk = NULL;
 			return -1;
 		}
-		wpa_hexdump_key(MSG_DEBUG, "WPS: Generated per-device PSK",
+		wpa_hexdump_key("WPS: Generated per-device PSK",
 				wps->new_psk, wps->new_psk_len);
 		wpa_snprintf_hex(hex, sizeof(hex), wps->new_psk,
 				 wps->new_psk_len);
@@ -1800,7 +1800,7 @@ use_provided:
 		stub.key_len = 9;
 		os_memcpy(stub.mac_addr, wps->mac_addr_e, ETH_ALEN);
 		wps_build_credential(cred, &stub);
-		wpa_hexdump_buf(MSG_DEBUG, "WPS: Stub Credential", cred);
+		wpa_hexdump_buf("WPS: Stub Credential", cred);
 
 		wpabuf_put_be16(msg, ATTR_CRED);
 		wpabuf_put_be16(msg, wpabuf_len(cred));
@@ -1881,9 +1881,9 @@ static struct wpabuf * wps_build_m2(struct wps_data *wps)
 
 	if (random_get_bytes(wps->nonce_r, WPS_NONCE_LEN) < 0)
 		return NULL;
-	wpa_hexdump(MSG_DEBUG, "WPS: Registrar Nonce",
+	wpa_hexdump("WPS: Registrar Nonce",
 		    wps->nonce_r, WPS_NONCE_LEN);
-	wpa_hexdump(MSG_DEBUG, "WPS: UUID-R", wps->uuid_r, WPS_UUID_LEN);
+	wpa_hexdump("WPS: UUID-R", wps->uuid_r, WPS_UUID_LEN);
 
 	wpa_printf(MSG_DEBUG, "WPS: Building Message M2");
 	msg = wpabuf_alloc(1000);
@@ -2203,7 +2203,7 @@ static int wps_process_enrollee_nonce(struct wps_data *wps, const u8 *e_nonce)
 	}
 
 	os_memcpy(wps->nonce_e, e_nonce, WPS_NONCE_LEN);
-	wpa_hexdump(MSG_DEBUG, "WPS: Enrollee Nonce",
+	wpa_hexdump("WPS: Enrollee Nonce",
 		    wps->nonce_e, WPS_NONCE_LEN);
 
 	return 0;
@@ -2234,7 +2234,7 @@ static int wps_process_uuid_e(struct wps_data *wps, const u8 *uuid_e)
 	}
 
 	os_memcpy(wps->uuid_e, uuid_e, WPS_UUID_LEN);
-	wpa_hexdump(MSG_DEBUG, "WPS: UUID-E", wps->uuid_e, WPS_UUID_LEN);
+	wpa_hexdump("WPS: UUID-E", wps->uuid_e, WPS_UUID_LEN);
 
 	return 0;
 }
@@ -2262,7 +2262,7 @@ static int wps_process_e_hash1(struct wps_data *wps, const u8 *e_hash1)
 	}
 
 	os_memcpy(wps->peer_hash1, e_hash1, WPS_HASH_LEN);
-	wpa_hexdump(MSG_DEBUG, "WPS: E-Hash1", wps->peer_hash1, WPS_HASH_LEN);
+	wpa_hexdump("WPS: E-Hash1", wps->peer_hash1, WPS_HASH_LEN);
 
 	return 0;
 }
@@ -2276,7 +2276,7 @@ static int wps_process_e_hash2(struct wps_data *wps, const u8 *e_hash2)
 	}
 
 	os_memcpy(wps->peer_hash2, e_hash2, WPS_HASH_LEN);
-	wpa_hexdump(MSG_DEBUG, "WPS: E-Hash2", wps->peer_hash2, WPS_HASH_LEN);
+	wpa_hexdump("WPS: E-Hash2", wps->peer_hash2, WPS_HASH_LEN);
 
 	return 0;
 }
@@ -2293,7 +2293,7 @@ static int wps_process_e_snonce1(struct wps_data *wps, const u8 *e_snonce1)
 		return -1;
 	}
 
-	wpa_hexdump_key(MSG_DEBUG, "WPS: E-SNonce1", e_snonce1,
+	wpa_hexdump_key("WPS: E-SNonce1", e_snonce1,
 			WPS_SECRET_NONCE_LEN);
 
 	/* E-Hash1 = HMAC_AuthKey(E-S1 || PSK1 || PK_E || PK_R) */
@@ -2333,7 +2333,7 @@ static int wps_process_e_snonce2(struct wps_data *wps, const u8 *e_snonce2)
 		return -1;
 	}
 
-	wpa_hexdump_key(MSG_DEBUG, "WPS: E-SNonce2", e_snonce2,
+	wpa_hexdump_key("WPS: E-SNonce2", e_snonce2,
 			WPS_SECRET_NONCE_LEN);
 
 	/* E-Hash2 = HMAC_AuthKey(E-S2 || PSK2 || PK_E || PK_R) */
@@ -3334,7 +3334,7 @@ static enum wps_process_res wps_process_wsc_done(struct wps_data *wps,
 		cred.key_len = wps->new_psk_len;
 
 		wps->wps->wps_state = WPS_STATE_CONFIGURED;
-		wpa_hexdump_ascii_key(MSG_DEBUG,
+		wpa_hexdump_ascii_key(
 				      "WPS: Generated random passphrase",
 				      wps->new_psk, wps->new_psk_len);
 		if (wps->wps->cred_cb)
@@ -3503,7 +3503,7 @@ static void wps_registrar_sel_reg_add(struct wps_registrar *reg,
 			  s->authorized_macs[j], ETH_ALEN);
 		i++;
 	}
-	wpa_hexdump(MSG_DEBUG, "WPS: Authorized MACs union",
+	wpa_hexdump("WPS: Authorized MACs union",
 		    (u8 *) reg->authorized_macs_union,
 		    sizeof(reg->authorized_macs_union));
 }
@@ -3554,7 +3554,7 @@ void wps_registrar_selected_registrar_changed(struct wps_registrar *reg,
 	reg->sel_reg_config_methods_override = -1;
 	os_memcpy(reg->authorized_macs_union, reg->authorized_macs,
 		  WPS_MAX_AUTHORIZED_MACS * ETH_ALEN);
-	wpa_hexdump(MSG_DEBUG, "WPS: Authorized MACs union (start with own)",
+	wpa_hexdump("WPS: Authorized MACs union (start with own)",
 		    (u8 *) reg->authorized_macs_union,
 		    sizeof(reg->authorized_macs_union));
 	if (reg->selected_registrar) {
@@ -3766,9 +3766,9 @@ int wps_registrar_add_nfc_password_token(struct wps_registrar *reg,
 	wpa_printf(MSG_DEBUG, "WPS: Add NFC Password Token for Password ID %u",
 		   id);
 
-	wpa_hexdump(MSG_DEBUG, "WPS: Public Key Hash",
+	wpa_hexdump("WPS: Public Key Hash",
 		    hash, WPS_OOB_PUBKEY_HASH_LEN);
-	wpa_hexdump_key(MSG_DEBUG, "WPS: Device Password", dev_pw, dev_pw_len);
+	wpa_hexdump_key("WPS: Device Password", dev_pw, dev_pw_len);
 
 	return wps_registrar_add_nfc_pw_token(reg, hash, id, dev_pw,
 					      dev_pw_len, 0);

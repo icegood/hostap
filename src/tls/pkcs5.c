@@ -177,7 +177,7 @@ static int pkcs5_get_params_pbes2(struct pkcs5_params *params, const u8 *pos,
 	pos = hdr.payload + hdr.length;
 	os_memcpy(params->salt, hdr.payload, hdr.length);
 	params->salt_len = hdr.length;
-	wpa_hexdump(MSG_DEBUG, "PKCS #5: salt", params->salt, params->salt_len);
+	wpa_hexdump("PKCS #5: salt", params->salt, params->salt_len);
 
 	/* iterationCount INTEGER */
 	if (asn1_get_next(pos, end - pos, &hdr) < 0 || !asn1_is_integer(&hdr)) {
@@ -191,7 +191,7 @@ static int pkcs5_get_params_pbes2(struct pkcs5_params *params, const u8 *pos,
 	} else if (hdr.length == 4) {
 		params->iter_count = WPA_GET_BE32(hdr.payload);
 	} else {
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "PKCS #5: Unsupported INTEGER value (iterationCount)",
 			    hdr.payload, hdr.length);
 		return -1;
@@ -252,7 +252,7 @@ static int pkcs5_get_params_pbes2(struct pkcs5_params *params, const u8 *pos,
 	}
 	os_memcpy(params->iv, hdr.payload, hdr.length);
 	params->iv_len = hdr.length;
-	wpa_hexdump(MSG_DEBUG, "PKCS #5: IV", params->iv, params->iv_len);
+	wpa_hexdump("PKCS #5: IV", params->iv, params->iv_len);
 
 	return 0;
 }
@@ -325,7 +325,7 @@ static int pkcs5_get_params(const u8 *enc_alg, size_t enc_alg_len,
 	pos = hdr.payload + hdr.length;
 	os_memcpy(params->salt, hdr.payload, hdr.length);
 	params->salt_len = hdr.length;
-	wpa_hexdump(MSG_DEBUG, "PKCS #5: salt",
+	wpa_hexdump("PKCS #5: salt",
 		    params->salt, params->salt_len);
 
 	/* iterationCount INTEGER */
@@ -341,7 +341,7 @@ static int pkcs5_get_params(const u8 *enc_alg, size_t enc_alg_len,
 	else if (hdr.length == 4)
 		params->iter_count = WPA_GET_BE32(hdr.payload);
 	else {
-		wpa_hexdump(MSG_DEBUG, "PKCS #5: Unsupported INTEGER value "
+		wpa_hexdump("PKCS #5: Unsupported INTEGER value "
 			    " (iterationCount)",
 			    hdr.payload, hdr.length);
 		return -1;
@@ -367,17 +367,17 @@ pkcs5_crypto_init_pbes2(struct pkcs5_params *params, const char *passwd)
 	    params->iv_len != 8)
 		return NULL;
 
-	wpa_hexdump_ascii_key(MSG_DEBUG, "PKCS #5: PBES2 password for PBKDF2",
+	wpa_hexdump_ascii_key("PKCS #5: PBES2 password for PBKDF2",
 			      passwd, os_strlen(passwd));
-	wpa_hexdump(MSG_DEBUG, "PKCS #5: PBES2 salt for PBKDF2",
+	wpa_hexdump("PKCS #5: PBES2 salt for PBKDF2",
 		    params->salt, params->salt_len);
 	wpa_printf(MSG_DEBUG, "PKCS #5: PBES2 PBKDF2 iterations: %u",
 		   params->iter_count);
 	if (pbkdf2_sha1(passwd, params->salt, params->salt_len,
 			params->iter_count, key, sizeof(key)) < 0)
 		return NULL;
-	wpa_hexdump_key(MSG_DEBUG, "PKCS #5: DES EDE3 key", key, sizeof(key));
-	wpa_hexdump(MSG_DEBUG, "PKCS #5: DES IV", params->iv, params->iv_len);
+	wpa_hexdump_key("PKCS #5: DES EDE3 key", key, sizeof(key));
+	wpa_hexdump("PKCS #5: DES IV", params->iv, params->iv_len);
 
 	return crypto_cipher_init(CRYPTO_CIPHER_ALG_3DES, params->iv,
 				  key, sizeof(key));
@@ -519,8 +519,8 @@ pkcs12_crypto_init_sha1(struct pkcs5_params *params, const char *passwd)
 
 	os_free(pw);
 
-	wpa_hexdump_key(MSG_DEBUG, "PKCS #12: DES key", key, sizeof(key));
-	wpa_hexdump_key(MSG_DEBUG, "PKCS #12: DES IV", iv, sizeof(iv));
+	wpa_hexdump_key("PKCS #12: DES key", key, sizeof(key));
+	wpa_hexdump_key("PKCS #12: DES IV", iv, sizeof(iv));
 
 	return crypto_cipher_init(CRYPTO_CIPHER_ALG_3DES, iv, key, sizeof(key));
 }
@@ -556,8 +556,8 @@ static struct crypto_cipher * pkcs5_crypto_init(struct pkcs5_params *params,
 			return NULL;
 	}
 	/* TODO: DES key parity bits(?) */
-	wpa_hexdump_key(MSG_DEBUG, "PKCS #5: DES key", hash, 8);
-	wpa_hexdump_key(MSG_DEBUG, "PKCS #5: DES IV", hash + 8, 8);
+	wpa_hexdump_key("PKCS #5: DES key", hash, 8);
+	wpa_hexdump_key("PKCS #5: DES IV", hash + 8, 8);
 
 	return crypto_cipher_init(CRYPTO_CIPHER_ALG_DES, hash + 8, hash, 8);
 }
@@ -613,14 +613,14 @@ u8 * pkcs5_decrypt(const u8 *enc_alg, size_t enc_alg_len,
 	}
 	for (i = enc_data_len - pad; i < enc_data_len; i++) {
 		if (eb[i] != pad) {
-			wpa_hexdump(MSG_INFO, "PKCS #5: Invalid PS",
+			wpa_hexdump("PKCS #5: Invalid PS",
 				    eb + enc_data_len - pad, pad);
 			os_free(eb);
 			return NULL;
 		}
 	}
 
-	wpa_hexdump_key(MSG_MSGDUMP, "PKCS #5: message M (encrypted key)",
+	wpa_hexdump_key("PKCS #5: message M (encrypted key)",
 			eb, enc_data_len - pad);
 
 	*data_len = enc_data_len - pad;

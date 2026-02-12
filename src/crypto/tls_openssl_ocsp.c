@@ -516,7 +516,7 @@ enum ocsp_result check_ocsp_resp(SSL_CTX *ssl_ctx, SSL *ssl, X509 *cert,
 		return OCSP_NO_RESPONSE;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "OpenSSL: OCSP response", resp_data, resp_len);
+	wpa_hexdump("OpenSSL: OCSP response", resp_data, resp_len);
 
 	resp = d2i_OCSPResponse(NULL, &resp_data, resp_len);
 	if (!resp) {
@@ -542,7 +542,7 @@ enum ocsp_result check_ocsp_resp(SSL_CTX *ssl_ctx, SSL *ssl, X509 *cert,
 
 	basic_data = ASN1_STRING_data(bytes->response);
 	basic_len = ASN1_STRING_length(bytes->response);
-	wpa_hexdump(MSG_DEBUG, "OpenSSL: BasicOCSPResponse",
+	wpa_hexdump("OpenSSL: BasicOCSPResponse",
 		    basic_data, basic_len);
 
 	basic = d2i_BasicOCSPResponse(NULL, &basic_data, basic_len);

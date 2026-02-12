@@ -27,7 +27,7 @@ static void ieee80211_tkip_countermeasures_stop(void *eloop_ctx,
 	hapd->tkip_countermeasures = 0;
 	hostapd_drv_set_countermeasures(hapd, 0);
 	hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE80211,
-		       HOSTAPD_LEVEL_INFO, "TKIP countermeasures ended");
+		       MSG_INFO, "TKIP countermeasures ended");
 }
 
 
@@ -36,7 +36,7 @@ static void ieee80211_tkip_countermeasures_start(struct hostapd_data *hapd)
 	struct sta_info *sta;
 
 	hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE80211,
-		       HOSTAPD_LEVEL_INFO, "TKIP countermeasures initiated");
+		       MSG_INFO, "TKIP countermeasures initiated");
 
 	wpa_auth_countermeasures_start(hapd->wpa_auth);
 	hapd->tkip_countermeasures = 1;
@@ -72,7 +72,7 @@ int michael_mic_failure(struct hostapd_data *hapd, const u8 *addr, int local)
 	int ret = 0;
 
 	hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211,
-		       HOSTAPD_LEVEL_INFO,
+		       MSG_INFO,
 		       "Michael MIC failure detected in received frame%s",
 		       local ? " (local)" : "");
 
@@ -81,7 +81,7 @@ int michael_mic_failure(struct hostapd_data *hapd, const u8 *addr, int local)
 		if (sta != NULL) {
 			wpa_auth_sta_local_mic_failure_report(sta->wpa_sm);
 			hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211,
-				       HOSTAPD_LEVEL_INFO,
+				       MSG_INFO,
 				       "Michael MIC failure detected in "
 				       "received frame");
 			mlme_michaelmicfailure_indication(hapd, addr);

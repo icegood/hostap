@@ -690,7 +690,7 @@ static dbus_bool_t _wpa_dbus_dict_entry_get_byte_array(
 		dbus_message_iter_next(iter);
 	}
 	entry->bytearray_value = buffer;
-	wpa_hexdump_key(MSG_MSGDUMP, "dbus: byte array contents",
+	wpa_hexdump_key("dbus: byte array contents",
 			entry->bytearray_value, entry->array_len);
 
 	/* Zero-length arrays are valid. */
@@ -746,7 +746,7 @@ static dbus_bool_t _wpa_dbus_dict_entry_get_uint16_array(
 		dbus_message_iter_next(iter);
 	}
 	entry->uint16array_value = buffer;
-	wpa_hexdump_key(MSG_MSGDUMP, "dbus: uint16 array contents",
+	wpa_hexdump_key("dbus: uint16 array contents",
 			entry->bytearray_value, entry->array_len);
 
 	/* Zero-length arrays are valid. */

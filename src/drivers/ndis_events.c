@@ -275,7 +275,7 @@ static void ndis_events_media_specific(struct ndis_events_data *events,
 		SafeArrayGetElement(V_ARRAY(&vt), &k, &ch);
 		*pos++ = ch;
 	}
-	wpa_hexdump(MSG_DEBUG, "MediaSpecificEvent", (u8 *) data, data_len);
+	wpa_hexdump("MediaSpecificEvent", (u8 *) data, data_len);
 
 	VariantClear(&vt);
 

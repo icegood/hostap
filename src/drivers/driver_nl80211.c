@@ -88,19 +88,19 @@ static void handle_nl_debug_hook(struct nl_msg *msg, int tx)
 	wpa_netlink_hook(tx, nlh, nlh->nlmsg_len);
 }
 
-static struct nl_sock * nl_create_handle(struct nl_cb *cb, const char *dbg)
+static struct nl_sock * nl_create_handle(struct nl_cb *cb, const char *dbg, void* log_ctx)
 {
 	struct nl_sock *handle;
 
 	handle = nl_socket_alloc_cb(cb);
 	if (handle == NULL) {
-		wpa_printf(MSG_ERROR, "nl80211: Failed to allocate netlink "
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "Failed to allocate netlink "
 			   "callbacks (%s)", dbg);
 		return NULL;
 	}
 
 	if (genl_connect(handle)) {
-		wpa_printf(MSG_ERROR, "nl80211: Failed to connect to generic "
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "Failed to connect to generic "
 			   "netlink (%s)", dbg);
 		nl_socket_free(handle);
 		return NULL;
@@ -127,7 +127,7 @@ static void nl_destroy_handles(struct nl_sock **handle)
 
 static void nl80211_register_eloop_read(struct nl_sock **handle,
 					eloop_sock_handler handler,
-					void *eloop_data, int persist)
+					void *eloop_data, int persist, void* log_ctx)
 {
 	/*
 	 * libnl uses a pretty small buffer (32 kB that gets converted to 64 kB)
@@ -140,8 +140,8 @@ static void nl80211_register_eloop_read(struct nl_sock **handle,
 
 	err = nl_socket_set_buffer_size(*handle, 262144, 0);
 	if (err < 0) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Could not set nl_socket RX buffer size: %s",
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Could not set nl_socket RX buffer size: %s",
 			   nl_geterror(err));
 		/* continue anyway with the default (smaller) buffer */
 	}
@@ -166,7 +166,7 @@ static void nl80211_destroy_eloop_handle(struct nl_sock **handle, int persist)
 
 
 static void nl80211_global_deinit(void *priv);
-static void nl80211_check_global(struct nl80211_global *global);
+static void nl80211_check_global(struct nl80211_global *global, void* log_ctx);
 
 static void wpa_driver_nl80211_deinit(struct i802_bss *bss);
 static int wpa_driver_nl80211_set_mode_ibss(struct i802_bss *bss,
@@ -395,12 +395,9 @@ static int error_handler(struct sockaddr_nl *nla, struct nlmsgerr *err,
 	if (tb[NLMSGERR_ATTR_MSG]) {
 		len = strnlen((char *) nla_data(tb[NLMSGERR_ATTR_MSG]),
 			      nla_len(tb[NLMSGERR_ATTR_MSG]));
-		if (err_args->drv)
-			wpa_msg(err_args->drv->ctx, MSG_ERROR, "nl80211: kernel reports: %*s (%d)",
-				len, (char *) nla_data(tb[NLMSGERR_ATTR_MSG]), err->error);
-		else
-			wpa_printf(MSG_ERROR, "nl80211: kernel reports: %*s (%d)",
-				   len, (char *) nla_data(tb[NLMSGERR_ATTR_MSG]), err->error);
+		hostapd_logger(get_log_context(err_args->drv), NULL, HOSTAPD_MODULE_NL80211,
+			MSG_ERROR, "kernel reports: %*s (%d)",
+			len, (char *) nla_data(tb[NLMSGERR_ATTR_MSG]), err->error);
 	}
 
 	if (!err_args->err_info)
@@ -431,8 +428,8 @@ static int error_handler(struct sockaddr_nl *nla, struct nlmsgerr *err,
 				   NL80211_ATTR_MLO_LINK_ID);
 		if (link_id) {
 			err_args->err_info->link_id = nla_get_u8(link_id);
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: kernel reports error for link: %d",
+			hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+				   "kernel reports error for link: %d",
 				   err_args->err_info->link_id);
 			break;
 		}
@@ -504,7 +501,7 @@ static int send_event_marker(struct wpa_driver_nl80211_data *drv)
 out:
 	nlmsg_free(msg);
 	if (err)
-		wpa_printf(MSG_INFO, "nl80211: %s failed: %s",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO, "%s failed: %s",
 			   __func__, nl_geterror(err));
 	return res;
 }
@@ -540,22 +537,22 @@ int send_and_recv_glb(struct nl80211_global *global,
 	opt = 1;
 	if (setsockopt(nl_socket_get_fd(nl_handle), SOL_NETLINK,
 		       NETLINK_EXT_ACK, &opt, sizeof(opt)) < 0)
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: setsockopt(NETLINK_EXT_ACK) failed: %s (ignored)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "setsockopt(NETLINK_EXT_ACK) failed: %s (ignored)",
 			   strerror(errno));
 
 	/* try to set NETLINK_CAP_ACK to 1, ignoring errors */
 	opt = 1;
 	if (setsockopt(nl_socket_get_fd(nl_handle), SOL_NETLINK,
 		       NETLINK_CAP_ACK, &opt, sizeof(opt)) < 0)
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: setsockopt(NETLINK_CAP_ACK) failed: %s (ignored)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "setsockopt(NETLINK_CAP_ACK) failed: %s (ignored)",
 			   strerror(errno));
 
 	err.err = nl_send_auto_complete(nl_handle, msg);
 	if (err.err < 0) {
-		wpa_printf(MSG_INFO,
-			   "nl80211: nl_send_auto_complete() failed: %s",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO,
+			   "nl_send_auto_complete() failed: %s",
 			   nl_geterror(err.err));
 		/* Need to convert libnl error code to an errno value. For now,
 		 * just hardcode this to EBADF; the real error reason is shown
@@ -599,12 +596,12 @@ int send_and_recv_glb(struct nl80211_global *global,
 			 * NL80211_CMD_GET_SCAN case tries again in the caller;
 			 * other cases (of which there are no known common ones)
 			 * will stop and return an error. */
-			wpa_printf(MSG_DEBUG, "nl80211: %s; convert to -EAGAIN",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "%s; convert to -EAGAIN",
 				   nl_geterror(res));
 			err.err = -EAGAIN;
 		} else if (res < 0) {
-			wpa_printf(MSG_INFO,
-				   "nl80211: %s->nl_recvmsgs failed: %d (%s)",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO,
+				   "%s->nl_recvmsgs failed: %d (%s)",
 				   __func__, res, nl_geterror(res));
 		}
 	}
@@ -901,7 +898,7 @@ static int nl80211_register_beacons(struct wpa_driver_nl80211_data *drv,
 	ret = send_and_recv(drv, w->nl_beacons, msg, NULL, NULL,
 			    NULL, NULL, NULL);
 	if (ret) {
-		wpa_printf(MSG_DEBUG, "nl80211: Register beacons command "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Register beacons command "
 			   "failed: ret=%d (%s)",
 			   ret, strerror(-ret));
 	}
@@ -914,12 +911,11 @@ static void nl80211_recv_beacons(int sock, void *eloop_ctx, void *handle)
 	struct nl80211_wiphy_data *w = eloop_ctx;
 	int res;
 
-	wpa_printf(MSG_EXCESSIVE, "nl80211: Beacon event message available");
+	hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_EXCESSIVE, "Beacon event message available");
 
 	res = nl_recvmsgs(handle, w->nl_cb);
 	if (res < 0) {
-		wpa_printf(MSG_INFO, "nl80211: %s->nl_recvmsgs failed: %d",
-			   __func__, res);
+		hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_WARNING, "%s->nl_recvmsgs failed: %d", __func__, res);
 	}
 }
 
@@ -936,7 +932,7 @@ static int process_beacon_event(struct nl_msg *msg, void *arg)
 		  genlmsg_attrlen(gnlh, 0), NULL);
 
 	if (gnlh->cmd != NL80211_CMD_FRAME) {
-		wpa_printf(MSG_DEBUG, "nl80211: Unexpected beacon event? (%d)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Unexpected beacon event? (%d)",
 			   gnlh->cmd);
 		return NL_SKIP;
 	}
@@ -998,7 +994,7 @@ nl80211_get_wiphy_data_ap(struct i802_bss *bss)
 			  process_beacon_event, w);
 
 		w->nl_beacons = nl_create_handle(bss->drv->global->nl_cb,
-						 "wiphy beacons");
+						 "wiphy beacons", get_log_context(bss->drv));
 		if (w->nl_beacons == NULL) {
 			os_free(w);
 			return NULL;
@@ -1011,7 +1007,7 @@ nl80211_get_wiphy_data_ap(struct i802_bss *bss)
 		}
 
 		nl80211_register_eloop_read(&w->nl_beacons,
-					    nl80211_recv_beacons, w, 0);
+					    nl80211_recv_beacons, w, 0, get_log_context(bss->drv));
 	}
 
 	dl_list_add(&nl80211_wiphys, &w->list);
@@ -1188,14 +1184,14 @@ static void wpa_driver_nl80211_event_newlink(
 
 	if (drv && os_strcmp(drv->first_bss->ifname, ifname) == 0) {
 		if (if_nametoindex(drv->first_bss->ifname) == 0) {
-			wpa_printf(MSG_DEBUG, "nl80211: Interface %s does not exist - ignore RTM_NEWLINK",
-				   drv->first_bss->ifname);
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				"Interface %s does not exist - ignore RTM_NEWLINK", drv->first_bss->ifname);
 			return;
 		}
 		if (!drv->if_removed)
 			return;
-		wpa_printf(MSG_DEBUG, "nl80211: Mark if_removed=0 for %s based on RTM_NEWLINK event",
-			   drv->first_bss->ifname);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			"Mark if_removed=0 for %s based on RTM_NEWLINK event", drv->first_bss->ifname);
 		drv->if_removed = 0;
 	}
 
@@ -1220,16 +1216,15 @@ static void wpa_driver_nl80211_event_dellink(
 
 	if (drv && os_strcmp(drv->first_bss->ifname, ifname) == 0) {
 		if (drv->if_removed) {
-			wpa_printf(MSG_DEBUG, "nl80211: if_removed already set - ignore RTM_DELLINK event for %s",
-				   ifname);
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				"if_removed already set - ignore RTM_DELLINK event for %s", ifname);
 			return;
 		}
-		wpa_printf(MSG_DEBUG, "RTM_DELLINK: Interface '%s' removed - mark if_removed=1",
-			   ifname);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			"RTM_DELLINK: Interface '%s' removed - mark if_removed=1", ifname);
 		drv->if_removed = 1;
 	} else {
-		wpa_printf(MSG_DEBUG, "RTM_DELLINK: Interface '%s' removed",
-			   ifname);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "RTM_DELLINK: Interface '%s' removed", ifname);
 	}
 
 	os_memset(&event, 0, sizeof(event));
@@ -1277,9 +1272,9 @@ static int wpa_driver_nl80211_own_ifindex(struct wpa_driver_nl80211_data *drv,
 		return 1;
 
 	if (drv->if_removed && wpa_driver_nl80211_own_ifname(drv, buf, len)) {
-		nl80211_check_global(drv->global);
-		wpa_printf(MSG_DEBUG, "nl80211: Update ifindex for a removed "
-			   "interface");
+		nl80211_check_global(drv->global, drv->ctx);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			"Update ifindex for a removed interface");
 		if (wpa_driver_nl80211_finish_drv_init(drv, NULL, 0, NULL,
 						       WPA_P2P_MODE_WFD_R1) < 0)
 			return -1;
@@ -1303,8 +1298,8 @@ nl80211_find_drv(struct nl80211_global *global, int idx, u8 *buf, size_t len,
 			 struct wpa_driver_nl80211_data, list) {
 		res = wpa_driver_nl80211_own_ifindex(drv, idx, buf, len);
 		if (res < 0) {
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: Found matching own interface, but failed to complete reinitialization");
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "Found matching own interface, but failed to complete reinitialization");
 			if (init_failed)
 				*init_failed = 1;
 			return drv;
@@ -1326,12 +1321,12 @@ static void nl80211_refresh_mac(struct wpa_driver_nl80211_data *drv,
 	if (bss &&
 	    linux_get_ifhwaddr(drv->global->ioctl_sock,
 			       bss->ifname, addr) < 0) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: %s: failed to re-read MAC address",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "%s: failed to re-read MAC address",
 			   bss->ifname);
 	} else if (bss && !ether_addr_equal(addr, bss->addr)) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Own MAC address on ifindex %d (%s) changed from "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Own MAC address on ifindex %d (%s) changed from "
 			   MACSTR " to " MACSTR,
 			   ifindex, bss->ifname,
 			   MAC2STR(bss->addr), MAC2STR(addr));
@@ -1393,7 +1388,7 @@ static void wpa_driver_nl80211_event_rtm_newlink(void *ctx,
 	}
 	extra[sizeof(extra) - 1] = '\0';
 
-	wpa_printf(MSG_DEBUG, "RTM_NEWLINK: ifi_index=%d ifname=%s%s ifi_family=%d ifi_flags=0x%x (%s%s%s%s)",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "RTM_NEWLINK: ifi_index=%d ifname=%s%s ifi_family=%d ifi_flags=0x%x (%s%s%s%s)",
 		   ifi->ifi_index, ifname, extra, ifi->ifi_family,
 		   ifi->ifi_flags,
 		   (ifi->ifi_flags & IFF_UP) ? "[UP]" : "",
@@ -1411,22 +1406,22 @@ static void wpa_driver_nl80211_event_rtm_newlink(void *ctx,
 		namebuf[0] = '\0';
 		if (if_indextoname(ifi->ifi_index, namebuf) &&
 		    linux_iface_up(drv->global->ioctl_sock, namebuf) > 0) {
-			wpa_printf(MSG_DEBUG, "nl80211: Ignore interface down "
-				   "event since interface %s is up", namebuf);
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				"Ignore interface down event since interface %s is up", namebuf);
 			drv->ignore_if_down_event = 0;
 			/* Re-read MAC address as it may have changed */
 			nl80211_refresh_mac(drv, ifi->ifi_index, 1);
 			return;
 		}
-		wpa_printf(MSG_DEBUG, "nl80211: Interface down (%s/%s)",
-			   namebuf, ifname);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			"Interface down (%s/%s)", namebuf, ifname);
 		if (drv->first_bss->ifindex != ifi->ifi_index) {
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: Not the main interface (%s) - do not indicate interface down",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "Not the main interface (%s) - do not indicate interface down",
 				   drv->first_bss->ifname);
 		} else if (drv->ignore_if_down_event) {
-			wpa_printf(MSG_DEBUG, "nl80211: Ignore interface down "
-				   "event generated by mode change");
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				"Ignore interface down event generated by mode change");
 			drv->ignore_if_down_event = 0;
 		} else {
 			drv->if_disabled = 1;
@@ -1449,25 +1444,24 @@ static void wpa_driver_nl80211_event_rtm_newlink(void *ctx,
 		namebuf[0] = '\0';
 		if (if_indextoname(ifi->ifi_index, namebuf) &&
 		    linux_iface_up(drv->global->ioctl_sock, namebuf) == 0) {
-			wpa_printf(MSG_DEBUG, "nl80211: Ignore interface up "
-				   "event since interface %s is down",
-				   namebuf);
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				"Ignore interface up event since interface %s is down", namebuf);
 			return;
 		}
-		wpa_printf(MSG_DEBUG, "nl80211: Interface up (%s/%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Interface up (%s/%s)",
 			   namebuf, ifname);
 		if (drv->first_bss->ifindex != ifi->ifi_index) {
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: Not the main interface (%s) - do not indicate interface up",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "Not the main interface (%s) - do not indicate interface up",
 				   drv->first_bss->ifname);
 		} else if (if_nametoindex(drv->first_bss->ifname) == 0) {
-			wpa_printf(MSG_DEBUG, "nl80211: Ignore interface up "
-				   "event since interface %s does not exist",
-				   drv->first_bss->ifname);
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				"Ignore interface up event since interface %s does not exist",
+				drv->first_bss->ifname);
 		} else if (drv->if_removed) {
-			wpa_printf(MSG_DEBUG, "nl80211: Ignore interface up "
-				   "event since interface %s is marked "
-				   "removed", drv->first_bss->ifname);
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				"Ignore interface up event since interface %s is marked removed",
+				drv->first_bss->ifname);
 		} else {
 			/* Re-read MAC address as it may have changed */
 			nl80211_refresh_mac(drv, ifi->ifi_index, 0);
@@ -1487,7 +1481,8 @@ static void wpa_driver_nl80211_event_rtm_newlink(void *ctx,
 	if (drv->operstate == 1 &&
 	    (ifi->ifi_flags & (IFF_LOWER_UP | IFF_DORMANT)) == IFF_LOWER_UP &&
 	    !(ifi->ifi_flags & IFF_RUNNING)) {
-		wpa_printf(MSG_DEBUG, "nl80211: Set IF_OPER_UP again based on ifi_flags and expected operstate");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			"Set IF_OPER_UP again based on ifi_flags and expected operstate");
 		netlink_send_oper_ifla(drv->global->netlink, drv->ifindex,
 				       -1, IF_OPER_UP);
 	}
@@ -1502,13 +1497,13 @@ event_newlink:
 
 		/* device has been added to bridge */
 		if (!if_indextoname(brid, namebuf)) {
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: Could not find bridge ifname for ifindex %u",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "Could not find bridge ifname for ifindex %u",
 				   brid);
 			return;
 		}
-		wpa_printf(MSG_DEBUG, "nl80211: Add ifindex %u for bridge %s",
-			   brid, namebuf);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			"Add ifindex %u for bridge %s", brid, namebuf);
 		add_ifidx(drv, brid, ifi->ifi_index);
 
 		for (bss = drv->first_bss; bss; bss = bss->next) {
@@ -1565,7 +1560,7 @@ static void wpa_driver_nl80211_event_rtm_dellink(void *ctx,
 	}
 	extra[sizeof(extra) - 1] = '\0';
 
-	wpa_printf(MSG_DEBUG, "RTM_DELLINK: ifi_index=%d ifname=%s%s ifi_family=%d ifi_flags=0x%x (%s%s%s%s)",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "RTM_DELLINK: ifi_index=%d ifname=%s%s ifi_family=%d ifi_flags=0x%x (%s%s%s%s)",
 		   ifi->ifi_index, ifname, extra, ifi->ifi_family,
 		   ifi->ifi_flags,
 		   (ifi->ifi_flags & IFF_UP) ? "[UP]" : "",
@@ -1580,12 +1575,12 @@ static void wpa_driver_nl80211_event_rtm_dellink(void *ctx,
 		char namebuf[IFNAMSIZ];
 
 		if (!if_indextoname(brid, namebuf)) {
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: Could not find bridge ifname for ifindex %u",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "Could not find bridge ifname for ifindex %u",
 				   brid);
 		} else {
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: Remove ifindex %u for bridge %s",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "Remove ifindex %u for bridge %s",
 				   brid, namebuf);
 		}
 		del_ifidx(drv, brid, ifi->ifi_index);
@@ -1643,22 +1638,22 @@ static int nl80211_get_assoc_freq_handler(struct nl_msg *msg, void *arg)
 
 		if (link_id >= 0 && link_id < MAX_NUM_MLD_LINKS) {
 			ctx->freq[link_id] = freq;
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: MLO link %d associated on %u MHz",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "MLO link %d associated on %u MHz",
 				   link_id, ctx->freq[link_id]);
 		}
 
 		if (!drv->sta_mlo_info.valid_links ||
 		    drv->sta_mlo_info.assoc_link_id == link_id) {
 			ctx->assoc_freq = freq;
-			wpa_printf(MSG_DEBUG, "nl80211: Associated on %u MHz",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Associated on %u MHz",
 				   ctx->assoc_freq);
 		}
 	}
 	if (status == NL80211_BSS_STATUS_IBSS_JOINED &&
 	    bss[NL80211_BSS_FREQUENCY]) {
 		ctx->ibss_freq = nla_get_u32(bss[NL80211_BSS_FREQUENCY]);
-		wpa_printf(MSG_DEBUG, "nl80211: IBSS-joined on %u MHz",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "IBSS-joined on %u MHz",
 			   ctx->ibss_freq);
 	}
 	if (status == NL80211_BSS_STATUS_ASSOCIATED &&
@@ -1671,15 +1666,15 @@ static int nl80211_get_assoc_freq_handler(struct nl_msg *msg, void *arg)
 
 		if (link_id >= 0 && link_id < MAX_NUM_MLD_LINKS) {
 			os_memcpy(ctx->bssid[link_id], bssid, ETH_ALEN);
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: MLO link %d associated with "
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "MLO link %d associated with "
 				   MACSTR, link_id, MAC2STR(bssid));
 		}
 
 		if (!drv->sta_mlo_info.valid_links ||
 		    drv->sta_mlo_info.assoc_link_id == link_id) {
 			os_memcpy(ctx->assoc_bssid, bssid, ETH_ALEN);
-			wpa_printf(MSG_DEBUG, "nl80211: Associated with "
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Associated with "
 				   MACSTR, MAC2STR(bssid));
 		}
 
@@ -1719,11 +1714,11 @@ try_again:
 	if (ret == -EAGAIN) {
 		count++;
 		if (count >= 10) {
-			wpa_printf(MSG_INFO,
-				   "nl80211: Failed to receive consistent scan result dump for get_assoc_ssid");
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO,
+				   "Failed to receive consistent scan result dump for get_assoc_ssid");
 		} else {
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: Failed to receive consistent scan result dump for get_assoc_ssid - try again");
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "Failed to receive consistent scan result dump for get_assoc_ssid - try again");
 			goto try_again;
 		}
 	}
@@ -1731,7 +1726,7 @@ try_again:
 		os_memcpy(ssid, arg.assoc_ssid, arg.assoc_ssid_len);
 		return arg.assoc_ssid_len;
 	}
-	wpa_printf(MSG_DEBUG, "nl80211: Scan result fetch failed: ret=%d (%s)",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Scan result fetch failed: ret=%d (%s)",
 		   ret, strerror(-ret));
 	return ret;
 }
@@ -1753,18 +1748,18 @@ try_again:
 	if (ret == -EAGAIN) {
 		count++;
 		if (count >= 10) {
-			wpa_printf(MSG_INFO,
-				   "nl80211: Failed to receive consistent scan result dump for get_assoc_freq");
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO,
+				   "Failed to receive consistent scan result dump for get_assoc_freq");
 		} else {
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: Failed to receive consistent scan result dump for get_assoc_freq - try again");
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "Failed to receive consistent scan result dump for get_assoc_freq - try again");
 			goto try_again;
 		}
 	}
 	if (ret == 0) {
 		unsigned int freq = drv->nlmode == NL80211_IFTYPE_ADHOC ?
 			arg.ibss_freq : arg.assoc_freq;
-		wpa_printf(MSG_DEBUG, "nl80211: Operating frequency for the "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Operating frequency for the "
 			   "associated BSS from scan results: %u MHz", freq);
 		if (freq)
 			drv->assoc_freq = freq;
@@ -1778,7 +1773,7 @@ try_again:
 
 		return drv->assoc_freq;
 	}
-	wpa_printf(MSG_DEBUG, "nl80211: Scan result fetch failed: ret=%d "
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Scan result fetch failed: ret=%d "
 		   "(%s)", ret, strerror(-ret));
 	return drv->assoc_freq;
 }
@@ -1802,11 +1797,11 @@ try_again:
 	if (ret == -EAGAIN) {
 		count++;
 		if (count >= 10) {
-			wpa_printf(MSG_INFO,
-				   "nl80211: Failed to receive consistent scan result dump for get_assoc_bssid");
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO,
+				   "Failed to receive consistent scan result dump for get_assoc_bssid");
 		} else {
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: Failed to receive consistent scan result dump for get_assoc_bssid - try again");
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "Failed to receive consistent scan result dump for get_assoc_bssid - try again");
 			goto try_again;
 		}
 	}
@@ -1824,7 +1819,7 @@ try_again:
 		return drv->bssid;
 	}
 
-	wpa_printf(MSG_DEBUG, "nl80211: Scan result fetch failed: ret=%d (%s)",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Scan result fetch failed: ret=%d (%s)",
 		   ret, strerror(-ret));
 
 	return NULL;
@@ -1846,15 +1841,16 @@ static int get_link_noise(struct nl_msg *msg, void *arg)
 		  genlmsg_attrlen(gnlh, 0), NULL);
 
 	if (!tb[NL80211_ATTR_SURVEY_INFO]) {
-		wpa_printf(MSG_DEBUG, "nl80211: survey data missing!");
+		hostapd_logger(sig_change->log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			"survey data missing!");
 		return NL_SKIP;
 	}
 
 	if (nla_parse_nested(sinfo, NL80211_SURVEY_INFO_MAX,
 			     tb[NL80211_ATTR_SURVEY_INFO],
 			     survey_policy)) {
-		wpa_printf(MSG_DEBUG, "nl80211: failed to parse nested "
-			   "attributes!");
+		hostapd_logger(sig_change->log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			"failed to parse nested attributes!");
 		return NL_SKIP;
 	}
 
@@ -1882,6 +1878,7 @@ int nl80211_get_link_noise(struct wpa_driver_nl80211_data *drv,
 
 	sig_change->current_noise = WPA_INVALID_NOISE;
 	sig_change->frequency = drv->assoc_freq;
+	sig_change->log_ctx = drv->ctx;
 
 	msg = nl80211_drv_msg(drv, NLM_F_DUMP, NL80211_CMD_GET_SURVEY);
 	return send_and_recv_resp(drv, msg, get_link_noise, sig_change);
@@ -1958,11 +1955,11 @@ static void wpa_driver_nl80211_event_receive(int sock, void *eloop_ctx,
 	struct nl_cb *cb = eloop_ctx;
 	int res;
 
-	wpa_printf(MSG_MSGDUMP, "nl80211: Event message available");
+	hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Event message available");
 
 	res = nl_recvmsgs(handle, cb);
 	if (res < 0) {
-		wpa_printf(MSG_INFO, "nl80211: %s->nl_recvmsgs failed: %d",
+		hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_INFO, "%s->nl_recvmsgs failed: %d",
 			   __func__, res);
 	}
 }
@@ -2012,7 +2009,7 @@ static int nl80211_get_country(struct nl_msg *msg, void *arg)
 	nla_parse(tb_msg, NL80211_ATTR_MAX, genlmsg_attrdata(gnlh, 0),
 		  genlmsg_attrlen(gnlh, 0), NULL);
 	if (!tb_msg[NL80211_ATTR_REG_ALPHA2]) {
-		wpa_printf(MSG_DEBUG, "nl80211: No country information available");
+		hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "No country information available");
 		return NL_SKIP;
 	}
 	os_strlcpy(alpha2, nla_data(tb_msg[NL80211_ATTR_REG_ALPHA2]), 3);
@@ -2059,30 +2056,29 @@ static int wpa_driver_nl80211_init_nl_global(struct nl80211_global *global)
 
 	global->nl_cb = nl_cb_alloc(NL_CB_DEFAULT);
 	if (global->nl_cb == NULL) {
-		wpa_printf(MSG_ERROR, "nl80211: Failed to allocate netlink "
+		hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "Failed to allocate netlink "
 			   "callbacks");
 		return -1;
 	}
 
-	global->nl = nl_create_handle(global->nl_cb, "nl");
+	global->nl = nl_create_handle(global->nl_cb, "nl", NULL);
 	if (global->nl == NULL)
 		goto err;
 
 	global->nl80211_id = genl_ctrl_resolve(global->nl, "nl80211");
 	if (global->nl80211_id < 0) {
-		wpa_printf(MSG_ERROR, "nl80211: 'nl80211' generic netlink not "
-			   "found");
+		hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "generic netlink not found");
 		goto err;
 	}
 
 	global->nlctrl_id = genl_ctrl_resolve(global->nl, "nlctrl");
 	if (global->nlctrl_id < 0) {
-		wpa_printf(MSG_ERROR,
-			   "nl80211: 'nlctrl' generic netlink not found");
+		hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			   "'nlctrl' generic netlink not found");
 		goto err;
 	}
 
-	global->nl_event = nl_create_handle(global->nl_cb, "event");
+	global->nl_event = nl_create_handle(global->nl_cb, "event", NULL);
 	if (global->nl_event == NULL)
 		goto err;
 
@@ -2090,7 +2086,7 @@ static int wpa_driver_nl80211_init_nl_global(struct nl80211_global *global)
 	if (ret >= 0)
 		ret = nl_socket_add_membership(global->nl_event, ret);
 	if (ret < 0) {
-		wpa_printf(MSG_ERROR, "nl80211: Could not add multicast "
+		hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "Could not add multicast "
 			   "membership for scan events: %d (%s)",
 			   ret, nl_geterror(ret));
 		goto err;
@@ -2100,7 +2096,7 @@ static int wpa_driver_nl80211_init_nl_global(struct nl80211_global *global)
 	if (ret >= 0)
 		ret = nl_socket_add_membership(global->nl_event, ret);
 	if (ret < 0) {
-		wpa_printf(MSG_ERROR, "nl80211: Could not add multicast "
+		hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "Could not add multicast "
 			   "membership for mlme events: %d (%s)",
 			   ret, nl_geterror(ret));
 		goto err;
@@ -2110,7 +2106,7 @@ static int wpa_driver_nl80211_init_nl_global(struct nl80211_global *global)
 	if (ret >= 0)
 		ret = nl_socket_add_membership(global->nl_event, ret);
 	if (ret < 0) {
-		wpa_printf(MSG_DEBUG, "nl80211: Could not add multicast "
+		hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Could not add multicast "
 			   "membership for regulatory events: %d (%s)",
 			   ret, nl_geterror(ret));
 		/* Continue without regulatory events */
@@ -2120,7 +2116,7 @@ static int wpa_driver_nl80211_init_nl_global(struct nl80211_global *global)
 	if (ret >= 0)
 		ret = nl_socket_add_membership(global->nl_event, ret);
 	if (ret < 0) {
-		wpa_printf(MSG_DEBUG, "nl80211: Could not add multicast "
+		hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Could not add multicast "
 			   "membership for vendor events: %d (%s)",
 			   ret, nl_geterror(ret));
 		/* Continue without vendor events */
@@ -2129,22 +2125,22 @@ static int wpa_driver_nl80211_init_nl_global(struct nl80211_global *global)
 	/* Resolve maxattr for kernel support checks */
 	ret = genl_ctrl_alloc_cache(global->nl, &cache);
 	if (ret < 0) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Could not allocate genl cache: %d (%s)",
+		hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Could not allocate genl cache: %d (%s)",
 			   ret, nl_geterror(ret));
 		goto err;
 	}
 
 	family = genl_ctrl_search(cache, global->nl80211_id);
 	if (!family) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Could not get nl80211 family from cache: %d (%s)",
+		hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Could not get nl80211 family from cache: %d (%s)",
 			   ret, nl_geterror(ret));
 		goto err;
 	}
 
 	global->nl80211_maxattr = genl_family_get_maxattr(family);
-	wpa_printf(MSG_DEBUG, "nl80211: Maximum supported attribute ID: %u",
+	hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Maximum supported attribute ID: %u",
 		   global->nl80211_maxattr);
 	genl_family_put(family);
 	nl_cache_free(cache);
@@ -2157,7 +2153,7 @@ static int wpa_driver_nl80211_init_nl_global(struct nl80211_global *global)
 
 	nl80211_register_eloop_read(&global->nl_event,
 				    wpa_driver_nl80211_event_receive,
-				    global->nl_cb, 0);
+				    global->nl_cb, 0, NULL);
 
 	return 0;
 
@@ -2172,7 +2168,7 @@ err:
 }
 
 
-static void nl80211_check_global(struct nl80211_global *global)
+static void nl80211_check_global(struct nl80211_global *global, void* log_ctx)
 {
 	struct nl_sock *handle;
 	const char *groups[] = { "scan", "mlme", "regulatory", "vendor", NULL };
@@ -2191,8 +2187,8 @@ static void nl80211_check_global(struct nl80211_global *global)
 		if (ret >= 0)
 			ret = nl_socket_add_membership(handle, ret);
 		if (ret < 0) {
-			wpa_printf(MSG_INFO,
-				   "nl80211: Could not re-add multicast membership for %s events: %d (%s)",
+			hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_INFO,
+				   "Could not re-add multicast membership for %s events: %d (%s)",
 				   groups[i], ret, nl_geterror(ret));
 		}
 	}
@@ -2203,7 +2199,7 @@ static void wpa_driver_nl80211_rfkill_blocked(void *ctx)
 {
 	struct wpa_driver_nl80211_data *drv = ctx;
 
-	wpa_printf(MSG_DEBUG, "nl80211: RFKILL blocked");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "RFKILL blocked");
 
 	/*
 	 * rtnetlink ifdown handler will report interfaces other than the P2P
@@ -2217,9 +2213,9 @@ static void wpa_driver_nl80211_rfkill_blocked(void *ctx)
 static void wpa_driver_nl80211_rfkill_unblocked(void *ctx)
 {
 	struct wpa_driver_nl80211_data *drv = ctx;
-	wpa_printf(MSG_DEBUG, "nl80211: RFKILL unblocked");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "RFKILL unblocked");
 	if (i802_set_iface_flags(drv->first_bss, 1)) {
-		wpa_printf(MSG_DEBUG, "nl80211: Could not set interface UP "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Could not set interface UP "
 			   "after rfkill unblock");
 		return;
 	}
@@ -2298,18 +2294,18 @@ static void wpa_driver_nl80211_handle_eapol_tx_status(int sock,
 static int nl80211_init_connect_handle(struct i802_bss *bss)
 {
 	if (bss->nl_connect) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Connect handle already created (nl_connect=%p)",
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Connect handle already created (nl_connect=%p)",
 			   bss->nl_connect);
 		return -1;
 	}
 
-	bss->nl_connect = nl_create_handle(bss->nl_cb, "connect");
+	bss->nl_connect = nl_create_handle(bss->nl_cb, "connect", get_log_context(bss->drv));
 	if (!bss->nl_connect)
 		return -1;
 	nl80211_register_eloop_read(&bss->nl_connect,
 				    wpa_driver_nl80211_event_receive,
-				    bss->nl_cb, 1);
+				    bss->nl_cb, 1, get_log_context(bss->drv));
 	return 0;
 }
 
@@ -2373,8 +2369,8 @@ wpa_driver_nl80211_drv_init_rfkill(struct wpa_driver_nl80211_data *drv)
 			    !tmp1->rfkill)
 				continue;
 
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: Use (%s) to initialize P2P Device rfkill",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "Use (%s) to initialize P2P Device rfkill",
 				   tmp1->first_bss->ifname);
 			os_strlcpy(rcfg->ifname, tmp1->first_bss->ifname,
 				   sizeof(rcfg->ifname));
@@ -2389,7 +2385,7 @@ wpa_driver_nl80211_drv_init_rfkill(struct wpa_driver_nl80211_data *drv)
 	rcfg->unblocked_cb = wpa_driver_nl80211_rfkill_unblocked;
 	drv->rfkill = rfkill_init(rcfg);
 	if (!drv->rfkill) {
-		wpa_printf(MSG_DEBUG, "nl80211: RFKILL status not available");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "RFKILL status not available");
 		os_free(rcfg);
 	}
 }
@@ -2419,8 +2415,8 @@ static void * wpa_driver_nl80211_drv_init(void *ctx, const char *ifname,
 				pos++;
 			else
 				pos = buf;
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: Initialize interface %s (driver: %s)",
+			hostapd_logger(ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "Initialize interface %s (driver: %s)",
 				   ifname, pos);
 		}
 	}
@@ -2482,8 +2478,8 @@ static void * wpa_driver_nl80211_drv_init(void *ctx, const char *ifname,
 
 		if (setsockopt(drv->eapol_tx_sock, SOL_SOCKET, SO_WIFI_STATUS,
 			       &enabled, sizeof(enabled)) < 0) {
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: wifi status sockopt failed: %s",
+			hostapd_logger(ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "wifi status sockopt failed: %s",
 				   strerror(errno));
 			drv->data_tx_status = 0;
 			drv->capa.flags &= ~WPA_DRIVER_FLAGS_EAPOL_TX_STATUS;
@@ -2497,7 +2493,7 @@ static void * wpa_driver_nl80211_drv_init(void *ctx, const char *ifname,
 skip_wifi_status:
 
 	if (drv->global) {
-		nl80211_check_global(drv->global);
+		nl80211_check_global(drv->global, ctx);
 		dl_list_add(&drv->global->interfaces, &drv->list);
 		drv->in_interface_list = 1;
 	}
@@ -2547,8 +2543,8 @@ static int nl80211_register_frame(struct i802_bss *bss,
 
 	buf[0] = '\0';
 	wpa_snprintf_hex(buf, sizeof(buf), match, match_len);
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: Register frame type=0x%x (%s) nl_handle=%p match=%s multicast=%d",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "Register frame type=0x%x (%s) nl_handle=%p match=%s multicast=%d",
 		   type, fc2str(type), nl_handle, buf, multicast);
 
 	if (!(msg = nl80211_cmd_msg(bss, 0, NL80211_CMD_REGISTER_FRAME)) ||
@@ -2562,11 +2558,10 @@ static int nl80211_register_frame(struct i802_bss *bss,
 	ret = send_and_recv(drv, nl_handle, msg, NULL, NULL,
 			    NULL, NULL, NULL);
 	if (ret) {
-		wpa_printf(MSG_DEBUG, "nl80211: Register frame command "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Register frame command "
 			   "failed (type=%u): ret=%d (%s)",
 			   type, ret, strerror(-ret));
-		wpa_hexdump(MSG_DEBUG, "nl80211: Register frame match",
-			    match, match_len);
+		wpa_hexdump("nl80211: Register frame match", match, match_len);
 	}
 	return ret;
 }
@@ -2575,12 +2570,12 @@ static int nl80211_register_frame(struct i802_bss *bss,
 static int nl80211_alloc_mgmt_handle(struct i802_bss *bss)
 {
 	if (bss->nl_mgmt) {
-		wpa_printf(MSG_DEBUG, "nl80211: Mgmt reporting "
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Mgmt reporting "
 			   "already on! (nl_mgmt=%p)", bss->nl_mgmt);
 		return -1;
 	}
 
-	bss->nl_mgmt = nl_create_handle(bss->nl_cb, "mgmt");
+	bss->nl_mgmt = nl_create_handle(bss->nl_cb, "mgmt", get_log_context(bss->drv));
 	if (bss->nl_mgmt == NULL)
 		return -1;
 
@@ -2592,7 +2587,7 @@ static void nl80211_mgmt_handle_register_eloop(struct i802_bss *bss)
 {
 	nl80211_register_eloop_read(&bss->nl_mgmt,
 				    wpa_driver_nl80211_event_receive,
-				    bss->nl_cb, 0);
+				    bss->nl_cb, 0, get_log_context(bss->drv));
 }
 
 
@@ -2621,7 +2616,7 @@ static int nl80211_mgmt_subscribe_non_ap(struct i802_bss *bss)
 
 	if (nl80211_alloc_mgmt_handle(bss))
 		return -1;
-	wpa_printf(MSG_DEBUG, "nl80211: Subscribe to mgmt frames with non-AP "
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Subscribe to mgmt frames with non-AP "
 		   "handle %p", bss->nl_mgmt);
 
 	if (drv->nlmode == NL80211_IFTYPE_ADHOC) {
@@ -2806,8 +2801,8 @@ static int nl80211_mgmt_subscribe_mesh(struct i802_bss *bss)
 	if (nl80211_alloc_mgmt_handle(bss))
 		return -1;
 
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: Subscribe to mgmt frames with mesh handle %p",
+	hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "Subscribe to mgmt frames with mesh handle %p",
 		   bss->nl_mgmt);
 
 	/* Auth frames for mesh SAE */
@@ -2842,7 +2837,7 @@ static int nl80211_register_spurious_class3(struct i802_bss *bss)
 	ret = send_and_recv(bss->drv, bss->nl_mgmt, msg, NULL, NULL,
 			    NULL, NULL, NULL);
 	if (ret) {
-		wpa_printf(MSG_DEBUG, "nl80211: Register spurious class3 "
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Register spurious class3 "
 			   "failed: ret=%d (%s)",
 			   ret, strerror(-ret));
 	}
@@ -2922,7 +2917,7 @@ static int nl80211_mgmt_subscribe_ap(struct i802_bss *bss)
 
 	if (nl80211_alloc_mgmt_handle(bss))
 		return -1;
-	wpa_printf(MSG_DEBUG, "nl80211: Subscribe to mgmt frames with AP "
+	hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Subscribe to mgmt frames with AP "
 		   "handle %p", bss->nl_mgmt);
 
 	for (i = 0; i < ARRAY_SIZE(stypes); i++) {
@@ -2953,7 +2948,7 @@ static int nl80211_mgmt_subscribe_ap_dev_sme(struct i802_bss *bss)
 {
 	if (nl80211_alloc_mgmt_handle(bss))
 		return -1;
-	wpa_printf(MSG_DEBUG, "nl80211: Subscribe to mgmt frames with AP "
+	hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Subscribe to mgmt frames with AP "
 		   "handle %p (device SME)", bss->nl_mgmt);
 
 	if (nl80211_action_subscribe_ap(bss))
@@ -2965,8 +2960,8 @@ static int nl80211_mgmt_subscribe_ap_dev_sme(struct i802_bss *bss)
 		/* Register for all Authentication frames */
 		if (nl80211_register_frame(bss, bss->nl_mgmt, type, NULL, 0,
 					   false) < 0)
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: Failed to subscribe to handle Authentication frames - SAE offload may not work");
+			hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "Failed to subscribe to handle Authentication frames - SAE offload may not work");
 	}
 
 	nl80211_mgmt_handle_register_eloop(bss);
@@ -2982,7 +2977,7 @@ static void nl80211_mgmt_unsubscribe(struct i802_bss *bss, const char *reason)
 {
 	if (bss->nl_mgmt == NULL)
 		return;
-	wpa_printf(MSG_DEBUG, "nl80211: Unsubscribe mgmt frames handle %p "
+	hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Unsubscribe mgmt frames handle %p "
 		   "(%s)", bss->nl_mgmt, reason);
 	nl80211_destroy_eloop_handle(&bss->nl_mgmt, 0);
 
@@ -3004,7 +2999,7 @@ static void nl80211_del_p2pdev(struct i802_bss *bss)
 	msg = nl80211_cmd_msg(bss, 0, NL80211_CMD_DEL_INTERFACE);
 	ret = send_and_recv_cmd(bss->drv, msg);
 
-	wpa_printf(MSG_DEBUG, "nl80211: Delete P2P Device %s (0x%llx): %s",
+	hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Delete P2P Device %s (0x%llx): %s",
 		   bss->ifname, (long long unsigned int) bss->wdev_id,
 		   strerror(-ret));
 }
@@ -3019,7 +3014,7 @@ static int nl80211_set_p2pdev(struct i802_bss *bss, int start)
 			      NL80211_CMD_STOP_P2P_DEVICE);
 	ret = send_and_recv_cmd(bss->drv, msg);
 
-	wpa_printf(MSG_DEBUG, "nl80211: %s P2P Device %s (0x%llx): %s",
+	hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "%s P2P Device %s (0x%llx): %s",
 		   start ? "Start" : "Stop",
 		   bss->ifname, (long long unsigned int) bss->wdev_id,
 		   strerror(-ret));
@@ -3050,17 +3045,17 @@ static int qca_vendor_test_cmd_handler(struct nl_msg *msg, void *arg)
 	struct genlmsghdr *gnlh = nlmsg_data(nlmsg_hdr(msg));
 
 
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: QCA vendor test command response received");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "QCA vendor test command response received");
 
 	nla_parse(tb, NL80211_ATTR_MAX, genlmsg_attrdata(gnlh, 0),
 		  genlmsg_attrlen(gnlh, 0), NULL);
 	if (!tb[NL80211_ATTR_VENDOR_DATA]) {
-		wpa_printf(MSG_DEBUG, "nl80211: No vendor data attribute");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "No vendor data attribute");
 		return NL_SKIP;
 	}
 
-	wpa_hexdump(MSG_DEBUG,
+	wpa_hexdump(
 		    "nl80211: Received QCA vendor test command response",
 		    nla_data(tb[NL80211_ATTR_VENDOR_DATA]),
 		    nla_len(tb[NL80211_ATTR_VENDOR_DATA]));
@@ -3089,8 +3084,8 @@ static void qca_vendor_test(struct wpa_driver_nl80211_data *drv)
 	nla_nest_end(msg, params);
 
 	ret = send_and_recv_resp(drv, msg, qca_vendor_test_cmd_handler, drv);
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: QCA vendor test command returned %d (%s)",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "QCA vendor test command returned %d (%s)",
 		   ret, strerror(-ret));
 #endif /* CONFIG_TESTING_OPTIONS */
 }
@@ -3106,7 +3101,7 @@ static int nl80211_set_p2p_mode(void *priv, enum wpa_p2p_mode mode)
 	int ret;
 	enum qca_wlan_vendor_p2p_mode drv_mode;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Set P2P mode: %d", mode);
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Set P2P mode: %d", mode);
 
 	switch (mode) {
 	case WPA_P2P_MODE_WFD_R1:
@@ -3140,8 +3135,8 @@ static int nl80211_set_p2p_mode(void *priv, enum wpa_p2p_mode mode)
 
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret)
-		wpa_printf(MSG_ERROR,
-			   "nl80211: Failed to set P2P Mode: ret=%d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			   "Failed to set P2P Mode: ret=%d (%s)",
 			   ret, strerror(-ret));
 	return ret;
 
@@ -3185,7 +3180,7 @@ wpa_driver_nl80211_finish_drv_init(struct wpa_driver_nl80211_data *drv,
 	if (driver_params && nl80211_set_param(bss, driver_params) < 0)
 		return -1;
 
-	wpa_printf(MSG_DEBUG, "nl80211: interface %s in phy %s",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "interface %s in phy %s",
 		   bss->ifname, drv->phyname);
 
 	if (set_addr &&
@@ -3206,7 +3201,7 @@ wpa_driver_nl80211_finish_drv_init(struct wpa_driver_nl80211_data *drv,
 		nlmode = NL80211_IFTYPE_STATION;
 
 	if (wpa_driver_nl80211_set_mode(bss, nlmode) < 0) {
-		wpa_printf(MSG_ERROR, "nl80211: Could not configure driver mode");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "Could not configure driver mode");
 		return -1;
 	}
 
@@ -3223,7 +3218,7 @@ wpa_driver_nl80211_finish_drv_init(struct wpa_driver_nl80211_data *drv,
 	if (!rfkill_is_blocked(drv->rfkill)) {
 		int ret = i802_set_iface_flags(bss, 1);
 		if (ret) {
-			wpa_printf(MSG_ERROR, "nl80211: Could not set "
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "Could not set "
 				   "interface '%s' UP", bss->ifname);
 			return ret;
 		}
@@ -3235,7 +3230,7 @@ wpa_driver_nl80211_finish_drv_init(struct wpa_driver_nl80211_data *drv,
 		if (nlmode == NL80211_IFTYPE_P2P_DEVICE)
 			return ret;
 	} else {
-		wpa_printf(MSG_DEBUG, "nl80211: Could not yet enable "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Could not yet enable "
 			   "interface '%s' due to rfkill", bss->ifname);
 		if (nlmode != NL80211_IFTYPE_P2P_DEVICE)
 			drv->if_disabled = 1;
@@ -3276,7 +3271,7 @@ static int wpa_driver_nl80211_del_beacon(struct i802_bss *bss,
 	if (!link || !link->beacon_set)
 		return 0;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Remove beacon (ifindex=%d)",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Remove beacon (ifindex=%d)",
 		   bss->ifindex);
 	link->beacon_set = 0;
 	link->freq = 0;
@@ -3287,8 +3282,8 @@ static int wpa_driver_nl80211_del_beacon(struct i802_bss *bss,
 		return -ENOBUFS;
 
 	if (link_id != NL80211_DRV_LINK_ID_NA) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: MLD: stop beaconing on link=%u",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "MLD: stop beaconing on link=%u",
 			   link_id);
 
 		if (nla_put_u8(msg, NL80211_ATTR_MLO_LINK_ID, link_id)) {
@@ -3322,7 +3317,7 @@ static void wpa_driver_nl80211_deinit(struct i802_bss *bss)
 	struct wpa_driver_nl80211_data *drv = bss->drv;
 	unsigned int i;
 
-	wpa_printf(MSG_INFO, "nl80211: deinit ifname=%s disabled_11b_rates=%d",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO, "deinit ifname=%s disabled_11b_rates=%d",
 		   bss->ifname, drv->disabled_11b_rates);
 
 	bss->in_deinit = 1;
@@ -3336,7 +3331,7 @@ static void wpa_driver_nl80211_deinit(struct i802_bss *bss)
 	if (bss->added_if_into_bridge) {
 		if (linux_br_del_if(drv->global->ioctl_sock, bss->brname,
 				    bss->ifname) < 0)
-			wpa_printf(MSG_INFO, "nl80211: Failed to remove "
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO, "Failed to remove "
 				   "interface %s from bridge %s: %s",
 				   bss->ifname, bss->brname, strerror(errno));
 	}
@@ -3344,11 +3339,11 @@ static void wpa_driver_nl80211_deinit(struct i802_bss *bss)
 	if (bss->added_bridge) {
 		if (linux_set_iface_flags(drv->global->ioctl_sock, bss->brname,
 					  0) < 0)
-			wpa_printf(MSG_INFO,
-				   "nl80211: Could not set bridge %s down",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO,
+				   "Could not set bridge %s down",
 				   bss->brname);
 		if (linux_br_del(drv->global->ioctl_sock, bss->brname) < 0)
-			wpa_printf(MSG_INFO, "nl80211: Failed to remove "
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO, "Failed to remove "
 				   "bridge %s: %s",
 				   bss->brname, strerror(errno));
 	}
@@ -3385,13 +3380,13 @@ static void wpa_driver_nl80211_deinit(struct i802_bss *bss)
 	if (drv->addr_changed) {
 		if (linux_set_iface_flags(drv->global->ioctl_sock, bss->ifname,
 					  0) < 0) {
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: Could not set interface down to restore permanent MAC address");
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "Could not set interface down to restore permanent MAC address");
 		}
 		if (linux_set_ifhwaddr(drv->global->ioctl_sock, bss->ifname,
 				       drv->perm_addr) < 0) {
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: Could not restore permanent MAC address");
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "Could not restore permanent MAC address");
 		}
 	}
 
@@ -3459,12 +3454,12 @@ static u32 wpa_alg_to_cipher_suite(enum wpa_alg alg, size_t key_len)
 	case WPA_ALG_KRK:
 		return RSN_CIPHER_SUITE_KRK;
 	case WPA_ALG_NONE:
-		wpa_printf(MSG_ERROR, "nl80211: Unexpected encryption algorithm %d",
+		hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "Unexpected encryption algorithm %d",
 			   alg);
 		return 0;
 	}
 
-	wpa_printf(MSG_ERROR, "nl80211: Unsupported encryption algorithm %d",
+	hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "Unsupported encryption algorithm %d",
 		   alg);
 	return 0;
 }
@@ -3576,8 +3571,8 @@ static int issue_key_mgmt_set_key(struct wpa_driver_nl80211_data *drv,
 	}
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Key management set key failed: ret=%d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Key management set key failed: ret=%d (%s)",
 			   ret, strerror(-ret));
 	}
 
@@ -3602,9 +3597,9 @@ static int nl80211_set_pmk(struct wpa_driver_nl80211_data *drv,
 	else if (!addr)
 		return -1;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Set PMK to the driver for " MACSTR,
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Set PMK to the driver for " MACSTR,
 		   MAC2STR(addr));
-	wpa_hexdump_key(MSG_DEBUG, "nl80211: PMK", key, key_len);
+	wpa_hexdump_key("PMK", key, key_len);
 	msg = nl80211_drv_msg(drv, 0, NL80211_CMD_SET_PMK);
 	if (!msg ||
 	    nla_put(msg, NL80211_ATTR_MAC, ETH_ALEN, addr) ||
@@ -3616,7 +3611,7 @@ static int nl80211_set_pmk(struct wpa_driver_nl80211_data *drv,
 
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret) {
-		wpa_printf(MSG_DEBUG, "nl80211: Set PMK failed: ret=%d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Set PMK failed: ret=%d (%s)",
 			   ret, strerror(-ret));
 	}
 
@@ -3651,21 +3646,21 @@ static int wpa_driver_nl80211_set_key(struct i802_bss *bss,
 		return 0;
 
 	ifindex = if_nametoindex(ifname);
-	wpa_printf(MSG_DEBUG, "%s: ifindex=%d (%s) alg=%d addr=%p key_idx=%d "
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "%s: ifindex=%d (%s) alg=%d addr=%p key_idx=%d "
 		   "set_tx=%d seq_len=%lu key_len=%lu key_flag=0x%x link_id=%d",
 		   __func__, ifindex, ifname, alg, addr, key_idx, set_tx,
 		   (unsigned long) seq_len, (unsigned long) key_len, key_flag,
 		   link_id);
 
 	if (check_key_flag(key_flag)) {
-		wpa_printf(MSG_DEBUG, "%s: invalid key_flag", __func__);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "%s: invalid key_flag", __func__);
 		return -EINVAL;
 	}
 
 #ifdef CONFIG_DRIVER_NL80211_QCA
 	if ((key_flag & KEY_FLAG_PMK) &&
 	    (drv->capa.flags & WPA_DRIVER_FLAGS_KEY_MGMT_OFFLOAD)) {
-		wpa_printf(MSG_DEBUG, "%s: calling issue_key_mgmt_set_key",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "%s: calling issue_key_mgmt_set_key",
 			   __func__);
 		ret = issue_key_mgmt_set_key(drv, key, key_len);
 		return ret;
@@ -3683,8 +3678,8 @@ static int wpa_driver_nl80211_set_key(struct i802_bss *bss,
 	if (key_flag & KEY_FLAG_NEXT) {
 		/* For now, ignore these since this needs support from the
 		 * driver to handle the special cases of two active RX keys. */
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: set_key for the next TK for RX-only - ignored");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "set_key for the next TK for RX-only - ignored");
 		return -EOPNOTSUPP;
 	}
 
@@ -3695,18 +3690,18 @@ static int wpa_driver_nl80211_set_key(struct i802_bss *bss,
 
 	if ((key_flag & KEY_FLAG_PAIRWISE_MASK) ==
 	    KEY_FLAG_PAIRWISE_RX_TX_MODIFY) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: SET_KEY (pairwise RX/TX modify)");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "SET_KEY (pairwise RX/TX modify)");
 		msg = nl80211_ifindex_msg(drv, ifindex, 0, NL80211_CMD_SET_KEY);
 		if (!msg)
 			goto fail2;
 	} else if (alg == WPA_ALG_NONE && (key_flag & KEY_FLAG_RX_TX)) {
-		wpa_printf(MSG_DEBUG, "%s: invalid key_flag to delete key",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "%s: invalid key_flag to delete key",
 			   __func__);
 		ret = -EINVAL;
 		goto fail2;
 	} else if (alg == WPA_ALG_NONE) {
-		wpa_printf(MSG_DEBUG, "nl80211: DEL_KEY");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "DEL_KEY");
 		msg = nl80211_ifindex_msg(drv, ifindex, 0, NL80211_CMD_DEL_KEY);
 		if (!msg)
 			goto fail2;
@@ -3718,25 +3713,25 @@ static int wpa_driver_nl80211_set_key(struct i802_bss *bss,
 			ret = -EINVAL;
 			goto fail2;
 		}
-		wpa_printf(MSG_DEBUG, "nl80211: NEW_KEY");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "NEW_KEY");
 		msg = nl80211_ifindex_msg(drv, ifindex, 0, NL80211_CMD_NEW_KEY);
 		if (!msg)
 			goto fail2;
 		if (nla_put(key_msg, NL80211_KEY_DATA, key_len, key) ||
 		    nla_put_u32(key_msg, NL80211_KEY_CIPHER, suite))
 			goto fail;
-		wpa_hexdump_key(MSG_DEBUG, "nl80211: KEY_DATA", key, key_len);
+		wpa_hexdump_key("KEY_DATA", key, key_len);
 
 		if (seq && seq_len) {
 			if (nla_put(key_msg, NL80211_KEY_SEQ, seq_len, seq))
 				goto fail;
-			wpa_hexdump(MSG_DEBUG, "nl80211: KEY_SEQ",
+			wpa_hexdump("KEY_SEQ",
 				    seq, seq_len);
 		}
 	}
 
 	if (addr && !is_broadcast_ether_addr(addr)) {
-		wpa_printf(MSG_DEBUG, "   addr=" MACSTR, MAC2STR(addr));
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "   addr=" MACSTR, MAC2STR(addr));
 		if (nla_put(msg, NL80211_ATTR_MAC, ETH_ALEN, addr))
 			goto fail;
 
@@ -3750,30 +3745,30 @@ static int wpa_driver_nl80211_set_key(struct i802_bss *bss,
 				goto fail;
 		} else if ((key_flag & KEY_FLAG_GROUP_MASK) ==
 			   KEY_FLAG_GROUP_RX) {
-			wpa_printf(MSG_DEBUG, "   RSN IBSS RX GTK");
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "   RSN IBSS RX GTK");
 			if (nla_put_u32(key_msg, NL80211_KEY_TYPE,
 					NL80211_KEYTYPE_GROUP))
 				goto fail;
 		} else if (!(key_flag & KEY_FLAG_PAIRWISE)) {
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
 				   "   key_flag missing PAIRWISE when setting a pairwise key");
 			ret = -EINVAL;
 			goto fail;
 		} else if (alg == WPA_ALG_WEP &&
 			   (key_flag & KEY_FLAG_RX_TX) == KEY_FLAG_RX_TX) {
-			wpa_printf(MSG_DEBUG, "   unicast WEP key");
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "   unicast WEP key");
 			skip_set_key = 0;
 		} else {
-			wpa_printf(MSG_DEBUG, "   pairwise key");
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "   pairwise key");
 		}
 	} else if ((key_flag & KEY_FLAG_PAIRWISE) ||
 		   !(key_flag & KEY_FLAG_GROUP)) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
 			   "   invalid key_flag for a broadcast key");
 		ret = -EINVAL;
 		goto fail;
 	} else {
-		wpa_printf(MSG_DEBUG, "   broadcast key");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "   broadcast key");
 		if (key_flag & KEY_FLAG_DEFAULT)
 			skip_set_key = 0;
 	}
@@ -3785,13 +3780,13 @@ static int wpa_driver_nl80211_set_key(struct i802_bss *bss,
 	key_msg = NULL;
 
 	if (vlan_id && (drv->capa.flags & WPA_DRIVER_FLAGS_VLAN_OFFLOAD)) {
-		wpa_printf(MSG_DEBUG, "nl80211: VLAN ID %d", vlan_id);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "VLAN ID %d", vlan_id);
 		if (nla_put_u16(msg, NL80211_ATTR_VLAN_ID, vlan_id))
 			goto fail;
 	}
 
 	if (link_id != -1) {
-		wpa_printf(MSG_DEBUG, "nl80211: Link ID %d", link_id);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Link ID %d", link_id);
 		if (nla_put_u8(msg, NL80211_ATTR_MLO_LINK_ID, link_id))
 			goto fail;
 	}
@@ -3800,7 +3795,7 @@ static int wpa_driver_nl80211_set_key(struct i802_bss *bss,
 	if ((ret == -ENOENT || ret == -ENOLINK) && alg == WPA_ALG_NONE)
 		ret = 0;
 	if (ret)
-		wpa_printf(MSG_DEBUG, "nl80211: set_key failed; err=%d %s",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "set_key failed; err=%d %s",
 			   ret, strerror(-ret));
 
 	/*
@@ -3809,7 +3804,7 @@ static int wpa_driver_nl80211_set_key(struct i802_bss *bss,
 	 */
 	if (ret || skip_set_key)
 		return ret;
-	wpa_printf(MSG_DEBUG, "nl80211: NL80211_CMD_SET_KEY - default key");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "NL80211_CMD_SET_KEY - default key");
 
 	ret = -ENOBUFS;
 	key_msg = nlmsg_alloc();
@@ -3852,14 +3847,14 @@ static int wpa_driver_nl80211_set_key(struct i802_bss *bss,
 	key_msg = NULL;
 
 	if (vlan_id && (drv->capa.flags & WPA_DRIVER_FLAGS_VLAN_OFFLOAD)) {
-		wpa_printf(MSG_DEBUG, "nl80211: set_key default - VLAN ID %d",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "set_key default - VLAN ID %d",
 			   vlan_id);
 		if (nla_put_u16(msg, NL80211_ATTR_VLAN_ID, vlan_id))
 			goto fail;
 	}
 
 	if (link_id != -1) {
-		wpa_printf(MSG_DEBUG, "nl80211: set_key default - Link ID %d",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "set_key default - Link ID %d",
 			   link_id);
 		if (nla_put_u8(msg, NL80211_ATTR_MLO_LINK_ID, link_id))
 			goto fail;
@@ -3867,8 +3862,8 @@ static int wpa_driver_nl80211_set_key(struct i802_bss *bss,
 
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret)
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: set_key default failed; err=%d %s",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "set_key default failed; err=%d %s",
 			   ret, strerror(-ret));
 	return ret;
 
@@ -3991,8 +3986,8 @@ int wpa_driver_nl80211_mlme(struct wpa_driver_nl80211_data *drv,
 	ret = send_and_recv(drv, bss->nl_connect, msg,
 			    NULL, NULL, NULL, NULL, NULL);
 	if (ret) {
-		wpa_dbg(drv->ctx, MSG_DEBUG,
-			"nl80211: MLME command failed: reason=%u ret=%d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+			"MLME command failed: reason=%u ret=%d (%s)",
 			reason_code, ret, strerror(-ret));
 	}
 	return ret;
@@ -4005,7 +4000,7 @@ static int wpa_driver_nl80211_disconnect(struct wpa_driver_nl80211_data *drv,
 {
 	int ret;
 
-	wpa_printf(MSG_DEBUG, "%s(reason_code=%d)", __func__, reason_code);
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "%s(reason_code=%d)", __func__, reason_code);
 	nl80211_mark_disconnected(drv);
 	/* Disconnect command doesn't need BSSID - it uses cached value */
 	ret = wpa_driver_nl80211_mlme(drv, NULL, NL80211_CMD_DISCONNECT,
@@ -4034,7 +4029,7 @@ static int wpa_driver_nl80211_deauthenticate(struct i802_bss *bss,
 	if (!(drv->capa.flags & WPA_DRIVER_FLAGS_SME)) {
 		return wpa_driver_nl80211_disconnect(drv, reason_code, bss);
 	}
-	wpa_printf(MSG_DEBUG, "%s(addr=" MACSTR " reason_code=%d)",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "%s(addr=" MACSTR " reason_code=%d)",
 		   __func__, MAC2STR(addr), reason_code);
 	nl80211_mark_disconnected(drv);
 	ret = wpa_driver_nl80211_mlme(drv, addr, NL80211_CMD_DEAUTHENTICATE,
@@ -4127,8 +4122,8 @@ static void nl80211_unmask_11b_rates(struct i802_bss *bss)
 	 * happen, e.g., if the interface was down at the point in time when a
 	 * P2P group was terminated.
 	 */
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: Interface %s mode is for non-P2P, but 11b rates were disabled - re-enable them",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "Interface %s mode is for non-P2P, but 11b rates were disabled - re-enable them",
 		   bss->ifname);
 	nl80211_disable_11b_rates(drv, drv->ifindex, 0);
 }
@@ -4214,7 +4209,7 @@ static int wpa_driver_nl80211_authenticate(
 		return -1;
 
 retry:
-	wpa_printf(MSG_DEBUG, "nl80211: Authenticate (ifindex=%d)",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Authenticate (ifindex=%d)",
 		   drv->ifindex);
 
 	msg = nl80211_bss_msg(bss, 0, NL80211_CMD_AUTHENTICATE);
@@ -4244,41 +4239,41 @@ retry:
 	}
 
 	if (params->bssid) {
-		wpa_printf(MSG_DEBUG, "  * bssid=" MACSTR,
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * bssid=" MACSTR,
 			   MAC2STR(params->bssid));
 		if (nla_put(msg, NL80211_ATTR_MAC, ETH_ALEN, params->bssid))
 			goto fail;
 	}
 	if (params->freq) {
-		wpa_printf(MSG_DEBUG, "  * freq=%d", params->freq);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * freq=%d", params->freq);
 		if (nla_put_u32(msg, NL80211_ATTR_WIPHY_FREQ, params->freq))
 			goto fail;
 	}
 	if (params->ssid) {
-		wpa_printf(MSG_DEBUG, "  * SSID=%s",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * SSID=%s",
 			   wpa_ssid_txt(params->ssid, params->ssid_len));
 		if (nla_put(msg, NL80211_ATTR_SSID, params->ssid_len,
 			    params->ssid))
 			goto fail;
 	}
-	wpa_hexdump(MSG_DEBUG, "  * IEs", params->ie, params->ie_len);
+	wpa_hexdump("  * IEs", params->ie, params->ie_len);
 	if (params->ie &&
 	    nla_put(msg, NL80211_ATTR_IE, params->ie_len, params->ie))
 		goto fail;
 	if (params->auth_data) {
-		wpa_hexdump(MSG_DEBUG, "  * auth_data", params->auth_data,
+		wpa_hexdump("  * auth_data", params->auth_data,
 			    params->auth_data_len);
 		if (nla_put(msg, NL80211_ATTR_SAE_DATA, params->auth_data_len,
 			    params->auth_data))
 			goto fail;
 	}
 	type = get_nl_auth_type(params->auth_alg);
-	wpa_printf(MSG_DEBUG, "  * Auth Type %d", type);
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * Auth Type %d", type);
 	if (type == NL80211_AUTHTYPE_MAX ||
 	    nla_put_u32(msg, NL80211_ATTR_AUTH_TYPE, type))
 		goto fail;
 	if (params->local_state_change) {
-		wpa_printf(MSG_DEBUG, "  * Local state change only");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * Local state change only");
 		if (nla_put_flag(msg, NL80211_ATTR_LOCAL_STATE_CHANGE))
 			goto fail;
 	}
@@ -4288,7 +4283,7 @@ retry:
 		goto fail;
 
 	if (params->mld && params->ap_mld_addr) {
-		wpa_printf(MSG_DEBUG, "  * MLD: link_id=%u, MLD addr=" MACSTR,
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * MLD: link_id=%u, MLD addr=" MACSTR,
 			   params->mld_link_id, MAC2STR(params->ap_mld_addr));
 
 		if (nla_put_u8(msg, NL80211_ATTR_MLO_LINK_ID,
@@ -4301,8 +4296,8 @@ retry:
 	ret = send_and_recv_cmd(drv, msg);
 	msg = NULL;
 	if (ret) {
-		wpa_dbg(drv->ctx, MSG_DEBUG,
-			"nl80211: MLME command failed (auth): count=%d ret=%d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+			"MLME command failed (auth): count=%d ret=%d (%s)",
 			count, ret, strerror(-ret));
 		count++;
 		if ((ret == -EALREADY || ret == -EEXIST) && count == 1 &&
@@ -4312,7 +4307,7 @@ retry:
 			 * authentication if we are already authenticated. As a
 			 * workaround, force deauthentication and try again.
 			 */
-			wpa_printf(MSG_DEBUG, "nl80211: Retry authentication "
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Retry authentication "
 				   "after forced deauthentication");
 			drv->ignore_deauth_event = 1;
 			wpa_driver_nl80211_deauthenticate(
@@ -4341,7 +4336,7 @@ retry:
 			freqs[0] = params->freq;
 			freqs[1] = 0;
 			scan.freqs = freqs;
-			wpa_printf(MSG_DEBUG, "nl80211: Trigger single "
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Trigger single "
 				   "channel scan to refresh cfg80211 BSS "
 				   "entry");
 			ret = wpa_driver_nl80211_scan(bss, &scan);
@@ -4355,7 +4350,7 @@ retry:
 			 * value from the retry is not delivered to core code.
 			 */
 			union wpa_event_data event;
-			wpa_printf(MSG_DEBUG, "nl80211: Authentication retry "
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Authentication retry "
 				   "failed");
 			os_memset(&event, 0, sizeof(event));
 			os_memcpy(event.timeout_event.addr, drv->auth_bssid_,
@@ -4364,8 +4359,8 @@ retry:
 					     &event);
 		}
 	} else {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Authentication request send successfully");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Authentication request send successfully");
 	}
 
 fail:
@@ -4381,7 +4376,7 @@ int wpa_driver_nl80211_authenticate_retry(struct wpa_driver_nl80211_data *drv)
 	u8 ap_mld_addr[ETH_ALEN];
 	int i;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Try to authenticate again");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Try to authenticate again");
 
 	os_memset(&params, 0, sizeof(params));
 	params.freq = drv->auth_freq;
@@ -4464,8 +4459,8 @@ static int nl80211_get_link_freq(struct i802_bss *bss, const u8 *addr,
 
 	for_each_link(bss->valid_links, i) {
 		if (ether_addr_equal(bss->links[i].addr, addr)) {
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: Use link freq=%d for address "
+			hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "Use link freq=%d for address "
 				   MACSTR,
 				   bss->links[i].freq, MAC2STR(addr));
 			return bss->links[i].freq;
@@ -4473,7 +4468,7 @@ static int nl80211_get_link_freq(struct i802_bss *bss, const u8 *addr,
 	}
 
 	if (bss_freq_debug)
-		wpa_printf(MSG_DEBUG, "nl80211: Use bss->freq=%d",
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Use bss->freq=%d",
 			   bss->flink->freq);
 
 	return bss->flink->freq;
@@ -4498,7 +4493,7 @@ static int wpa_driver_nl80211_send_mlme(struct i802_bss *bss, const u8 *data,
 
 	mgmt = (struct ieee80211_mgmt *) data;
 	fc = le_to_host16(mgmt->frame_control);
-	wpa_printf(MSG_DEBUG, "nl80211: send_mlme - da=" MACSTR " sa=" MACSTR
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "send_mlme - da=" MACSTR " sa=" MACSTR
 		   " bssid=" MACSTR
 		   " noack=%d freq=%u no_cck=%d offchanok=%d wait_time=%u no_encrypt=%d fc=0x%x (%s) nlmode=%d",
 		   MAC2STR(mgmt->da), MAC2STR(mgmt->sa), MAC2STR(mgmt->bssid),
@@ -4515,7 +4510,7 @@ static int wpa_driver_nl80211_send_mlme(struct i802_bss *bss, const u8 *data,
 		 * of wpa_supplicant.
 		 */
 		if (freq == 0) {
-			wpa_printf(MSG_DEBUG, "nl80211: Use last_mgmt_freq=%d",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Use last_mgmt_freq=%d",
 				   drv->last_mgmt_freq);
 			freq = drv->last_mgmt_freq;
 		}
@@ -4547,8 +4542,8 @@ static int wpa_driver_nl80211_send_mlme(struct i802_bss *bss, const u8 *data,
 		    (drv->capa.flags & WPA_DRIVER_FLAGS_SAE) &&
 		    !(drv->capa.flags & WPA_DRIVER_FLAGS_SME)) {
 			freq = nl80211_get_assoc_freq(drv);
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: send_mlme - Use assoc_freq=%u for external auth",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "send_mlme - Use assoc_freq=%u for external auth",
 				   freq);
 		}
 
@@ -4556,8 +4551,8 @@ static int wpa_driver_nl80211_send_mlme(struct i802_bss *bss, const u8 *data,
 		if (data_len >= IEEE80211_HDRLEN + 2 &&
 		    WPA_GET_LE16(data + IEEE80211_HDRLEN) == WLAN_AUTH_PASN &&
 		    !offchanok) {
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: send_mlme: allow off channel for PASN");
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "send_mlme: allow off channel for PASN");
 			offchanok = 1;
 		}
 	}
@@ -4566,8 +4561,8 @@ static int wpa_driver_nl80211_send_mlme(struct i802_bss *bss, const u8 *data,
 	if (is_sta_interface(drv->nlmode) &&
 	    WLAN_FC_GET_TYPE(fc) == WLAN_FC_TYPE_MGMT &&
 	     WLAN_FC_GET_STYPE(fc) == WLAN_FC_STYPE_DEAUTH) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: send_mlme: allow Deauthentication frame for PASN");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "send_mlme: allow Deauthentication frame for PASN");
 
 		use_cookie = 0;
 		offchanok = 1;
@@ -4577,12 +4572,12 @@ static int wpa_driver_nl80211_send_mlme(struct i802_bss *bss, const u8 *data,
 
 	if (freq == 0 && drv->nlmode == NL80211_IFTYPE_ADHOC) {
 		freq = nl80211_get_assoc_freq(drv);
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: send_mlme - Use assoc_freq=%u for IBSS",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "send_mlme - Use assoc_freq=%u for IBSS",
 			   freq);
 	}
 	if (freq == 0) {
-		wpa_printf(MSG_DEBUG, "nl80211: send_mlme - Use bss->freq=%u",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "send_mlme - Use bss->freq=%u",
 			   link->freq);
 		freq = link->freq;
 	}
@@ -4594,14 +4589,14 @@ static int wpa_driver_nl80211_send_mlme(struct i802_bss *bss, const u8 *data,
 send_frame_cmd:
 #ifdef CONFIG_TESTING_OPTIONS
 	if (no_encrypt) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Request to send an unencrypted frame - use a monitor interface for this");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Request to send an unencrypted frame - use a monitor interface for this");
 		return nl80211_send_monitor(drv, data, data_len, !no_encrypt,
 					    noack);
 	}
 #endif /* CONFIG_TESTING_OPTIONS */
 
-	wpa_printf(MSG_DEBUG, "nl80211: send_mlme -> send_frame_cmd");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "send_mlme -> send_frame_cmd");
 	res = nl80211_send_frame_cmd(bss, freq, wait_time, data, data_len,
 				     use_cookie, no_cck, noack, offchanok,
 				     csa_offs, csa_offs_len, link_id);
@@ -4674,7 +4669,7 @@ static int wpa_driver_nl80211_set_acl(void *priv,
 	if (params->num_mac_acl > drv->capa.max_acl_mac_addrs)
 		return -ENOTSUP;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Set %s ACL (num_mac_acl=%u)",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Set %s ACL (num_mac_acl=%u)",
 		   params->acl_policy ? "Accept" : "Deny", params->num_mac_acl);
 
 	acl_nla_sz = nla_total_size(ETH_ALEN) * params->num_mac_acl;
@@ -4714,7 +4709,7 @@ static int wpa_driver_nl80211_set_acl(void *priv,
 
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret) {
-		wpa_printf(MSG_DEBUG, "nl80211: Failed to set MAC ACL: %d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Failed to set MAC ACL: %d (%s)",
 			   ret, strerror(-ret));
 	}
 
@@ -4722,10 +4717,10 @@ static int wpa_driver_nl80211_set_acl(void *priv,
 }
 
 
-static int nl80211_put_beacon_int(struct nl_msg *msg, int beacon_int)
+static int nl80211_put_beacon_int(struct nl_msg *msg, int beacon_int, void* log_ctx)
 {
 	if (beacon_int > 0) {
-		wpa_printf(MSG_DEBUG, "  * beacon_int=%d", beacon_int);
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * beacon_int=%d", beacon_int);
 		return nla_put_u32(msg, NL80211_ATTR_BEACON_INTERVAL,
 				   beacon_int);
 	}
@@ -4734,10 +4729,10 @@ static int nl80211_put_beacon_int(struct nl_msg *msg, int beacon_int)
 }
 
 
-static int nl80211_put_dtim_period(struct nl_msg *msg, int dtim_period)
+static int nl80211_put_dtim_period(struct nl_msg *msg, int dtim_period, void* log_ctx)
 {
 	if (dtim_period > 0) {
-		wpa_printf(MSG_DEBUG, "  * dtim_period=%d", dtim_period);
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,"  * dtim_period=%d", dtim_period);
 		return nla_put_u32(msg, NL80211_ATTR_DTIM_PERIOD, dtim_period);
 	}
 
@@ -4766,8 +4761,8 @@ static int nl80211_set_mesh_config(void *priv,
 
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret) {
-		wpa_printf(MSG_ERROR,
-			   "nl80211: Mesh config set failed: %d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			   "Mesh config set failed: %d (%s)",
 			   ret, strerror(-ret));
 		return ret;
 	}
@@ -4777,7 +4772,7 @@ static int nl80211_set_mesh_config(void *priv,
 
 
 static int nl80211_put_beacon_rate(struct nl_msg *msg, u64 flags, u64 flags2,
-				   struct wpa_driver_ap_params *params)
+				   struct wpa_driver_ap_params *params, void* log_ctx)
 {
 	struct nlattr *bands, *band;
 	struct nl80211_txrate_vht vht_rate;
@@ -4819,8 +4814,8 @@ static int nl80211_put_beacon_rate(struct nl_msg *msg, u64 flags, u64 flags2,
 	switch (params->rate_type) {
 	case BEACON_RATE_LEGACY:
 		if (!(flags & WPA_DRIVER_FLAGS_BEACON_RATE_LEGACY)) {
-			wpa_printf(MSG_INFO,
-				   "nl80211: Driver does not support setting Beacon frame rate (legacy)");
+			hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_INFO,
+				   "Driver does not support setting Beacon frame rate (legacy)");
 			return -1;
 		}
 
@@ -4832,13 +4827,13 @@ static int nl80211_put_beacon_rate(struct nl_msg *msg, u64 flags, u64 flags2,
 			     &vht_rate)))
 			return -1;
 
-		wpa_printf(MSG_DEBUG, " * beacon_rate = legacy:%u (* 100 kbps)",
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, " * beacon_rate = legacy:%u (* 100 kbps)",
 			   params->beacon_rate);
 		break;
 	case BEACON_RATE_HT:
 		if (!(flags & WPA_DRIVER_FLAGS_BEACON_RATE_HT)) {
-			wpa_printf(MSG_INFO,
-				   "nl80211: Driver does not support setting Beacon frame rate (HT)");
+			hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_INFO,
+				   "Driver does not support setting Beacon frame rate (HT)");
 			return -1;
 		}
 		if (nla_put(msg, NL80211_TXRATE_LEGACY, 0, NULL) ||
@@ -4847,13 +4842,13 @@ static int nl80211_put_beacon_rate(struct nl_msg *msg, u64 flags, u64 flags2,
 		     nla_put(msg, NL80211_TXRATE_VHT, sizeof(vht_rate),
 			     &vht_rate)))
 			return -1;
-		wpa_printf(MSG_DEBUG, " * beacon_rate = HT-MCS %u",
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, " * beacon_rate = HT-MCS %u",
 			   params->beacon_rate);
 		break;
 	case BEACON_RATE_VHT:
 		if (!(flags & WPA_DRIVER_FLAGS_BEACON_RATE_VHT)) {
-			wpa_printf(MSG_INFO,
-				   "nl80211: Driver does not support setting Beacon frame rate (VHT)");
+			hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_INFO,
+				   "Driver does not support setting Beacon frame rate (VHT)");
 			return -1;
 		}
 		vht_rate.mcs[0] = BIT(params->beacon_rate);
@@ -4864,13 +4859,13 @@ static int nl80211_put_beacon_rate(struct nl_msg *msg, u64 flags, u64 flags2,
 		if (nla_put(msg, NL80211_TXRATE_VHT, sizeof(vht_rate),
 			    &vht_rate))
 			return -1;
-		wpa_printf(MSG_DEBUG, " * beacon_rate = VHT-MCS %u",
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, " * beacon_rate = VHT-MCS %u",
 			   params->beacon_rate);
 		break;
 	case BEACON_RATE_HE:
 		if (!(flags2 & WPA_DRIVER_FLAGS2_BEACON_RATE_HE)) {
-			wpa_printf(MSG_INFO,
-				   "nl80211: Driver does not support setting Beacon frame rate (HE)");
+			hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_INFO,
+				   "Driver does not support setting Beacon frame rate (HE)");
 			return -1;
 		}
 		he_rate.mcs[0] = BIT(params->beacon_rate);
@@ -4880,7 +4875,7 @@ static int nl80211_put_beacon_rate(struct nl_msg *msg, u64 flags, u64 flags2,
 			    &vht_rate) ||
 		    nla_put(msg, NL80211_TXRATE_HE, sizeof(he_rate), &he_rate))
 			return -1;
-		wpa_printf(MSG_DEBUG, " * beacon_rate = HE-MCS %u",
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, " * beacon_rate = HE-MCS %u",
 			   params->beacon_rate);
 		break;
 	}
@@ -4903,8 +4898,8 @@ static int nl80211_set_multicast_to_unicast(struct i802_bss *bss,
 	if (!msg ||
 	    (multicast_to_unicast &&
 	     nla_put_flag(msg, NL80211_ATTR_MULTICAST_TO_UNICAST_ENABLED))) {
-		wpa_printf(MSG_ERROR,
-			   "nl80211: Failed to build NL80211_CMD_SET_MULTICAST_TO_UNICAST msg for %s",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			   "Failed to build NL80211_CMD_SET_MULTICAST_TO_UNICAST msg for %s",
 			   bss->ifname);
 		nlmsg_free(msg);
 		return -ENOBUFS;
@@ -4914,21 +4909,21 @@ static int nl80211_set_multicast_to_unicast(struct i802_bss *bss,
 
 	switch (ret) {
 	case 0:
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: multicast to unicast %s on interface %s",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "multicast to unicast %s on interface %s",
 			   multicast_to_unicast ? "enabled" : "disabled",
 			   bss->ifname);
 		break;
 	case -EOPNOTSUPP:
 		if (!multicast_to_unicast)
 			break;
-		wpa_printf(MSG_INFO,
-			   "nl80211: multicast to unicast not supported on interface %s",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO,
+			   "multicast to unicast not supported on interface %s",
 			   bss->ifname);
 		break;
 	default:
-		wpa_printf(MSG_ERROR,
-			   "nl80211: %s multicast to unicast failed with %d (%s) on interface %s",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			   "%s multicast to unicast failed with %d (%s) on interface %s",
 			   multicast_to_unicast ? "enabling" : "disabling",
 			   ret, strerror(-ret), bss->ifname);
 		break;
@@ -4939,11 +4934,11 @@ static int nl80211_set_multicast_to_unicast(struct i802_bss *bss,
 
 
 #ifdef CONFIG_SAE
-static int nl80211_put_sae_pwe(struct nl_msg *msg, enum sae_pwe pwe)
+static int nl80211_put_sae_pwe(struct nl_msg *msg, enum sae_pwe pwe, void* log_ctx)
 {
 	u8 sae_pwe;
 
-	wpa_printf(MSG_DEBUG, "nl80211: sae_pwe=%d", pwe);
+	hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "sae_pwe=%d", pwe);
 	if (pwe == SAE_PWE_HUNT_AND_PECK)
 		sae_pwe = NL80211_SAE_PWE_HUNT_AND_PECK;
 	else if (pwe == SAE_PWE_HASH_TO_ELEMENT)
@@ -4969,8 +4964,8 @@ static int nl80211_fils_discovery(struct i802_bss *bss, struct nl_msg *msg,
 	struct nlattr *attr;
 
 	if (!bss->drv->fils_discovery) {
-		wpa_printf(MSG_ERROR,
-			   "nl80211: Driver does not support FILS Discovery frame transmission for %s",
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			   "Driver does not support FILS Discovery frame transmission for %s",
 			   bss->ifname);
 		return -1;
 	}
@@ -5001,14 +4996,14 @@ static int nl80211_unsol_bcast_probe_resp(struct i802_bss *bss,
 	struct nlattr *attr;
 
 	if (!bss->drv->unsol_bcast_probe_resp) {
-		wpa_printf(MSG_ERROR,
-			   "nl80211: Driver does not support unsolicited broadcast Probe Response frame transmission for %s",
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			   "Driver does not support unsolicited broadcast Probe Response frame transmission for %s",
 			   bss->ifname);
 		return -1;
 	}
 
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: Unsolicited broadcast Probe Response frame interval: %u",
+	hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "Unsolicited broadcast Probe Response frame interval: %u",
 		   ubpr->unsol_bcast_probe_resp_interval);
 	attr = nla_nest_start(msg, NL80211_ATTR_UNSOL_BCAST_PROBE_RESP);
 	if (!attr ||
@@ -5117,7 +5112,7 @@ static void qca_set_allowed_ap_freqs(struct i802_bss *bss, const int *freqs,
 	if (!drv->set_wifi_conf_vendor_cmd_avail || !drv->qca_ap_allowed_freqs)
 		return;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Set AP allowed frequency list");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Set AP allowed frequency list");
 
 	if (!(msg = nl80211_bss_msg(bss, 0, NL80211_CMD_VENDOR)) ||
 	    nla_put_u32(msg, NL80211_ATTR_VENDOR_ID, OUI_QCA) ||
@@ -5145,8 +5140,8 @@ static void qca_set_allowed_ap_freqs(struct i802_bss *bss, const int *freqs,
 
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret)
-		wpa_printf(MSG_ERROR,
-			   "nl80211: Failed set AP alllowed frequency list: %d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			   "Failed set AP alllowed frequency list: %d (%s)",
 			   ret, strerror(-ret));
 
 	return;
@@ -5157,21 +5152,21 @@ err:
 
 
 static int nl80211_put_freq_params(struct nl_msg *msg,
-				   const struct hostapd_freq_params *freq)
+				   const struct hostapd_freq_params *freq, void* log_ctx)
 {
 	enum hostapd_hw_mode hw_mode;
 	int is_24ghz;
 	u8 channel;
 
-	wpa_printf(MSG_DEBUG, "  * freq=%d", freq->freq);
+	hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * freq=%d", freq->freq);
 	if (nla_put_u32(msg, NL80211_ATTR_WIPHY_FREQ, freq->freq))
 		return -ENOBUFS;
 
-	wpa_printf(MSG_DEBUG, "  * eht_enabled=%d", freq->eht_enabled);
-	wpa_printf(MSG_DEBUG, "  * he_enabled=%d", freq->he_enabled);
-	wpa_printf(MSG_DEBUG, "  * vht_enabled=%d", freq->vht_enabled);
-	wpa_printf(MSG_DEBUG, "  * ht_enabled=%d", freq->ht_enabled);
-	wpa_printf(MSG_DEBUG, "  * radar_background=%d",
+	hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * eht_enabled=%d", freq->eht_enabled);
+	hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * he_enabled=%d", freq->he_enabled);
+	hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * vht_enabled=%d", freq->vht_enabled);
+	hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * ht_enabled=%d", freq->ht_enabled);
+	hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * radar_background=%d",
 		   freq->radar_background);
 
 	hw_mode = ieee80211_freq_to_chan(freq->freq, &channel);
@@ -5182,7 +5177,7 @@ static int nl80211_put_freq_params(struct nl_msg *msg,
 	    ((freq->he_enabled || freq->eht_enabled) && !is_24ghz)) {
 		enum nl80211_chan_width cw;
 
-		wpa_printf(MSG_DEBUG, "  * bandwidth=%d", freq->bandwidth);
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * bandwidth=%d", freq->bandwidth);
 		switch (freq->bandwidth) {
 		case 20:
 			cw = NL80211_CHAN_WIDTH_20;
@@ -5206,10 +5201,10 @@ static int nl80211_put_freq_params(struct nl_msg *msg,
 			return -EINVAL;
 		}
 
-		wpa_printf(MSG_DEBUG, "  * channel_width=%d", cw);
-		wpa_printf(MSG_DEBUG, "  * center_freq1=%d",
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * channel_width=%d", cw);
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * center_freq1=%d",
 			   freq->center_freq1);
-		wpa_printf(MSG_DEBUG, "  * center_freq2=%d",
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * center_freq2=%d",
 			   freq->center_freq2);
 		if (nla_put_u32(msg, NL80211_ATTR_CHANNEL_WIDTH, cw) ||
 		    nla_put_u32(msg, NL80211_ATTR_CENTER_FREQ1,
@@ -5221,7 +5216,7 @@ static int nl80211_put_freq_params(struct nl_msg *msg,
 	} else if (freq->ht_enabled) {
 		enum nl80211_channel_type ct;
 
-		wpa_printf(MSG_DEBUG, "  * sec_channel_offset=%d",
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * sec_channel_offset=%d",
 			   freq->sec_channel_offset);
 		switch (freq->sec_channel_offset) {
 		case -1:
@@ -5235,11 +5230,11 @@ static int nl80211_put_freq_params(struct nl_msg *msg,
 			break;
 		}
 
-		wpa_printf(MSG_DEBUG, "  * channel_type=%d", ct);
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * channel_type=%d", ct);
 		if (nla_put_u32(msg, NL80211_ATTR_WIPHY_CHANNEL_TYPE, ct))
 			return -ENOBUFS;
 	} else if (freq->edmg.channels && freq->edmg.bw_config) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
 			   "  * EDMG configuration: channels=0x%x bw_config=%d",
 			   freq->edmg.channels, freq->edmg.bw_config);
 		if (nla_put_u8(msg, NL80211_ATTR_WIPHY_EDMG_CHANNELS,
@@ -5248,7 +5243,7 @@ static int nl80211_put_freq_params(struct nl_msg *msg,
 			       freq->edmg.bw_config))
 			return -1;
 	} else {
-		wpa_printf(MSG_DEBUG, "  * channel_type=%d",
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * channel_type=%d",
 			   NL80211_CHAN_NO_HT);
 		if (nla_put_u32(msg, NL80211_ATTR_WIPHY_CHANNEL_TYPE,
 				NL80211_CHAN_NO_HT))
@@ -5282,47 +5277,45 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 	if (params->mld_ap) {
 		if (!nl80211_link_valid(bss->valid_links,
 					params->mld_link_id)) {
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: Link ID=%u invalid (valid: 0x%04x)",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "Link ID=%u invalid (valid: 0x%04x)",
 				   params->mld_link_id, bss->valid_links);
 			return -EINVAL;
 		}
 
 		link = nl80211_get_link(bss, params->mld_link_id);
 	} else if (bss->valid_links) {
-		wpa_printf(MSG_DEBUG, "nl80211: MLD configuration expected");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "MLD configuration expected");
 		return -EINVAL;
 	}
 
 	beacon_set = params->reenable ? 0 : link->beacon_set;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Set beacon (beacon_set=%d)",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Set beacon (beacon_set=%d)",
 		   beacon_set);
 	if (beacon_set)
 		cmd = NL80211_CMD_SET_BEACON;
 	else if (!drv->device_ap_sme && !nl80211_get_wiphy_data_ap(bss))
 		return -ENOBUFS;
 
-	wpa_hexdump(MSG_DEBUG, "nl80211: Beacon head",
-		    params->head, params->head_len);
-	wpa_hexdump(MSG_DEBUG, "nl80211: Beacon tail",
-		    params->tail, params->tail_len);
-	wpa_printf(MSG_DEBUG, "nl80211: ifindex=%d", bss->ifindex);
-	wpa_printf(MSG_DEBUG, "nl80211: beacon_int=%d", params->beacon_int);
-	wpa_printf(MSG_DEBUG, "nl80211: beacon_rate=%u", params->beacon_rate);
-	wpa_printf(MSG_DEBUG, "nl80211: rate_type=%d", params->rate_type);
-	wpa_printf(MSG_DEBUG, "nl80211: dtim_period=%d", params->dtim_period);
-	wpa_printf(MSG_DEBUG, "nl80211: ssid=%s",
+	wpa_hexdump("Beacon head", params->head, params->head_len);
+	wpa_hexdump("Beacon tail", params->tail, params->tail_len);
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "ifindex=%d", bss->ifindex);
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "beacon_int=%d", params->beacon_int);
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "beacon_rate=%u", params->beacon_rate);
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "rate_type=%d", params->rate_type);
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "dtim_period=%d", params->dtim_period);
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "ssid=%s",
 		   wpa_ssid_txt(params->ssid, params->ssid_len));
 	if (!(msg = nl80211_bss_msg(bss, 0, cmd)) ||
 	    nla_put(msg, NL80211_ATTR_BEACON_HEAD, params->head_len,
 		    params->head) ||
 	    nla_put(msg, NL80211_ATTR_BEACON_TAIL, params->tail_len,
 		    params->tail) ||
-	    nl80211_put_beacon_int(msg, params->beacon_int) ||
+	    nl80211_put_beacon_int(msg, params->beacon_int, drv->ctx) ||
 	    nl80211_put_beacon_rate(msg, drv->capa.flags, drv->capa.flags2,
-				    params) ||
-	    nl80211_put_dtim_period(msg, params->dtim_period) ||
+				    params, drv->ctx) ||
+	    nl80211_put_dtim_period(msg, params->dtim_period, drv->ctx) ||
 	    nla_put(msg, NL80211_ATTR_SSID, params->ssid_len, params->ssid))
 		goto fail;
 
@@ -5333,7 +5326,7 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 				      params->freq->freq);
 
 	if (params->mld_ap) {
-		wpa_printf(MSG_DEBUG, "nl80211: link_id=%u",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "link_id=%u",
 			   params->mld_link_id);
 
 		if (nla_put_u8(msg, NL80211_ATTR_MLO_LINK_ID,
@@ -5342,7 +5335,7 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 	}
 
 	if (params->proberesp && params->proberesp_len) {
-		wpa_hexdump(MSG_DEBUG, "nl80211: proberesp (offload)",
+		wpa_hexdump("proberesp (offload)",
 			    params->proberesp, params->proberesp_len);
 		if (nla_put(msg, NL80211_ATTR_PROBE_RESP, params->proberesp_len,
 			    params->proberesp))
@@ -5350,29 +5343,29 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 	}
 	switch (params->hide_ssid) {
 	case NO_SSID_HIDING:
-		wpa_printf(MSG_DEBUG, "nl80211: hidden SSID not in use");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "hidden SSID not in use");
 		if (nla_put_u32(msg, NL80211_ATTR_HIDDEN_SSID,
 				NL80211_HIDDEN_SSID_NOT_IN_USE))
 			goto fail;
 		break;
 	case HIDDEN_SSID_ZERO_LEN:
-		wpa_printf(MSG_DEBUG, "nl80211: hidden SSID zero len");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "hidden SSID zero len");
 		if (nla_put_u32(msg, NL80211_ATTR_HIDDEN_SSID,
 				NL80211_HIDDEN_SSID_ZERO_LEN))
 			goto fail;
 		break;
 	case HIDDEN_SSID_ZERO_CONTENTS:
-		wpa_printf(MSG_DEBUG, "nl80211: hidden SSID zero contents");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "hidden SSID zero contents");
 		if (nla_put_u32(msg, NL80211_ATTR_HIDDEN_SSID,
 				NL80211_HIDDEN_SSID_ZERO_CONTENTS))
 			goto fail;
 		break;
 	}
-	wpa_printf(MSG_DEBUG, "nl80211: privacy=%d", params->privacy);
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "privacy=%d", params->privacy);
 	if (params->privacy &&
 	    nla_put_flag(msg, NL80211_ATTR_PRIVACY))
 		goto fail;
-	wpa_printf(MSG_DEBUG, "nl80211: auth_algs=0x%x", params->auth_algs);
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "auth_algs=0x%x", params->auth_algs);
 	if ((params->auth_algs & (WPA_AUTH_ALG_OPEN | WPA_AUTH_ALG_SHARED)) ==
 	    (WPA_AUTH_ALG_OPEN | WPA_AUTH_ALG_SHARED)) {
 		/* Leave out the attribute */
@@ -5386,7 +5379,7 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 			goto fail;
 	}
 
-	wpa_printf(MSG_DEBUG, "nl80211: wpa_version=0x%x", params->wpa_version);
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "wpa_version=0x%x", params->wpa_version);
 	ver = 0;
 	if (params->wpa_version & WPA_PROTO_WPA)
 		ver |= NL80211_WPA_VERSION_1;
@@ -5396,13 +5389,13 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 	    nla_put_u32(msg, NL80211_ATTR_WPA_VERSIONS, ver))
 		goto fail;
 
-	wpa_printf(MSG_DEBUG, "nl80211: key_mgmt_suites=0x%x",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "key_mgmt_suites=0x%x",
 		   params->key_mgmt_suites);
 	num_suites = wpa_key_mgmt_to_suites(params->key_mgmt_suites,
 					    suites, ARRAY_SIZE(suites));
 	if ((unsigned int) num_suites > drv->capa.max_num_akms)
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Not enough room for all AKM suites (num_suites=%d > %d)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Not enough room for all AKM suites (num_suites=%d > %d)",
 			   num_suites, drv->capa.max_num_akms);
 	else if (num_suites &&
 		 nla_put(msg, NL80211_ATTR_AKM_SUITES, num_suites * sizeof(u32),
@@ -5453,7 +5446,7 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 			goto fail;
 	}
 
-	wpa_printf(MSG_DEBUG, "nl80211: pairwise_ciphers=0x%x",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "pairwise_ciphers=0x%x",
 		   params->pairwise_ciphers);
 	num_suites = wpa_cipher_to_cipher_suites(params->pairwise_ciphers,
 						 suites, ARRAY_SIZE(suites));
@@ -5462,7 +5455,7 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 		    num_suites * sizeof(u32), suites))
 		goto fail;
 
-	wpa_printf(MSG_DEBUG, "nl80211: group_cipher=0x%x",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "group_cipher=0x%x",
 		   params->group_cipher);
 	suite = wpa_cipher_to_cipher_suite(params->group_cipher);
 	if (suite &&
@@ -5470,7 +5463,7 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 		goto fail;
 
 	if (params->beacon_ies) {
-		wpa_hexdump_buf(MSG_DEBUG, "nl80211: beacon_ies",
+		wpa_hexdump_buf("beacon_ies",
 				params->beacon_ies);
 		if (nla_put(msg, NL80211_ATTR_IE,
 			    wpabuf_len(params->beacon_ies),
@@ -5478,7 +5471,7 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 			goto fail;
 	}
 	if (params->proberesp_ies) {
-		wpa_hexdump_buf(MSG_DEBUG, "nl80211: proberesp_ies",
+		wpa_hexdump_buf("proberesp_ies",
 				params->proberesp_ies);
 		if (nla_put(msg, NL80211_ATTR_IE_PROBE_RESP,
 			    wpabuf_len(params->proberesp_ies),
@@ -5486,7 +5479,7 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 			goto fail;
 	}
 	if (params->assocresp_ies) {
-		wpa_hexdump_buf(MSG_DEBUG, "nl80211: assocresp_ies",
+		wpa_hexdump_buf("assocresp_ies",
 				params->assocresp_ies);
 		if (nla_put(msg, NL80211_ATTR_IE_ASSOC_RESP,
 			    wpabuf_len(params->assocresp_ies),
@@ -5495,7 +5488,7 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 	}
 
 	if (drv->capa.flags & WPA_DRIVER_FLAGS_INACTIVITY_TIMER)  {
-		wpa_printf(MSG_DEBUG, "nl80211: ap_max_inactivity=%d",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "ap_max_inactivity=%d",
 			   params->ap_max_inactivity);
 		if (nla_put_u16(msg, NL80211_ATTR_INACTIVITY_TIMEOUT,
 				params->ap_max_inactivity))
@@ -5505,20 +5498,20 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 #ifdef CONFIG_P2P
 	if (params->p2p_go_ctwindow > 0) {
 		if (drv->p2p_go_ctwindow_supported) {
-			wpa_printf(MSG_DEBUG, "nl80211: P2P GO ctwindow=%d",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "P2P GO ctwindow=%d",
 				   params->p2p_go_ctwindow);
 			if (nla_put_u8(msg, NL80211_ATTR_P2P_CTWINDOW,
 				       params->p2p_go_ctwindow))
 				goto fail;
 		} else {
-			wpa_printf(MSG_INFO,
-				   "nl80211: Driver does not support CTWindow configuration - ignore this parameter");
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO,
+				   "Driver does not support CTWindow configuration - ignore this parameter");
 		}
 	}
 #endif /* CONFIG_P2P */
 
 	if (params->pbss) {
-		wpa_printf(MSG_DEBUG, "nl80211: PBSS");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "PBSS");
 		if (nla_put_flag(msg, NL80211_ATTR_PBSS))
 			goto fail;
 	}
@@ -5546,7 +5539,7 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 		nla_nest_end(msg, ftm);
 	}
 
-	if (params->freq && nl80211_put_freq_params(msg, params->freq) < 0)
+	if (params->freq && nl80211_put_freq_params(msg, params->freq, drv->ctx) < 0)
 		goto fail;
 
 #ifdef CONFIG_IEEE80211AX
@@ -5554,7 +5547,7 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 		struct nlattr *spr;
 
 		spr = nla_nest_start(msg, NL80211_ATTR_HE_OBSS_PD);
-		wpa_printf(MSG_DEBUG, "nl80211: he_spr_ctrl=0x%x",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "he_spr_ctrl=0x%x",
 			   params->he_spr_ctrl);
 
 		if (!spr ||
@@ -5600,7 +5593,7 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 	}
 
 	if (params->twt_responder) {
-		wpa_printf(MSG_DEBUG, "nl80211: twt_responder=%d",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "twt_responder=%d",
 			   params->twt_responder);
 		if (nla_put_flag(msg, NL80211_ATTR_TWT_RESPONDER))
 			goto fail;
@@ -5616,7 +5609,7 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 
 #ifdef CONFIG_SAE
 	if (wpa_key_mgmt_sae(params->key_mgmt_suites) &&
-	    nl80211_put_sae_pwe(msg, params->sae_pwe) < 0)
+	    nl80211_put_sae_pwe(msg, params->sae_pwe, drv->ctx) < 0)
 		goto fail;
 #endif /* CONFIG_SAE */
 
@@ -5626,7 +5619,7 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 #endif /* CONFIG_FILS */
 
 	if (params->punct_bitmap) {
-		wpa_printf(MSG_DEBUG, "nl80211: Puncturing bitmap=0x%04x",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Puncturing bitmap=0x%04x",
 			   params->punct_bitmap);
 		if (nla_put_u32(msg, NL80211_ATTR_PUNCT_BITMAP,
 				params->punct_bitmap))
@@ -5646,7 +5639,7 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 	ret = send_and_recv(drv, bss->nl_connect, msg, NULL, NULL, NULL,
 			    NULL, NULL);
 	if (ret) {
-		wpa_printf(MSG_DEBUG, "nl80211: Beacon set failed: %d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Beacon set failed: %d (%s)",
 			   ret, strerror(-ret));
 	} else {
 		link->beacon_set = 1;
@@ -5659,18 +5652,18 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 						 params->multicast_to_unicast);
 		if (beacon_set && params->freq &&
 		    params->freq->bandwidth != link->bandwidth) {
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: Update BSS %s bandwidth: %d -> %d",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "Update BSS %s bandwidth: %d -> %d",
 				   bss->ifname, link->bandwidth,
 				   params->freq->bandwidth);
 			ret = nl80211_set_channel(bss, params->freq, 1);
 			if (ret) {
-				wpa_printf(MSG_DEBUG,
-					   "nl80211: Frequency set failed: %d (%s)",
+				hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+					   "Frequency set failed: %d (%s)",
 					   ret, strerror(-ret));
 			} else {
-				wpa_printf(MSG_DEBUG,
-					   "nl80211: Frequency set succeeded for ht2040 coex");
+				hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+					   "Frequency set succeeded for ht2040 coex");
 				link->bandwidth = params->freq->bandwidth;
 			}
 		} else if (!beacon_set && params->freq) {
@@ -5708,21 +5701,21 @@ static int nl80211_set_channel(struct i802_bss *bss,
 	struct nl_msg *msg;
 	int ret;
 
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: Set freq %d (ht_enabled=%d, vht_enabled=%d, he_enabled=%d, eht_enabled=%d, bandwidth=%d MHz, cf1=%d MHz, cf2=%d MHz)",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "Set freq %d (ht_enabled=%d, vht_enabled=%d, he_enabled=%d, eht_enabled=%d, bandwidth=%d MHz, cf1=%d MHz, cf2=%d MHz)",
 		   freq->freq, freq->ht_enabled, freq->vht_enabled,
 		   freq->he_enabled, freq->eht_enabled, freq->bandwidth,
 		   freq->center_freq1, freq->center_freq2);
 
 	msg = nl80211_bss_msg(bss, 0, set_chan ? NL80211_CMD_SET_CHANNEL :
 			      NL80211_CMD_SET_WIPHY);
-	if (!msg || nl80211_put_freq_params(msg, freq) < 0) {
+	if (!msg || nl80211_put_freq_params(msg, freq, drv->ctx) < 0) {
 		nlmsg_free(msg);
 		return -1;
 	}
 
 	if (nl80211_link_valid(bss->valid_links, freq->link_id)) {
-		wpa_printf(MSG_DEBUG, "nl80211: Set link_id=%u for freq",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Set link_id=%u for freq",
 			   freq->link_id);
 
 		if (nla_put_u8(msg, NL80211_ATTR_MLO_LINK_ID, freq->link_id)) {
@@ -5736,7 +5729,7 @@ static int nl80211_set_channel(struct i802_bss *bss,
 		nl80211_link_set_freq(bss, freq->link_id, freq->freq);
 		return 0;
 	}
-	wpa_printf(MSG_DEBUG, "nl80211: Failed to set channel (freq=%d): "
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Failed to set channel (freq=%d): "
 		   "%d (%s)", freq->freq, ret, strerror(-ret));
 	return -1;
 }
@@ -5786,8 +5779,8 @@ static u32 sta_plink_state_nl80211(enum mesh_plink_state state)
 	case PLINK_BLOCKED:
 		return NL80211_PLINK_BLOCKED;
 	default:
-		wpa_printf(MSG_ERROR, "nl80211: Invalid mesh plink state %d",
-			   state);
+		hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			"Invalid mesh plink state %d", state);
 	}
 	return -1;
 }
@@ -5821,7 +5814,7 @@ static int wpa_driver_nl80211_sta_add(void *priv,
 			"NL80211_CMD_NEW_STATION";
 	}
 
-	wpa_printf(MSG_DEBUG, "nl80211: %s STA " MACSTR,
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "%s STA " MACSTR,
 		   cmd_string, MAC2STR(params->addr));
 	msg = nl80211_bss_msg(bss, 0, cmd);
 	if (!msg)
@@ -5838,9 +5831,9 @@ static int wpa_driver_nl80211_sta_add(void *priv,
 	if (!params->set || (params->flags & WPA_STA_TDLS_PEER) ||
 	    (params->set && FULL_AP_CLIENT_STATE_SUPP(drv->capa.flags) &&
 	     (params->flags & WPA_STA_ASSOCIATED))) {
-		wpa_hexdump(MSG_DEBUG, "  * supported rates",
+		wpa_hexdump("  * supported rates",
 			    params->supp_rates, params->supp_rates_len);
-		wpa_printf(MSG_DEBUG, "  * capability=0x%x",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * capability=0x%x",
 			   params->capability);
 		if (nla_put(msg, NL80211_ATTR_STA_SUPPORTED_RATES,
 			    params->supp_rates_len, params->supp_rates) ||
@@ -5849,7 +5842,7 @@ static int wpa_driver_nl80211_sta_add(void *priv,
 			goto fail;
 
 		if (params->ht_capabilities) {
-			wpa_hexdump(MSG_DEBUG, "  * ht_capabilities",
+			wpa_hexdump("  * ht_capabilities",
 				    (u8 *) params->ht_capabilities,
 				    sizeof(*params->ht_capabilities));
 			if (nla_put(msg, NL80211_ATTR_HT_CAPABILITY,
@@ -5859,7 +5852,7 @@ static int wpa_driver_nl80211_sta_add(void *priv,
 		}
 
 		if (params->vht_capabilities) {
-			wpa_hexdump(MSG_DEBUG, "  * vht_capabilities",
+			wpa_hexdump("  * vht_capabilities",
 				    (u8 *) params->vht_capabilities,
 				    sizeof(*params->vht_capabilities));
 			if (nla_put(msg, NL80211_ATTR_VHT_CAPABILITY,
@@ -5869,7 +5862,7 @@ static int wpa_driver_nl80211_sta_add(void *priv,
 		}
 
 		if (params->he_capab) {
-			wpa_hexdump(MSG_DEBUG, "  * he_capab",
+			wpa_hexdump("  * he_capab",
 				    params->he_capab, params->he_capab_len);
 			if (nla_put(msg, NL80211_ATTR_HE_CAPABILITY,
 				    params->he_capab_len, params->he_capab))
@@ -5877,7 +5870,7 @@ static int wpa_driver_nl80211_sta_add(void *priv,
 		}
 
 		if (params->he_6ghz_capab) {
-			wpa_hexdump(MSG_DEBUG, "  * he_6ghz_capab",
+			wpa_hexdump("  * he_6ghz_capab",
 				    params->he_6ghz_capab,
 				    sizeof(*params->he_6ghz_capab));
 			if (nla_put(msg, NL80211_ATTR_HE_6GHZ_CAPABILITY,
@@ -5887,7 +5880,7 @@ static int wpa_driver_nl80211_sta_add(void *priv,
 		}
 
 		if (params->eht_capab) {
-			wpa_hexdump(MSG_DEBUG, "  * eht_capab",
+			wpa_hexdump("  * eht_capab",
 				    params->eht_capab, params->eht_capab_len);
 			if (nla_put(msg, NL80211_ATTR_EHT_CAPABILITY,
 				    params->eht_capab_len, params->eht_capab))
@@ -5895,7 +5888,7 @@ static int wpa_driver_nl80211_sta_add(void *priv,
 		}
 
 		if (params->ext_capab) {
-			wpa_hexdump(MSG_DEBUG, "  * ext_capab",
+			wpa_hexdump("  * ext_capab",
 				    params->ext_capab, params->ext_capab_len);
 			if (nla_put(msg, NL80211_ATTR_STA_EXT_CAPABILITY,
 				    params->ext_capab_len, params->ext_capab))
@@ -5904,7 +5897,7 @@ static int wpa_driver_nl80211_sta_add(void *priv,
 
 		/* Set EML capabilities of ML STA */
 		if (params->mld_link_addr && params->eml_cap) {
-			wpa_printf(MSG_DEBUG, "  * eml_cap =%u",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * eml_cap =%u",
 				   params->eml_cap);
 			if (nla_put_u16(msg, NL80211_ATTR_EML_CAPABILITY,
 					params->eml_cap))
@@ -5920,7 +5913,7 @@ static int wpa_driver_nl80211_sta_add(void *priv,
 	}
 	if (!params->set) {
 		if (params->aid) {
-			wpa_printf(MSG_DEBUG, "  * aid=%u", params->aid);
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * aid=%u", params->aid);
 			if (nla_put_u16(msg, NL80211_ATTR_STA_AID, params->aid))
 				goto fail;
 		} else {
@@ -5930,25 +5923,25 @@ static int wpa_driver_nl80211_sta_add(void *priv,
 			 * a stub STA entry is used for now and for a station
 			 * that is still not associated.
 			 */
-			wpa_printf(MSG_DEBUG, "  * aid=1 (%s workaround)",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * aid=1 (%s workaround)",
 				   (params->flags & WPA_STA_TDLS_PEER) ?
 				   "TDLS" : "UNASSOC_STA");
 			if (nla_put_u16(msg, NL80211_ATTR_STA_AID, 1))
 				goto fail;
 		}
-		wpa_printf(MSG_DEBUG, "  * listen_interval=%u",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * listen_interval=%u",
 			   params->listen_interval);
 		if (nla_put_u16(msg, NL80211_ATTR_STA_LISTEN_INTERVAL,
 				params->listen_interval))
 			goto fail;
 	} else if (params->aid && (params->flags & WPA_STA_TDLS_PEER)) {
-		wpa_printf(MSG_DEBUG, "  * peer_aid=%u", params->aid);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * peer_aid=%u", params->aid);
 		if (nla_put_u16(msg, NL80211_ATTR_PEER_AID, params->aid))
 			goto fail;
 	} else if (FULL_AP_CLIENT_STATE_SUPP(drv->capa.flags) &&
 		   (params->flags & WPA_STA_ASSOCIATED)) {
-		wpa_printf(MSG_DEBUG, "  * aid=%u", params->aid);
-		wpa_printf(MSG_DEBUG, "  * listen_interval=%u",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * aid=%u", params->aid);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * listen_interval=%u",
 			   params->listen_interval);
 		if (nla_put_u16(msg, NL80211_ATTR_STA_AID, params->aid) ||
 		    nla_put_u16(msg, NL80211_ATTR_STA_LISTEN_INTERVAL,
@@ -5957,14 +5950,14 @@ static int wpa_driver_nl80211_sta_add(void *priv,
 	}
 
 	if (params->vht_opmode_enabled) {
-		wpa_printf(MSG_DEBUG, "  * opmode=%u", params->vht_opmode);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * opmode=%u", params->vht_opmode);
 		if (nla_put_u8(msg, NL80211_ATTR_OPMODE_NOTIF,
 			       params->vht_opmode))
 			goto fail;
 	}
 
 	if (params->supp_channels) {
-		wpa_hexdump(MSG_DEBUG, "  * supported channels",
+		wpa_hexdump("  * supported channels",
 			    params->supp_channels, params->supp_channels_len);
 		if (nla_put(msg, NL80211_ATTR_STA_SUPPORTED_CHANNELS,
 			    params->supp_channels_len, params->supp_channels))
@@ -5972,7 +5965,7 @@ static int wpa_driver_nl80211_sta_add(void *priv,
 	}
 
 	if (params->supp_oper_classes) {
-		wpa_hexdump(MSG_DEBUG, "  * supported operating classes",
+		wpa_hexdump("  * supported operating classes",
 			    params->supp_oper_classes,
 			    params->supp_oper_classes_len);
 		if (nla_put(msg, NL80211_ATTR_STA_SUPPORTED_OPER_CLASSES,
@@ -6001,8 +5994,8 @@ static int wpa_driver_nl80211_sta_add(void *priv,
 	 */
 	if (!is_mesh_interface(drv->nlmode)) {
 		if (!FULL_AP_CLIENT_STATE_SUPP(drv->capa.flags)) {
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: Ignore ASSOC/AUTH flags since driver doesn't support full AP client state");
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "Ignore ASSOC/AUTH flags since driver doesn't support full AP client state");
 			upd.mask &= ~(BIT(NL80211_STA_FLAG_ASSOCIATED) |
 				      BIT(NL80211_STA_FLAG_AUTHENTICATED));
 		} else if (!params->set &&
@@ -6023,7 +6016,7 @@ static int wpa_driver_nl80211_sta_add(void *priv,
 #endif /* CONFIG_MESH */
 	}
 
-	wpa_printf(MSG_DEBUG, "  * flags set=0x%x mask=0x%x",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * flags set=0x%x mask=0x%x",
 		   upd.set, upd.mask);
 	if (nla_put(msg, NL80211_ATTR_STA_FLAGS2, sizeof(upd), &upd))
 		goto fail;
@@ -6040,7 +6033,7 @@ static int wpa_driver_nl80211_sta_add(void *priv,
 	     (params->flags & WPA_STA_WMM)) {
 		struct nlattr *wme = nla_nest_start(msg, NL80211_ATTR_STA_WME);
 
-		wpa_printf(MSG_DEBUG, "  * qosinfo=0x%x", params->qosinfo);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * qosinfo=0x%x", params->qosinfo);
 		if (!wme ||
 		    nla_put_u8(msg, NL80211_STA_WME_UAPSD_QUEUES,
 			       params->qosinfo & WMM_QOSINFO_STA_AC_MASK) ||
@@ -6053,7 +6046,7 @@ static int wpa_driver_nl80211_sta_add(void *priv,
 
 	/* In case we are an AP MLD need to always specify the link ID */
 	if (params->mld_link_id >= 0) {
-		wpa_printf(MSG_DEBUG, "  * mld_link_id=%d",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * mld_link_id=%d",
 			   params->mld_link_id);
 		if (nla_put_u8(msg, NL80211_ATTR_MLO_LINK_ID,
 			       params->mld_link_id))
@@ -6065,7 +6058,7 @@ static int wpa_driver_nl80211_sta_add(void *priv,
 		 * address, and the non-AP MLD link address as the link address.
 		 */
 		if (params->mld_link_addr) {
-			wpa_printf(MSG_DEBUG, "  * mld_link_addr=" MACSTR,
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * mld_link_addr=" MACSTR,
 				   MAC2STR(params->mld_link_addr));
 
 			if (nla_put(msg, NL80211_ATTR_MLD_ADDR,
@@ -6086,7 +6079,7 @@ static int wpa_driver_nl80211_sta_add(void *priv,
 	ret = send_and_recv_cmd(drv, msg);
 	msg = NULL;
 	if (ret)
-		wpa_printf(MSG_DEBUG, "nl80211: %s result: %d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "%s result: %d (%s)",
 			   cmd_string, ret, strerror(-ret));
 	if (ret == -EEXIST)
 		ret = 0;
@@ -6120,14 +6113,14 @@ static void rtnl_neigh_delete_fdb_entry(struct i802_bss *bss, const u8 *addr,
 
 	err = nl_wait_for_ack(drv->rtnl_sk);
 	if (err < 0) {
-		wpa_printf(MSG_DEBUG, "nl80211: bridge FDB entry delete for "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "bridge FDB entry delete for "
 			   MACSTR " ifindex=%d ifname %s failed: %s",
 			   MAC2STR(addr),
 			   is_bridge ? bss->br_ifindex : bss->ifindex,
 			   is_bridge ? bss->brname : bss->ifname,
 			   nl_geterror(err));
 	} else {
-		wpa_printf(MSG_DEBUG, "nl80211: deleted bridge FDB entry "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "deleted bridge FDB entry "
 			   MACSTR " from %s",
 			   MAC2STR(addr),
 			   is_bridge ? bss->brname : bss->ifname);
@@ -6165,14 +6158,14 @@ static void rtnl_neigh_add_fdb_entry(struct i802_bss *bss, const u8 *addr,
 
 	err = nl_wait_for_ack(drv->rtnl_sk);
 	if (err < 0) {
-		wpa_printf(MSG_DEBUG, "nl80211: bridge FDB entry addition for "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "bridge FDB entry addition for "
 			   MACSTR " ifindex=%d ifname %s failed: %s",
 			   MAC2STR(addr),
 			   is_bridge ? bss->br_ifindex : bss->ifindex,
 			   is_bridge ? bss->brname : bss->ifname,
 			   nl_geterror(err));
 	} else {
-		wpa_printf(MSG_DEBUG, "nl80211: added bridge FDB entry " MACSTR
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "added bridge FDB entry " MACSTR
 			   " to %s",
 			   MAC2STR(addr),
 			   is_bridge ? bss->brname : bss->ifname);
@@ -6205,7 +6198,7 @@ static int wpa_driver_nl80211_sta_remove(struct i802_bss *bss, const u8 *addr,
 	}
 
 	ret = send_and_recv_cmd(drv, msg);
-	wpa_printf(MSG_DEBUG, "nl80211: sta_remove -> DEL_STATION %s " MACSTR
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "sta_remove -> DEL_STATION %s " MACSTR
 		   " --> %d (%s)",
 		   bss->ifname, MAC2STR(addr), ret, strerror(-ret));
 
@@ -6223,7 +6216,7 @@ void nl80211_remove_iface(struct wpa_driver_nl80211_data *drv, int ifidx)
 	struct nl_msg *msg;
 	struct wpa_driver_nl80211_data *drv2;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Remove interface ifindex=%d", ifidx);
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Remove interface ifindex=%d", ifidx);
 
 	/* stop listening for EAPOL on this interface */
 	dl_list_for_each(drv2, &drv->global->interfaces,
@@ -6237,7 +6230,7 @@ void nl80211_remove_iface(struct wpa_driver_nl80211_data *drv, int ifidx)
 	msg = nl80211_ifindex_msg(drv, ifidx, 0, NL80211_CMD_DEL_INTERFACE);
 	if (send_and_recv_cmd(drv, msg) == 0)
 		return;
-	wpa_printf(MSG_ERROR, "Failed to remove interface (ifidx=%d)", ifidx);
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "Failed to remove interface (ifidx=%d)", ifidx);
 }
 
 
@@ -6285,7 +6278,7 @@ static int nl80211_create_iface_once(struct wpa_driver_nl80211_data *drv,
 	int ifidx;
 	int ret = -ENOBUFS;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Create interface iftype %d (%s)",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Create interface iftype %d (%s)",
 		   iftype, nl80211_iftype_str(iftype));
 
 	msg = nl80211_cmd_msg(drv->first_bss, 0, NL80211_CMD_NEW_INTERFACE);
@@ -6317,7 +6310,7 @@ static int nl80211_create_iface_once(struct wpa_driver_nl80211_data *drv,
 	if (ret) {
 	fail:
 		nlmsg_free(msg);
-		wpa_printf(MSG_ERROR, "Failed to create interface %s: %d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "Failed to create interface %s: %d (%s)",
 			   ifname, ret, strerror(-ret));
 		return ret;
 	}
@@ -6326,7 +6319,7 @@ static int nl80211_create_iface_once(struct wpa_driver_nl80211_data *drv,
 		return 0;
 
 	ifidx = if_nametoindex(ifname);
-	wpa_printf(MSG_DEBUG, "nl80211: New interface %s created: ifindex=%d",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "New interface %s created: ifindex=%d",
 		   ifname, ifidx);
 
 	if (ifidx <= 0)
@@ -6368,7 +6361,7 @@ int nl80211_create_iface(struct wpa_driver_nl80211_data *drv,
 	/* if error occurred and interface exists already */
 	if (ret < 0 && if_nametoindex(ifname)) {
 		if (use_existing) {
-			wpa_printf(MSG_DEBUG, "nl80211: Continue using existing interface %s",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Continue using existing interface %s",
 				   ifname);
 			if (addr && iftype != NL80211_IFTYPE_MONITOR &&
 			    linux_set_ifhwaddr(drv->global->ioctl_sock, ifname,
@@ -6382,7 +6375,7 @@ int nl80211_create_iface(struct wpa_driver_nl80211_data *drv,
 					return -1;
 			return -ENFILE;
 		}
-		wpa_printf(MSG_INFO, "Try to remove and re-create %s", ifname);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO, "Try to remove and re-create %s", ifname);
 
 		/* Try to remove the interface that was already there. */
 		nl80211_remove_iface(drv, if_nametoindex(ifname));
@@ -6393,8 +6386,8 @@ int nl80211_create_iface(struct wpa_driver_nl80211_data *drv,
 	}
 
 	if (ret >= 0 && is_p2p_net_interface(iftype)) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Interface %s created for P2P - disable 11b rates",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Interface %s created for P2P - disable 11b rates",
 			   ifname);
 		nl80211_disable_11b_rates(drv, ret, 1);
 	}
@@ -6407,7 +6400,7 @@ static int nl80211_setup_ap(struct i802_bss *bss)
 {
 	struct wpa_driver_nl80211_data *drv = bss->drv;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Setup AP(%s) - device_ap_sme=%d",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Setup AP(%s) - device_ap_sme=%d",
 		   bss->ifname, drv->device_ap_sme);
 
 	/*
@@ -6422,12 +6415,12 @@ static int nl80211_setup_ap(struct i802_bss *bss)
 		return -1;
 
 	if (drv->device_ap_sme && nl80211_mgmt_subscribe_ap_dev_sme(bss))
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Failed to subscribe for mgmt frames from SME driver - trying to run without it");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Failed to subscribe for mgmt frames from SME driver - trying to run without it");
 
 	if (drv->device_ap_sme &&
 	    wpa_driver_nl80211_probe_req_report(bss, 1) < 0) {
-		wpa_printf(MSG_DEBUG, "nl80211: Failed to enable "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Failed to enable "
 			   "Probe Request frame reporting in AP mode");
 		/* Try to survive without this */
 	}
@@ -6440,7 +6433,7 @@ static void nl80211_teardown_ap(struct i802_bss *bss)
 {
 	struct wpa_driver_nl80211_data *drv = bss->drv;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Teardown AP(%s) - device_ap_sme=%d",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Teardown AP(%s) - device_ap_sme=%d",
 		   bss->ifname, drv->device_ap_sme);
 	if (drv->device_ap_sme) {
 		wpa_driver_nl80211_probe_req_report(bss, 0);
@@ -6464,8 +6457,8 @@ static int nl80211_tx_control_port(void *priv, const u8 *dest,
 	u64 cookie = 0;
 	int ret;
 
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: Send over control port dest=" MACSTR
+	hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "Send over control port dest=" MACSTR
 		   " proto=0x%04x len=%u no_encrypt=%d",
 		   MAC2STR(dest), proto, (unsigned int) len, no_encrypt);
 
@@ -6487,14 +6480,14 @@ static int nl80211_tx_control_port(void *priv, const u8 *dest,
 	ret = send_and_recv(bss->drv, bss->drv->global->nl, msg,
 			    NULL, NULL, ack_handler_cookie, &ext_arg, NULL);
 	if (ret) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: tx_control_port failed: ret=%d (%s)",
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "tx_control_port failed: ret=%d (%s)",
 			   ret, strerror(-ret));
 	} else {
 		struct wpa_driver_nl80211_data *drv = bss->drv;
 
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: tx_control_port cookie=0x%llx",
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "tx_control_port cookie=0x%llx",
 			   (long long unsigned int) cookie);
 		drv->eapol_tx_cookie = cookie;
 		drv->eapol_tx_link_id = link_id;
@@ -6512,7 +6505,7 @@ static int nl80211_send_eapol_data(struct i802_bss *bss,
 	int ret;
 
 	if (bss->drv->eapol_tx_sock < 0) {
-		wpa_printf(MSG_DEBUG, "nl80211: No socket to send EAPOL");
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "No socket to send EAPOL");
 		return -1;
 	}
 
@@ -6525,7 +6518,7 @@ static int nl80211_send_eapol_data(struct i802_bss *bss,
 	ret = sendto(bss->drv->eapol_tx_sock, data, data_len, 0,
 		     (struct sockaddr *) &ll, sizeof(ll));
 	if (ret < 0)
-		wpa_printf(MSG_ERROR, "nl80211: EAPOL TX: %s",
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "EAPOL TX: %s",
 			   strerror(errno));
 
 	return ret;
@@ -6562,7 +6555,7 @@ static int wpa_driver_nl80211_sta_set_flags(void *priv, const u8 *addr,
 	struct nlattr *flags;
 	struct nl80211_sta_flag_update upd;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Set STA flags - ifname=%s addr=" MACSTR
+	hostapd_logger(get_log_context(bss->drv), addr, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Set STA flags - ifname=%s addr=" MACSTR
 		   " total_flags=0x%x flags_or=0x%x flags_and=0x%x authorized=%d",
 		   bss->ifname, MAC2STR(addr), total_flags, flags_or, flags_and,
 		   !!(total_flags & WPA_STA_AUTHORIZED));
@@ -6611,8 +6604,8 @@ static int driver_nl80211_sta_set_airtime_weight(void *priv, const u8 *addr,
 	struct nl_msg *msg;
 	int ret;
 
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: Set STA airtime weight - ifname=%s addr=" MACSTR
+	hostapd_logger(get_log_context(bss->drv), addr, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "Set STA airtime weight - ifname=%s addr=" MACSTR
 		   " weight=%u", bss->ifname, MAC2STR(addr), weight);
 
 	if (!(msg = nl80211_bss_msg(bss, 0, NL80211_CMD_SET_STATION)) ||
@@ -6622,8 +6615,8 @@ static int driver_nl80211_sta_set_airtime_weight(void *priv, const u8 *addr,
 
 	ret = send_and_recv_cmd(bss->drv, msg);
 	if (ret) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: SET_STATION[AIRTIME_WEIGHT] failed: ret=%d (%s)",
+		hostapd_logger(get_log_context(bss->drv), addr, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "SET_STATION[AIRTIME_WEIGHT] failed: ret=%d (%s)",
 			   ret, strerror(-ret));
 	}
 	return ret;
@@ -6639,7 +6632,7 @@ static int wpa_driver_nl80211_ap(struct wpa_driver_nl80211_data *drv,
 	enum nl80211_iftype nlmode, old_mode;
 
 	if (params->p2p) {
-		wpa_printf(MSG_DEBUG, "nl80211: Setup AP operations for P2P "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Setup AP operations for P2P "
 			   "group (GO)");
 		nlmode = NL80211_IFTYPE_P2P_GO;
 #ifdef CONFIG_DRIVER_NL80211_QCA
@@ -6673,17 +6666,17 @@ static int nl80211_leave_ibss(struct wpa_driver_nl80211_data *drv,
 	ret = send_and_recv(drv, drv->first_bss->nl_connect, msg, NULL,
 			    NULL, NULL, NULL, NULL);
 	if (ret) {
-		wpa_printf(MSG_DEBUG, "nl80211: Leave IBSS failed: ret=%d "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Leave IBSS failed: ret=%d "
 			   "(%s)", ret, strerror(-ret));
 	} else {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Leave IBSS request sent successfully");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Leave IBSS request sent successfully");
 	}
 
 	if (reset_mode &&
 	    wpa_driver_nl80211_set_mode(drv->first_bss,
 					NL80211_IFTYPE_STATION)) {
-		wpa_printf(MSG_INFO, "nl80211: Failed to set interface into "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO, "Failed to set interface into "
 			   "station mode");
 	}
 
@@ -6692,15 +6685,15 @@ static int nl80211_leave_ibss(struct wpa_driver_nl80211_data *drv,
 
 
 static int nl80211_ht_vht_overrides(struct nl_msg *msg,
-				    struct wpa_driver_associate_params *params)
+				    struct wpa_driver_associate_params *params, void* log_ctx)
 {
 	if (params->disable_ht && nla_put_flag(msg, NL80211_ATTR_DISABLE_HT))
 		return -1;
 
 	if (params->htcaps && params->htcaps_mask) {
 		int sz = sizeof(struct ieee80211_ht_capabilities);
-		wpa_hexdump(MSG_DEBUG, "  * htcaps", params->htcaps, sz);
-		wpa_hexdump(MSG_DEBUG, "  * htcaps_mask",
+		wpa_hexdump("  * htcaps", params->htcaps, sz);
+		wpa_hexdump("  * htcaps_mask",
 			    params->htcaps_mask, sz);
 		if (nla_put(msg, NL80211_ATTR_HT_CAPABILITY, sz,
 			    params->htcaps) ||
@@ -6711,15 +6704,15 @@ static int nl80211_ht_vht_overrides(struct nl_msg *msg,
 
 #ifdef CONFIG_VHT_OVERRIDES
 	if (params->disable_vht) {
-		wpa_printf(MSG_DEBUG, "  * VHT disabled");
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * VHT disabled");
 		if (nla_put_flag(msg, NL80211_ATTR_DISABLE_VHT))
 			return -1;
 	}
 
 	if (params->vhtcaps && params->vhtcaps_mask) {
 		int sz = sizeof(struct ieee80211_vht_capabilities);
-		wpa_hexdump(MSG_DEBUG, "  * vhtcaps", params->vhtcaps, sz);
-		wpa_hexdump(MSG_DEBUG, "  * vhtcaps_mask",
+		wpa_hexdump("  * vhtcaps", params->vhtcaps, sz);
+		wpa_hexdump("  * vhtcaps_mask",
 			    params->vhtcaps_mask, sz);
 		if (nla_put(msg, NL80211_ATTR_VHT_CAPABILITY, sz,
 			    params->vhtcaps) ||
@@ -6731,14 +6724,14 @@ static int nl80211_ht_vht_overrides(struct nl_msg *msg,
 
 #ifdef CONFIG_HE_OVERRIDES
 	if (params->disable_he) {
-		wpa_printf(MSG_DEBUG, "  * HE disabled");
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * HE disabled");
 		if (nla_put_flag(msg, NL80211_ATTR_DISABLE_HE))
 			return -1;
 	}
 #endif /* CONFIG_HE_OVERRIDES */
 
 	if (params->disable_eht) {
-		wpa_printf(MSG_DEBUG, "  * EHT disabled");
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * EHT disabled");
 		if (nla_put_flag(msg, NL80211_ATTR_DISABLE_EHT))
 			return -1;
 	}
@@ -6754,10 +6747,10 @@ static int wpa_driver_nl80211_ibss(struct wpa_driver_nl80211_data *drv,
 	int ret = -1;
 	int count = 0;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Join IBSS (ifindex=%d)", drv->ifindex);
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Join IBSS (ifindex=%d)", drv->ifindex);
 
 	if (wpa_driver_nl80211_set_mode_ibss(drv->first_bss, &params->freq)) {
-		wpa_printf(MSG_INFO, "nl80211: Failed to set interface into "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO, "Failed to set interface into "
 			   "IBSS mode");
 		return -1;
 	}
@@ -6767,15 +6760,15 @@ retry:
 	    params->ssid == NULL || params->ssid_len > sizeof(drv->ssid))
 		goto fail;
 
-	wpa_printf(MSG_DEBUG, "  * SSID=%s",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * SSID=%s",
 		   wpa_ssid_txt(params->ssid, params->ssid_len));
 	if (nla_put(msg, NL80211_ATTR_SSID, params->ssid_len, params->ssid))
 		goto fail;
 	os_memcpy(drv->ssid, params->ssid, params->ssid_len);
 	drv->ssid_len = params->ssid_len;
 
-	if (nl80211_put_freq_params(msg, &params->freq) < 0 ||
-	    nl80211_put_beacon_int(msg, params->beacon_int))
+	if (nl80211_put_freq_params(msg, &params->freq, drv->ctx) < 0 ||
+	    nl80211_put_beacon_int(msg, params->beacon_int, drv->ctx))
 		goto fail;
 
 	ret = nl80211_set_conn_keys(params, msg);
@@ -6783,14 +6776,14 @@ retry:
 		goto fail;
 
 	if (params->bssid && params->fixed_bssid) {
-		wpa_printf(MSG_DEBUG, "  * BSSID=" MACSTR,
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * BSSID=" MACSTR,
 			   MAC2STR(params->bssid));
 		if (nla_put(msg, NL80211_ATTR_MAC, ETH_ALEN, params->bssid))
 			goto fail;
 	}
 
 	if (params->fixed_freq) {
-		wpa_printf(MSG_DEBUG, "  * fixed_freq");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * fixed_freq");
 		if (nla_put_flag(msg, NL80211_ATTR_FREQ_FIXED))
 			goto fail;
 	}
@@ -6800,13 +6793,13 @@ retry:
 	    params->key_mgmt_suite == WPA_KEY_MGMT_IEEE8021X_SHA256 ||
 	    params->key_mgmt_suite == WPA_KEY_MGMT_PSK_SHA256 ||
 	    params->key_mgmt_suite == WPA_KEY_MGMT_IEEE8021X_SHA384) {
-		wpa_printf(MSG_DEBUG, "  * control port");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * control port");
 		if (nl80211_put_control_port(drv, msg))
 			goto fail;
 	}
 
 	if (params->wpa_ie) {
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "  * Extra IEs for Beacon/Probe Response frames",
 			    params->wpa_ie, params->wpa_ie_len);
 		if (nla_put(msg, NL80211_ATTR_IE, params->wpa_ie_len,
@@ -6814,7 +6807,7 @@ retry:
 			goto fail;
 	}
 
-	ret = nl80211_ht_vht_overrides(msg, params);
+	ret = nl80211_ht_vht_overrides(msg, params, drv->ctx);
 	if (ret < 0)
 		goto fail;
 
@@ -6824,19 +6817,19 @@ retry:
 			    NULL, NULL, NULL, NULL);
 	msg = NULL;
 	if (ret) {
-		wpa_printf(MSG_DEBUG, "nl80211: Join IBSS failed: ret=%d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Join IBSS failed: ret=%d (%s)",
 			   ret, strerror(-ret));
 		count++;
 		if (ret == -EALREADY && count == 1) {
-			wpa_printf(MSG_DEBUG, "nl80211: Retry IBSS join after "
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Retry IBSS join after "
 				   "forced leave");
 			nl80211_leave_ibss(drv, 0);
 			nlmsg_free(msg);
 			goto retry;
 		}
 	} else {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Join IBSS request sent successfully");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Join IBSS request sent successfully");
 	}
 
 fail:
@@ -6850,7 +6843,7 @@ static int nl80211_put_fils_connect_params(struct wpa_driver_nl80211_data *drv,
 					   struct nl_msg *msg)
 {
 	if (params->fils_erp_username_len) {
-		wpa_hexdump_ascii(MSG_DEBUG, "  * FILS ERP EMSKname/username",
+		wpa_hexdump_ascii("  * FILS ERP EMSKname/username",
 				  params->fils_erp_username,
 				  params->fils_erp_username_len);
 		if (nla_put(msg, NL80211_ATTR_FILS_ERP_USERNAME,
@@ -6860,7 +6853,7 @@ static int nl80211_put_fils_connect_params(struct wpa_driver_nl80211_data *drv,
 	}
 
 	if (params->fils_erp_realm_len) {
-		wpa_hexdump_ascii(MSG_DEBUG, "  * FILS ERP Realm",
+		wpa_hexdump_ascii("  * FILS ERP Realm",
 				  params->fils_erp_realm,
 				  params->fils_erp_realm_len);
 		if (nla_put(msg, NL80211_ATTR_FILS_ERP_REALM,
@@ -6869,13 +6862,13 @@ static int nl80211_put_fils_connect_params(struct wpa_driver_nl80211_data *drv,
 	}
 
 	if (params->fils_erp_rrk_len) {
-		wpa_printf(MSG_DEBUG, "  * FILS ERP next seq %u",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * FILS ERP next seq %u",
 			   params->fils_erp_next_seq_num);
 		if (nla_put_u16(msg, NL80211_ATTR_FILS_ERP_NEXT_SEQ_NUM,
 				params->fils_erp_next_seq_num))
 			return -1;
 
-		wpa_printf(MSG_DEBUG, "  * FILS ERP rRK (len=%lu)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * FILS ERP rRK (len=%lu)",
 			   (unsigned long) params->fils_erp_rrk_len);
 		if (nla_put(msg, NL80211_ATTR_FILS_ERP_RRK,
 			    params->fils_erp_rrk_len, params->fils_erp_rrk))
@@ -6906,7 +6899,7 @@ static int nl80211_connect_common(struct wpa_driver_nl80211_data *drv,
 		struct nlattr *links, *attr;
 		u8 link_id;
 
-		wpa_printf(MSG_DEBUG, "  * MLD: MLD addr=" MACSTR,
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * MLD: MLD addr=" MACSTR,
 			   MAC2STR(mld_params->mld_addr));
 
 		if (nla_put(msg, NL80211_ATTR_MLD_ADDR, ETH_ALEN,
@@ -6958,14 +6951,14 @@ static int nl80211_connect_common(struct wpa_driver_nl80211_data *drv,
 		return -1;
 
 	if (params->bssid && !params->mld_params.mld_addr) {
-		wpa_printf(MSG_DEBUG, "  * bssid=" MACSTR,
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * bssid=" MACSTR,
 			   MAC2STR(params->bssid));
 		if (nla_put(msg, NL80211_ATTR_MAC, ETH_ALEN, params->bssid))
 			return -1;
 	}
 
 	if (params->bssid_hint) {
-		wpa_printf(MSG_DEBUG, "  * bssid_hint=" MACSTR,
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * bssid_hint=" MACSTR,
 			   MAC2STR(params->bssid_hint));
 		if (nla_put(msg, NL80211_ATTR_MAC_HINT, ETH_ALEN,
 			    params->bssid_hint))
@@ -6973,7 +6966,7 @@ static int nl80211_connect_common(struct wpa_driver_nl80211_data *drv,
 	}
 
 	if (params->freq.freq && !params->mld_params.mld_addr) {
-		wpa_printf(MSG_DEBUG, "  * freq=%d", params->freq.freq);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * freq=%d", params->freq.freq);
 		if (nla_put_u32(msg, NL80211_ATTR_WIPHY_FREQ,
 				params->freq.freq))
 			return -1;
@@ -6982,14 +6975,14 @@ static int nl80211_connect_common(struct wpa_driver_nl80211_data *drv,
 		drv->assoc_freq = 0;
 
 	if (params->freq_hint) {
-		wpa_printf(MSG_DEBUG, "  * freq_hint=%d", params->freq_hint);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * freq_hint=%d", params->freq_hint);
 		if (nla_put_u32(msg, NL80211_ATTR_WIPHY_FREQ_HINT,
 				params->freq_hint))
 			return -1;
 	}
 
 	if (params->freq.edmg.channels && params->freq.edmg.bw_config) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
 			   "  * EDMG configuration: channels=0x%x bw_config=%d",
 			   params->freq.edmg.channels,
 			   params->freq.edmg.bw_config);
@@ -7001,7 +6994,7 @@ static int nl80211_connect_common(struct wpa_driver_nl80211_data *drv,
 	}
 
 	if (params->bg_scan_period >= 0) {
-		wpa_printf(MSG_DEBUG, "  * bg scan period=%d",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * bg scan period=%d",
 			   params->bg_scan_period);
 		if (nla_put_u16(msg, NL80211_ATTR_BG_SCAN_PERIOD,
 				params->bg_scan_period))
@@ -7009,7 +7002,7 @@ static int nl80211_connect_common(struct wpa_driver_nl80211_data *drv,
 	}
 
 	if (params->ssid) {
-		wpa_printf(MSG_DEBUG, "  * SSID=%s",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * SSID=%s",
 			   wpa_ssid_txt(params->ssid, params->ssid_len));
 		if (nla_put(msg, NL80211_ATTR_SSID, params->ssid_len,
 			    params->ssid))
@@ -7020,7 +7013,7 @@ static int nl80211_connect_common(struct wpa_driver_nl80211_data *drv,
 		drv->ssid_len = params->ssid_len;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "  * IEs", params->wpa_ie, params->wpa_ie_len);
+	wpa_hexdump("  * IEs", params->wpa_ie, params->wpa_ie_len);
 	if (params->wpa_ie &&
 	    nla_put(msg, NL80211_ATTR_IE, params->wpa_ie_len, params->wpa_ie))
 		return -1;
@@ -7043,14 +7036,14 @@ static int nl80211_connect_common(struct wpa_driver_nl80211_data *drv,
 				ver |= NL80211_WPA_VERSION_2;
 		}
 
-		wpa_printf(MSG_DEBUG, "  * WPA Versions 0x%x", ver);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * WPA Versions 0x%x", ver);
 		if (nla_put_u32(msg, NL80211_ATTR_WPA_VERSIONS, ver))
 			return -1;
 	}
 
 	if (params->pairwise_suite != WPA_CIPHER_NONE) {
 		u32 cipher = wpa_cipher_to_cipher_suite(params->pairwise_suite);
-		wpa_printf(MSG_DEBUG, "  * pairwise=0x%x", cipher);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * pairwise=0x%x", cipher);
 		if (nla_put_u32(msg, NL80211_ATTR_CIPHER_SUITES_PAIRWISE,
 				cipher))
 			return -1;
@@ -7062,10 +7055,10 @@ static int nl80211_connect_common(struct wpa_driver_nl80211_data *drv,
 		 * This is likely to work even though many drivers do not
 		 * advertise support for operations without GTK.
 		 */
-		wpa_printf(MSG_DEBUG, "  * skip group cipher configuration for GTK_NOT_USED due to missing driver support advertisement");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * skip group cipher configuration for GTK_NOT_USED due to missing driver support advertisement");
 	} else if (params->group_suite != WPA_CIPHER_NONE) {
 		u32 cipher = wpa_cipher_to_cipher_suite(params->group_suite);
-		wpa_printf(MSG_DEBUG, "  * group=0x%x", cipher);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * group=0x%x", cipher);
 		if (nla_put_u32(msg, NL80211_ATTR_CIPHER_SUITE_GROUP, cipher))
 			return -1;
 	}
@@ -7100,8 +7093,8 @@ static int nl80211_connect_common(struct wpa_driver_nl80211_data *drv,
 		 */
 		if (drv->capa.max_num_akms <=
 		    num_bits_set(params->allowed_key_mgmts)) {
-			wpa_printf(MSG_INFO,
-				   "nl80211: Not enough support for the allowed AKMs (max_num_akms=%u <= num_bits_set=%u)",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO,
+				   "Not enough support for the allowed AKMs (max_num_akms=%u <= num_bits_set=%u)",
 				   drv->capa.max_num_akms,
 				   num_bits_set(params->allowed_key_mgmts));
 			return -1;
@@ -7187,7 +7180,7 @@ static int nl80211_connect_common(struct wpa_driver_nl80211_data *drv,
 		}
 
 		for (i = 0; i < akm_count; i++)
-			wpa_printf(MSG_DEBUG, "  * akm[%d]=0x%x", i, mgmt[i]);
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * akm[%d]=0x%x", i, mgmt[i]);
 
 		if (nla_put(msg, NL80211_ATTR_AKM_SUITES,
 			    akm_count * sizeof(u32), mgmt)) {
@@ -7200,7 +7193,7 @@ static int nl80211_connect_common(struct wpa_driver_nl80211_data *drv,
 
 	if (params->req_handshake_offload &&
 	    (drv->capa.flags & WPA_DRIVER_FLAGS_4WAY_HANDSHAKE_8021X)) {
-		    wpa_printf(MSG_DEBUG, "  * WANT_1X_4WAY_HS");
+		    hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * WANT_1X_4WAY_HS");
 		    if (nla_put_flag(msg, NL80211_ATTR_WANT_1X_4WAY_HS))
 			    return -1;
 	    }
@@ -7208,7 +7201,7 @@ static int nl80211_connect_common(struct wpa_driver_nl80211_data *drv,
 	/* Add PSK in case of 4-way handshake offload */
 	if (params->psk &&
 	    (drv->capa.flags & WPA_DRIVER_FLAGS_4WAY_HANDSHAKE_PSK)) {
-		wpa_hexdump_key(MSG_DEBUG, "  * PSK", params->psk, 32);
+		wpa_hexdump_key("  * PSK", params->psk, 32);
 		if (nla_put(msg, NL80211_ATTR_PMK, 32, params->psk))
 			return -1;
 	}
@@ -7233,21 +7226,21 @@ static int nl80211_connect_common(struct wpa_driver_nl80211_data *drv,
 			return -1;
 	}
 
-	if (nl80211_ht_vht_overrides(msg, params) < 0)
+	if (nl80211_ht_vht_overrides(msg, params, drv->ctx) < 0)
 		return -1;
 
 	if (params->p2p)
-		wpa_printf(MSG_DEBUG, "  * P2P group");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * P2P group");
 
 	if (params->pbss) {
-		wpa_printf(MSG_DEBUG, "  * PBSS");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * PBSS");
 		if (nla_put_flag(msg, NL80211_ATTR_PBSS))
 			return -1;
 	}
 
 	drv->connect_reassoc = 0;
 	if (params->prev_bssid) {
-		wpa_printf(MSG_DEBUG, "  * prev_bssid=" MACSTR,
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * prev_bssid=" MACSTR,
 			   MAC2STR(params->prev_bssid));
 		if (nla_put(msg, NL80211_ATTR_PREV_BSSID, ETH_ALEN,
 			    params->prev_bssid))
@@ -7270,7 +7263,7 @@ static int nl80211_connect_common(struct wpa_driver_nl80211_data *drv,
 		return -1;
 
 	if (params->spp_amsdu) {
-		wpa_printf(MSG_DEBUG, "  * SPP A-MSDU");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * SPP A-MSDU");
 		if (nla_put_flag(msg, NL80211_ATTR_ASSOC_SPP_AMSDU))
 			return -1;
 	}
@@ -7301,7 +7294,7 @@ static int nl80211_connect_ext(struct wpa_driver_nl80211_data *drv,
 	if (!drv->connect_ext_vendor_cmd_avail)
 		return -1;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Connect_ext (ifindex=%d)",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Connect_ext (ifindex=%d)",
 		   drv->ifindex);
 
 	if (!(msg = nl80211_drv_msg(drv, 0, NL80211_CMD_VENDOR)) ||
@@ -7315,7 +7308,7 @@ static int nl80211_connect_ext(struct wpa_driver_nl80211_data *drv,
 		goto fail;
 
 	if (params->rsn_overriding) {
-		wpa_printf(MSG_DEBUG, "- RSN overriding");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "- RSN overriding");
 		connect_ext_feature_set(features, QCA_CONNECT_EXT_FEATURE_RSNO);
 	}
 
@@ -7333,7 +7326,7 @@ static int nl80211_connect_ext(struct wpa_driver_nl80211_data *drv,
 			goto fail;
 
 		for (i = 0; i < params->bssid_filter_count; i++) {
-			wpa_printf(MSG_DEBUG, "- bssid_filter[%d]=" MACSTR, i,
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "- bssid_filter[%d]=" MACSTR, i,
 				   MAC2STR(&params->bssid_filter[i * ETH_ALEN]));
 			if (nla_put(msg, i + 1, ETH_ALEN,
 				    &params->bssid_filter[i * ETH_ALEN]))
@@ -7367,7 +7360,7 @@ static int wpa_driver_nl80211_try_connect(
 	if (params->req_key_mgmt_offload && params->psk &&
 	    (wpa_key_mgmt_wpa_psk_no_sae(params->key_mgmt_suite) ||
 	     wpa_key_mgmt_wpa_psk_no_sae(params->allowed_key_mgmts))) {
-		wpa_printf(MSG_DEBUG, "nl80211: Key management set PSK");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Key management set PSK");
 		ret = issue_key_mgmt_set_key(drv, params->psk, 32);
 		if (ret)
 			return ret;
@@ -7375,7 +7368,7 @@ static int wpa_driver_nl80211_try_connect(
 #endif /* CONFIG_DRIVER_NL80211_QCA */
 
 	nl80211_connect_ext(drv, params);
-	wpa_printf(MSG_DEBUG, "nl80211: Connect (ifindex=%d)", drv->ifindex);
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Connect (ifindex=%d)", drv->ifindex);
 	msg = nl80211_bss_msg(bss, 0, NL80211_CMD_CONNECT);
 	if (!msg)
 		return -1;
@@ -7396,7 +7389,7 @@ static int wpa_driver_nl80211_try_connect(
 #ifdef CONFIG_SAE
 	if ((wpa_key_mgmt_sae(params->key_mgmt_suite) ||
 	     wpa_key_mgmt_sae(params->allowed_key_mgmts)) &&
-	    nl80211_put_sae_pwe(msg, params->sae_pwe) < 0)
+	    nl80211_put_sae_pwe(msg, params->sae_pwe, drv->ctx) < 0)
 		goto fail;
 
 	/* Add SAE password in case of SAE authentication offload */
@@ -7406,8 +7399,8 @@ static int wpa_driver_nl80211_try_connect(
 		size_t pwd_len;
 
 		if (params->sae_password && params->sae_password_id) {
-			wpa_printf(MSG_INFO,
-				   "nl80211: Use of SAE password identifiers not supported with driver-based SAE");
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO,
+				   "Use of SAE password identifiers not supported with driver-based SAE");
 			goto fail;
 		}
 
@@ -7415,7 +7408,7 @@ static int wpa_driver_nl80211_try_connect(
 		if (!password)
 			password = params->passphrase;
 		pwd_len = os_strlen(password);
-		wpa_printf(MSG_DEBUG, "  * SAE password");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * SAE password");
 		if (nla_put(msg, NL80211_ATTR_SAE_PASSWORD, pwd_len, password))
 			goto fail;
 	}
@@ -7435,13 +7428,13 @@ static int wpa_driver_nl80211_try_connect(
 	if (params->auth_alg & WPA_AUTH_ALG_SAE)
 		algs++;
 	if (algs > 1) {
-		wpa_printf(MSG_DEBUG, "  * Leave out Auth Type for automatic "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * Leave out Auth Type for automatic "
 			   "selection");
 		goto skip_auth_type;
 	}
 
 	type = get_nl_auth_type(params->auth_alg);
-	wpa_printf(MSG_DEBUG, "  * Auth Type %d", type);
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * Auth Type %d", type);
 	if (type == NL80211_AUTHTYPE_MAX ||
 	    nla_put_u32(msg, NL80211_ATTR_AUTH_TYPE, type))
 		goto fail;
@@ -7457,14 +7450,14 @@ skip_auth_type:
 			    NULL, NULL);
 	msg = NULL;
 	if (ret) {
-		wpa_printf(MSG_DEBUG, "nl80211: MLME connect failed: ret=%d "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "MLME connect failed: ret=%d "
 			   "(%s)", ret, strerror(-ret));
 	} else {
 #ifdef CONFIG_DRIVER_NL80211_QCA
 		drv->roam_indication_done = false;
 #endif /* CONFIG_DRIVER_NL80211_QCA */
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Connect request send successfully");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Connect request send successfully");
 	}
 
 fail:
@@ -7495,7 +7488,7 @@ static int wpa_driver_nl80211_connect(
 		 * we are already connected. As a workaround, force
 		 * disconnection and try again.
 		 */
-		wpa_printf(MSG_DEBUG, "nl80211: Explicitly "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Explicitly "
 			   "disconnecting before reassociation "
 			   "attempt");
 		if (wpa_driver_nl80211_disconnect(
@@ -7536,7 +7529,7 @@ static int wpa_driver_nl80211_associate(
 
 	nl80211_mark_disconnected(drv);
 
-	wpa_printf(MSG_DEBUG, "nl80211: Associate (ifindex=%d)",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Associate (ifindex=%d)",
 		   drv->ifindex);
 	msg = nl80211_bss_msg(bss, 0, NL80211_CMD_ASSOCIATE);
 	if (!msg)
@@ -7555,14 +7548,14 @@ static int wpa_driver_nl80211_associate(
 		goto fail;
 
 	if (params->fils_kek) {
-		wpa_printf(MSG_DEBUG, "  * FILS KEK (len=%u)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * FILS KEK (len=%u)",
 			   (unsigned int) params->fils_kek_len);
 		if (nla_put(msg, NL80211_ATTR_FILS_KEK, params->fils_kek_len,
 			    params->fils_kek))
 			goto fail;
 	}
 	if (params->fils_nonces) {
-		wpa_hexdump(MSG_DEBUG, "  * FILS nonces (for AAD)",
+		wpa_hexdump("  * FILS nonces (for AAD)",
 			    params->fils_nonces,
 			    params->fils_nonces_len);
 		if (nla_put(msg, NL80211_ATTR_FILS_NONCES,
@@ -7588,8 +7581,8 @@ static int wpa_driver_nl80211_associate(
 	}
 
 	if (ret) {
-		wpa_dbg(drv->ctx, MSG_DEBUG,
-			"nl80211: MLME command failed (assoc): ret=%d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+			"MLME command failed (assoc): ret=%d (%s)",
 			ret, strerror(-ret));
 		nl80211_dump_scan(drv);
 
@@ -7598,8 +7591,8 @@ static int wpa_driver_nl80211_associate(
 			if (err_info.link_id >= MAX_NUM_MLD_LINKS ||
 			    !(params->mld_params.valid_links &
 			      BIT(err_info.link_id))) {
-				wpa_printf(MSG_DEBUG,
-					   "nl80211: Invalid errorred link_id %d",
+				hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+					   "Invalid errorred link_id %d",
 					   err_info.link_id);
 				goto fail;
 			}
@@ -7607,8 +7600,8 @@ static int wpa_driver_nl80211_associate(
 				ret;
 		}
 	} else {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Association request send successfully");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Association request send successfully");
 	}
 
 fail:
@@ -7622,8 +7615,9 @@ static int nl80211_set_mode(struct i802_bss *bss, enum nl80211_iftype mode)
 	struct nl_msg *msg;
 	int ret = -ENOBUFS;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Set mode ifindex %d iftype %d (%s)",
-		   bss->ifindex, mode, nl80211_iftype_str(mode));
+	hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			"Set mode ifindex %d iftype %d (%s)",
+			bss->ifindex, mode, nl80211_iftype_str(mode));
 
 	msg = nl80211_cmd_msg(bss, 0, NL80211_CMD_SET_INTERFACE);
 	if (!msg || nla_put_u32(msg, NL80211_ATTR_IFTYPE, mode))
@@ -7635,8 +7629,8 @@ static int nl80211_set_mode(struct i802_bss *bss, enum nl80211_iftype mode)
 		return 0;
 fail:
 	nlmsg_free(msg);
-	wpa_printf(MSG_DEBUG, "nl80211: Failed to set interface %d to mode %d:"
-		   " %d (%s)", bss->ifindex, mode, ret, strerror(-ret));
+	hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		"Failed to set interface %d to mode %d: %d (%s)", bss->ifindex, mode, ret, strerror(-ret));
 	return ret;
 }
 
@@ -7670,7 +7664,7 @@ static int wpa_driver_nl80211_set_mode_impl(
 		return -1;
 
 	if (nlmode == drv->nlmode) {
-		wpa_printf(MSG_DEBUG, "nl80211: Interface already in "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Interface already in "
 			   "requested mode - ignore error");
 		ret = 0;
 		goto done; /* Already in the requested mode */
@@ -7680,14 +7674,14 @@ static int wpa_driver_nl80211_set_mode_impl(
 	 * take the device down, try to set the mode again, and bring the
 	 * device back up.
 	 */
-	wpa_printf(MSG_DEBUG, "nl80211: Try mode change after setting "
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Try mode change after setting "
 		   "interface down");
 	for (i = 0; i < 10; i++) {
 		res = i802_set_iface_flags(bss, 0);
 		if (res == -EACCES || res == -ENODEV)
 			break;
 		if (res != 0) {
-			wpa_printf(MSG_DEBUG, "nl80211: Failed to set "
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Failed to set "
 				   "interface down");
 			os_sleep(0, 100000);
 			continue;
@@ -7700,21 +7694,21 @@ static int wpa_driver_nl80211_set_mode_impl(
 		if (desired_freq_params) {
 			res = nl80211_set_channel(bss, desired_freq_params, 0);
 			if (res) {
-				wpa_printf(MSG_DEBUG,
-					   "nl80211: Failed to set frequency on interface");
+				hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+					   "Failed to set frequency on interface");
 			}
 		}
 
 		if (i == 0 && was_ap && !is_ap_interface(nlmode) &&
 		    bss->brname[0] &&
 		    (bss->added_if_into_bridge || bss->already_in_bridge)) {
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: Remove AP interface %s temporarily from the bridge %s to allow its mode to be set to STATION",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "Remove AP interface %s temporarily from the bridge %s to allow its mode to be set to STATION",
 				   bss->ifname, bss->brname);
 			if (linux_br_del_if(drv->global->ioctl_sock,
 					    bss->brname, bss->ifname) < 0)
-				wpa_printf(MSG_INFO,
-					   "nl80211: Failed to remove interface %s from bridge %s: %s",
+				hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO,
+					   "Failed to remove interface %s from bridge %s: %s",
 					   bss->ifname, bss->brname,
 					   strerror(errno));
 		}
@@ -7722,8 +7716,8 @@ static int wpa_driver_nl80211_set_mode_impl(
 		/* Try to set the mode again while the interface is down */
 		mode_switch_res = nl80211_set_mode(bss, nlmode);
 		if (mode_switch_res == -EBUSY) {
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: Delaying mode set while interface going down");
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "Delaying mode set while interface going down");
 			os_sleep(0, 100000);
 			continue;
 		}
@@ -7732,7 +7726,7 @@ static int wpa_driver_nl80211_set_mode_impl(
 	}
 
 	if (!ret) {
-		wpa_printf(MSG_DEBUG, "nl80211: Mode change succeeded while "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Mode change succeeded while "
 			   "interface is down");
 		drv->nlmode = nlmode;
 		drv->ignore_if_down_event = 1;
@@ -7741,26 +7735,26 @@ static int wpa_driver_nl80211_set_mode_impl(
 	/* Bring the interface back up */
 	res = linux_set_iface_flags(drv->global->ioctl_sock, bss->ifname, 1);
 	if (res != 0) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Failed to set interface up after switching mode");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Failed to set interface up after switching mode");
 		ret = -1;
 	}
 
 done:
 	if (ret) {
-		wpa_printf(MSG_DEBUG, "nl80211: Interface mode change to %d "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Interface mode change to %d "
 			   "from %d failed", nlmode, drv->nlmode);
 		return ret;
 	}
 
 	if (is_p2p_net_interface(nlmode)) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Interface %s mode change to P2P - disable 11b rates",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Interface %s mode change to P2P - disable 11b rates",
 			   bss->ifname);
 		nl80211_disable_11b_rates(drv, drv->ifindex, 1);
 	} else if (drv->disabled_11b_rates) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Interface %s mode changed to non-P2P - re-enable 11b rates",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Interface %s mode changed to non-P2P - re-enable 11b rates",
 			   bss->ifname);
 		nl80211_disable_11b_rates(drv, drv->ifindex, 0);
 	}
@@ -7784,7 +7778,7 @@ done:
 	if (!bss->in_deinit && !is_ap_interface(nlmode) &&
 	    !is_mesh_interface(nlmode) &&
 	    nl80211_mgmt_subscribe_non_ap(bss) < 0)
-		wpa_printf(MSG_DEBUG, "nl80211: Failed to register Action "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Failed to register Action "
 			   "frame processing - ignore for now");
 
 	return 0;
@@ -7800,13 +7794,13 @@ void nl80211_restore_ap_mode(struct i802_bss *bss)
 	if (!was_ap && is_ap_interface(drv->ap_scan_as_station) &&
 	    bss->brname[0] &&
 	    (bss->added_if_into_bridge || bss->already_in_bridge)) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Add AP interface %s back into the bridge %s",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Add AP interface %s back into the bridge %s",
 			   bss->ifname, bss->brname);
 		if (linux_br_add_if(drv->global->ioctl_sock, bss->brname,
 				    bss->ifname) < 0) {
-			wpa_printf(MSG_WARNING,
-				   "nl80211: Failed to add interface %s into bridge %s: %s",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_WARNING,
+				   "Failed to add interface %s into bridge %s: %s",
 				   bss->ifname, bss->brname, strerror(errno));
 		}
 	}
@@ -7853,7 +7847,7 @@ static int wpa_driver_nl80211_set_operstate(void *priv, int state)
 	struct i802_bss *bss = priv;
 	struct wpa_driver_nl80211_data *drv = bss->drv;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Set %s operstate %d->%d (%s)",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Set %s operstate %d->%d (%s)",
 		   bss->ifname, drv->operstate, state,
 		   state ? "UP" : "DORMANT");
 	drv->operstate = state;
@@ -7874,11 +7868,11 @@ static int wpa_driver_nl80211_set_supp_port(void *priv, int authorized)
 
 	if (!drv->associated && is_zero_ether_addr(connected_addr) &&
 	    !authorized) {
-		wpa_printf(MSG_DEBUG, "nl80211: Skip set_supp_port(unauthorized) while not associated");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Skip set_supp_port(unauthorized) while not associated");
 		return 0;
 	}
 
-	wpa_printf(MSG_DEBUG, "nl80211: Set supplicant port %sauthorized for "
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Set supplicant port %sauthorized for "
 		   MACSTR, authorized ? "" : "un", MAC2STR(connected_addr));
 
 	os_memset(&upd, 0, sizeof(upd));
@@ -7896,7 +7890,7 @@ static int wpa_driver_nl80211_set_supp_port(void *priv, int authorized)
 	ret = send_and_recv_cmd(drv, msg);
 	if (!ret)
 		return 0;
-	wpa_printf(MSG_DEBUG, "nl80211: Failed to set STA flag: %d (%s)",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Failed to set STA flag: %d (%s)",
 		   ret, strerror(-ret));
 	return ret;
 }
@@ -7962,8 +7956,8 @@ static int i802_get_seqnum(const char *iface, void *priv, const u8 *addr,
 	os_memset(seq, 0, 6);
 	res = send_and_recv_resp(drv, msg, get_key_handler, seq);
 	if (res) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Failed to get current TX sequence for a key (link_id=%d idx=%d): %d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Failed to get current TX sequence for a key (link_id=%d idx=%d): %d (%s)",
 			   link_id, idx, res, strerror(-res));
 	}
 
@@ -7993,7 +7987,7 @@ static int i802_set_rts(void *priv, int rts)
 	ret = send_and_recv_cmd(drv, msg);
 	if (!ret)
 		return 0;
-	wpa_printf(MSG_DEBUG, "nl80211: Failed to set RTS threshold %d: "
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Failed to set RTS threshold %d: "
 		   "%d (%s)", rts, ret, strerror(-ret));
 	return ret;
 }
@@ -8021,7 +8015,7 @@ static int i802_set_frag(void *priv, int frag)
 	ret = send_and_recv_cmd(drv, msg);
 	if (!ret)
 		return 0;
-	wpa_printf(MSG_DEBUG, "nl80211: Failed to set fragmentation threshold "
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Failed to set fragmentation threshold "
 		   "%d: %d (%s)", frag, ret, strerror(-ret));
 	return ret;
 }
@@ -8034,12 +8028,11 @@ static int i802_flush(void *priv, int link_id)
 	int res;
 
 	if (link_id == NL80211_DRV_LINK_ID_NA)
-		wpa_printf(MSG_DEBUG, "nl80211: flush -> DEL_STATION %s (all)",
-			   bss->ifname);
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			"flush -> DEL_STATION %s (all)", bss->ifname);
 	else
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: flush -> DEL_STATION %s (with link %d)",
-			   bss->ifname, link_id);
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			"flush -> DEL_STATION %s (with link %d)", bss->ifname, link_id);
 
 	/*
 	 * XXX: FIX! this needs to flush all VLANs too
@@ -8053,8 +8046,8 @@ static int i802_flush(void *priv, int link_id)
 
 	res = send_and_recv_cmd(bss->drv, msg);
 	if (res) {
-		wpa_printf(MSG_DEBUG, "nl80211: Station flush failed: ret=%d "
-			   "(%s)", res, strerror(-res));
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			"Station flush failed: ret=%d (%s)", res, strerror(-res));
 	}
 	return res;
 fail:
@@ -8148,13 +8141,13 @@ static int get_sta_handler(struct nl_msg *msg, void *arg)
 	 */
 
 	if (!tb[NL80211_ATTR_STA_INFO]) {
-		wpa_printf(MSG_DEBUG, "sta stats missing!");
+		hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "sta stats missing!");
 		return NL_SKIP;
 	}
 	if (nla_parse_nested(stats, NL80211_STA_INFO_MAX,
 			     tb[NL80211_ATTR_STA_INFO],
 			     stats_policy)) {
-		wpa_printf(MSG_DEBUG, "failed to parse nested attributes!");
+		hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "failed to parse nested attributes!");
 		return NL_SKIP;
 	}
 
@@ -8464,8 +8457,8 @@ static int i802_set_tx_queue_params(void *priv, int queue, int aifs,
 		goto fail;
 
 	res = send_and_recv_cmd(drv, msg);
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: link=%d: TX queue param set: queue=%d aifs=%d cw_min=%d cw_max=%d burst_time=%d --> res=%d",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "link=%d: TX queue param set: queue=%d aifs=%d cw_min=%d cw_max=%d burst_time=%d --> res=%d",
 		   link_id, queue, aifs, cw_min, cw_max, burst_time, res);
 	if (res == 0)
 		return 0;
@@ -8483,7 +8476,7 @@ static int i802_set_sta_vlan(struct i802_bss *bss, const u8 *addr,
 	struct nl_msg *msg;
 	int ret;
 
-	wpa_printf(MSG_DEBUG, "nl80211: %s[%d]: set_sta_vlan(" MACSTR
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "%s[%d]: set_sta_vlan(" MACSTR
 		   ", ifname=%s[%d], vlan_id=%d)",
 		   bss->ifname, if_nametoindex(bss->ifname),
 		   MAC2STR(addr), ifname, if_nametoindex(ifname), vlan_id);
@@ -8500,7 +8493,7 @@ static int i802_set_sta_vlan(struct i802_bss *bss, const u8 *addr,
 
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret < 0) {
-		wpa_printf(MSG_ERROR, "nl80211: NL80211_ATTR_STA_VLAN (addr="
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "NL80211_ATTR_STA_VLAN (addr="
 			   MACSTR " ifname=%s vlan_id=%d) failed: %d (%s)",
 			   MAC2STR(addr), ifname, vlan_id, ret,
 			   strerror(-ret));
@@ -8618,7 +8611,7 @@ static void dump_ifidx(struct wpa_driver_nl80211_data *drv)
 	}
 	*pos = '\0';
 
-	wpa_printf(MSG_DEBUG, "nl80211: if_indices[%d]:%s",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "if_indices[%d]:%s",
 		   drv->num_if_indices, buf);
 }
 
@@ -8629,11 +8622,11 @@ static void add_ifidx(struct wpa_driver_nl80211_data *drv, int ifidx,
 	int i;
 	struct drv_nl80211_if_info *old;
 
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: Add own interface ifindex %d (ifidx_reason %d)",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "Add own interface ifindex %d (ifidx_reason %d)",
 		   ifidx, ifidx_reason);
 	if (have_ifidx(drv, ifidx, ifidx_reason)) {
-		wpa_printf(MSG_DEBUG, "nl80211: ifindex %d already in the list",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "ifindex %d already in the list",
 			   ifidx);
 		return;
 	}
@@ -8658,9 +8651,9 @@ static void add_ifidx(struct wpa_driver_nl80211_data *drv, int ifidx,
 			drv->if_indices = drv->default_if_indices;
 		else
 			drv->if_indices = old;
-		wpa_printf(MSG_ERROR, "Failed to reallocate memory for "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "Failed to reallocate memory for "
 			   "interfaces");
-		wpa_printf(MSG_ERROR, "Ignoring EAPOL on interface %d", ifidx);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "Ignoring EAPOL on interface %d", ifidx);
 		return;
 	}
 	if (!old)
@@ -8717,7 +8710,7 @@ static int i802_set_wds_sta(void *priv, const u8 *addr, int aid, int val,
 	bool add_br = false;
 	int ret;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Set WDS STA addr=" MACSTR
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Set WDS STA addr=" MACSTR
 		   " aid=%d val=%d name=%s", MAC2STR(addr), aid, val, name);
 	if (val) {
 		if (!if_nametoindex(name)) {
@@ -8739,7 +8732,7 @@ static int i802_set_wds_sta(void *priv, const u8 *addr, int aid, int val,
 					     &event);
 		}
 		if (linux_set_iface_flags(drv->global->ioctl_sock, name, 1)) {
-			wpa_printf(MSG_ERROR, "nl80211: Failed to set WDS STA "
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "Failed to set WDS STA "
 				   "interface %s up", name);
 		}
 
@@ -8754,8 +8747,8 @@ static int i802_set_wds_sta(void *priv, const u8 *addr, int aid, int val,
 		if (bridge_ifname &&
 		    linux_br_del_if(drv->global->ioctl_sock, bridge_ifname,
 				    name) < 0)
-			wpa_printf(MSG_INFO,
-				   "nl80211: Failed to remove interface %s from bridge %s: %s",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO,
+				   "Failed to remove interface %s from bridge %s: %s",
 				   name, bridge_ifname, strerror(errno));
 
 		i802_set_sta_vlan(priv, addr, bss->ifname, 0,
@@ -8784,7 +8777,7 @@ static void handle_eapol(int sock, void *eloop_ctx, void *sock_ctx)
 	len = recvfrom(sock, buf, sizeof(buf), 0,
 		       (struct sockaddr *)&lladdr, &fromlen);
 	if (len < 0) {
-		wpa_printf(MSG_ERROR, "nl80211: EAPOL recv failed: %s",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "EAPOL recv failed: %s",
 			   strerror(errno));
 		return;
 	}
@@ -8811,7 +8804,7 @@ static int i802_check_bridge(struct wpa_driver_nl80211_data *drv,
 		 * not exist. Try to add it now.
 		 */
 		if (linux_br_add(drv->global->ioctl_sock, brname) < 0) {
-			wpa_printf(MSG_ERROR, "nl80211: Failed to add the "
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "Failed to add the "
 				   "bridge interface %s: %s",
 				   brname, strerror(errno));
 			return -1;
@@ -8828,11 +8821,11 @@ static int i802_check_bridge(struct wpa_driver_nl80211_data *drv,
 			return 0; /* already in the bridge */
 		}
 
-		wpa_printf(MSG_DEBUG, "nl80211: Removing interface %s from "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Removing interface %s from "
 			   "bridge %s", ifname, in_br);
 		if (linux_br_del_if(drv->global->ioctl_sock, in_br, ifname) <
 		    0) {
-			wpa_printf(MSG_ERROR, "nl80211: Failed to "
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "Failed to "
 				   "remove interface %s from bridge "
 				   "%s: %s",
 				   ifname, in_br, strerror(errno));
@@ -8840,11 +8833,11 @@ static int i802_check_bridge(struct wpa_driver_nl80211_data *drv,
 		}
 	}
 
-	wpa_printf(MSG_DEBUG, "nl80211: Adding interface %s into bridge %s",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Adding interface %s into bridge %s",
 		   ifname, brname);
 	if (linux_br_add_if(drv->global->ioctl_sock, brname, ifname) < 0) {
-		wpa_printf(MSG_WARNING,
-			   "nl80211: Failed to add interface %s into bridge %s: %s",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_WARNING,
+			   "Failed to add interface %s into bridge %s: %s",
 			   ifname, brname, strerror(errno));
 		/* Try to continue without the interface being in a bridge. This
 		 * may be needed for some cases, e.g., with Open vSwitch, where
@@ -8879,20 +8872,20 @@ static void *i802_init(struct hostapd_data *hapd,
 	drv = bss->drv;
 
 	if (linux_br_get(master_ifname, params->ifname) == 0) {
-		wpa_printf(MSG_DEBUG, "nl80211: Interface %s is in bridge %s",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Interface %s is in bridge %s",
 			   params->ifname, master_ifname);
 		br_ifindex = if_nametoindex(master_ifname);
 		os_strlcpy(bss->brname, master_ifname, IFNAMSIZ);
 	} else if ((params->num_bridge == 0 || !params->bridge[0]) &&
 		   linux_master_get(master_ifname, params->ifname) == 0) {
-		wpa_printf(MSG_DEBUG, "nl80211: Interface %s is in master %s",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Interface %s is in master %s",
 			params->ifname, master_ifname);
 		/* start listening for EAPOL on the master interface */
 		add_ifidx(drv, if_nametoindex(master_ifname), drv->ifindex);
 
 		/* check if master itself is under bridge */
 		if (linux_br_get(master_ifname, master_ifname) == 0) {
-			wpa_printf(MSG_DEBUG, "nl80211: which is in bridge %s",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "which is in bridge %s",
 				   master_ifname);
 			br_ifindex = if_nametoindex(master_ifname);
 			os_strlcpy(bss->brname, master_ifname, IFNAMSIZ);
@@ -8930,33 +8923,33 @@ static void *i802_init(struct hostapd_data *hapd,
 
 	drv->rtnl_sk = nl_socket_alloc();
 	if (drv->rtnl_sk == NULL) {
-		wpa_printf(MSG_ERROR, "nl80211: Failed to allocate nl_sock");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "Failed to allocate nl_sock");
 		goto failed;
 	}
 
 	err = nl_connect(drv->rtnl_sk, NETLINK_ROUTE);
 	if (err) {
-		wpa_printf(MSG_ERROR, "nl80211: Failed to connect nl_sock to NETLINK_ROUTE: %s",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "Failed to connect nl_sock to NETLINK_ROUTE: %s",
 			   nl_geterror(err));
 		goto failed;
 	}
 
 	if (drv->capa.flags2 & WPA_DRIVER_FLAGS2_CONTROL_PORT_RX) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Do not open EAPOL RX socket - using control port for RX");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Do not open EAPOL RX socket - using control port for RX");
 		goto skip_eapol_sock;
 	}
 
 	drv->eapol_sock = socket(PF_PACKET, SOCK_DGRAM, htons(ETH_P_PAE));
 	if (drv->eapol_sock < 0) {
-		wpa_printf(MSG_ERROR, "nl80211: socket(PF_PACKET, SOCK_DGRAM, ETH_P_PAE) failed: %s",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "socket(PF_PACKET, SOCK_DGRAM, ETH_P_PAE) failed: %s",
 			   strerror(errno));
 		goto failed;
 	}
 
 	if (eloop_register_read_sock(drv->eapol_sock, handle_eapol, drv, NULL))
 	{
-		wpa_printf(MSG_INFO, "nl80211: Could not register read socket for eapol");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO, "Could not register read socket for eapol");
 		goto failed;
 	}
 skip_eapol_sock:
@@ -9037,7 +9030,7 @@ static int nl80211_vif_addr(struct wpa_driver_nl80211_data *drv, u8 *new_addr)
 	if (idx == 64)
 		return -1;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Assigned new virtual interface address "
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Assigned new virtual interface address "
 		   MACSTR, MAC2STR(new_addr));
 
 	return 0;
@@ -9096,7 +9089,7 @@ static int wpa_driver_nl80211_if_add(void *priv, enum wpa_driver_if_type type,
 					     nl80211_wdev_handler,
 					     &p2pdev_info, use_existing);
 		if (!p2pdev_info.wdev_id_set || ifidx != 0) {
-			wpa_printf(MSG_ERROR, "nl80211: Failed to create a P2P Device interface %s",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "Failed to create a P2P Device interface %s",
 				   ifname);
 			return -1;
 		}
@@ -9105,7 +9098,7 @@ static int wpa_driver_nl80211_if_add(void *priv, enum wpa_driver_if_type type,
 		drv->global->if_add_wdevid_set = p2pdev_info.wdev_id_set;
 		if (!is_zero_ether_addr(p2pdev_info.macaddr))
 			os_memcpy(if_addr, p2pdev_info.macaddr, ETH_ALEN);
-		wpa_printf(MSG_DEBUG, "nl80211: New P2P Device interface %s (0x%llx) created",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "New P2P Device interface %s (0x%llx) created",
 			   ifname,
 			   (long long unsigned int) p2pdev_info.wdev_id);
 	} else {
@@ -9145,7 +9138,7 @@ static int wpa_driver_nl80211_if_add(void *priv, enum wpa_driver_if_type type,
 			return -1;
 		}
 		if (nl80211_addr_in_use(drv->global, new_addr)) {
-			wpa_printf(MSG_DEBUG, "nl80211: Allocate new address "
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Allocate new address "
 				   "for interface %s type %d", ifname, type);
 			if (nl80211_vif_addr(drv, new_addr) < 0) {
 				if (added)
@@ -9189,7 +9182,7 @@ static int wpa_driver_nl80211_if_add(void *priv, enum wpa_driver_if_type type,
 
 		if (bridge &&
 		    i802_check_bridge(drv, new_bss, bridge, ifname) < 0) {
-			wpa_printf(MSG_ERROR, "nl80211: Failed to add the new "
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "Failed to add the new "
 				   "interface %s to a bridge %s",
 				   ifname, bridge);
 			if (added)
@@ -9244,7 +9237,7 @@ static int wpa_driver_nl80211_if_remove(struct i802_bss *bss,
 	struct wpa_driver_nl80211_data *drv = bss->drv;
 	int ifindex = if_nametoindex(ifname);
 
-	wpa_printf(MSG_DEBUG, "nl80211: %s(type=%d ifname=%s) ifindex=%d added_if=%d",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "%s(type=%d ifname=%s) ifindex=%d added_if=%d",
 		   __func__, type, ifname, ifindex, bss->added_if);
 	if (ifindex > 0 && (bss->added_if || bss->ifindex != ifindex))
 		nl80211_remove_iface(drv, ifindex);
@@ -9263,13 +9256,13 @@ static int wpa_driver_nl80211_if_remove(struct i802_bss *bss,
 	if (bss->added_if_into_bridge) {
 		if (linux_br_del_if(drv->global->ioctl_sock, bss->brname,
 				    bss->ifname) < 0)
-			wpa_printf(MSG_INFO, "nl80211: Failed to remove "
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO, "Failed to remove "
 				   "interface %s from bridge %s: %s",
 				   bss->ifname, bss->brname, strerror(errno));
 	}
 	if (bss->added_bridge) {
 		if (linux_br_del(drv->global->ioctl_sock, bss->brname) < 0)
-			wpa_printf(MSG_INFO, "nl80211: Failed to remove "
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO, "Failed to remove "
 				   "bridge %s: %s",
 				   bss->brname, strerror(errno));
 	}
@@ -9277,7 +9270,7 @@ static int wpa_driver_nl80211_if_remove(struct i802_bss *bss,
 	if (bss != drv->first_bss) {
 		struct i802_bss *tbss;
 
-		wpa_printf(MSG_DEBUG, "nl80211: Not the first BSS - remove it");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Not the first BSS - remove it");
 		for (tbss = drv->first_bss; tbss; tbss = tbss->next) {
 			if (tbss->next == bss) {
 				tbss->next = bss->next;
@@ -9293,13 +9286,13 @@ static int wpa_driver_nl80211_if_remove(struct i802_bss *bss,
 			}
 		}
 		if (bss)
-			wpa_printf(MSG_INFO, "nl80211: %s - could not find "
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO, "%s - could not find "
 				   "BSS %p in the list", __func__, bss);
 	} else {
 		if (eloop_cancel_timeout(wpa_driver_nl80211_scan_timeout, drv, bss->ctx))
 			wpa_driver_nl80211_scan_timeout(drv, bss->ctx);
 
-		wpa_printf(MSG_DEBUG, "nl80211: First BSS - reassign context");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "First BSS - reassign context");
 		nl80211_teardown_ap(bss);
 		nl80211_remove_links(bss);
 		if (!bss->added_if && !drv->first_bss->next)
@@ -9313,7 +9306,7 @@ static int wpa_driver_nl80211_if_remove(struct i802_bss *bss,
 			drv->ifindex = drv->first_bss->ifindex;
 			os_free(bss);
 		} else {
-			wpa_printf(MSG_DEBUG, "nl80211: No second BSS to reassign context to");
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "No second BSS to reassign context to");
 		}
 	}
 
@@ -9351,8 +9344,8 @@ static int wpa_driver_nl80211_if_rename(struct i802_bss *bss,
 
 	res = nl_wait_for_ack(drv->rtnl_sk);
 	if (res) {
-		wpa_printf(MSG_INFO,
-			   "nl80211: Renaming device %s to %s failed: %s",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO,
+			   "Renaming device %s to %s failed: %s",
 			   ifname ? ifname : bss->ifname, new_name, nl_geterror(res));
 		goto out;
 	}
@@ -9390,10 +9383,10 @@ static int nl80211_send_frame_cmd(struct i802_bss *bss,
 	u64 cookie;
 	int ret = -1;
 
-	wpa_printf(MSG_MSGDUMP, "nl80211: CMD_FRAME freq=%u wait=%u no_cck=%d "
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "CMD_FRAME freq=%u wait=%u no_cck=%d "
 		   "no_ack=%d offchanok=%d",
 		   freq, wait, no_cck, no_ack, offchanok);
-	wpa_hexdump(MSG_MSGDUMP, "CMD_FRAME", buf, buf_len);
+	wpa_hexdump("nl80211: CMD_FRAME", buf, buf_len);
 
 	if (!(msg = nl80211_cmd_msg(bss, 0, NL80211_CMD_FRAME)) ||
 	    ((link_id != NL80211_DRV_LINK_ID_NA) &&
@@ -9414,11 +9407,11 @@ static int nl80211_send_frame_cmd(struct i802_bss *bss,
 	ret = send_and_recv_resp(drv, msg, cookie_handler, &cookie);
 	msg = NULL;
 	if (ret) {
-		wpa_printf(MSG_DEBUG, "nl80211: Frame command failed: ret=%d "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Frame command failed: ret=%d "
 			   "(%s) (freq=%u wait=%u)", ret, strerror(-ret),
 			   freq, wait);
 	} else {
-		wpa_printf(MSG_MSGDUMP, "nl80211: Frame TX command accepted%s; "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Frame TX command accepted%s; "
 			   "cookie 0x%llx", no_ack ? " (no ACK)" : "",
 			   (long long unsigned int) cookie);
 
@@ -9431,8 +9424,8 @@ static int nl80211_send_frame_cmd(struct i802_bss *bss,
 			goto fail;
 		}
 		if (drv->num_send_frame_cookies == MAX_SEND_FRAME_COOKIES) {
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: Drop oldest pending send frame cookie 0x%llx",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "Drop oldest pending send frame cookie 0x%llx",
 				   (long long unsigned int)
 				   drv->send_frame_cookies[0]);
 			os_memmove(&drv->send_frame_cookies[0],
@@ -9472,8 +9465,8 @@ static int wpa_driver_nl80211_send_action(struct i802_bss *bss,
 	if (!freq && is_sta_interface(drv->nlmode))
 		offchanok = 0;
 
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: Send Action frame (ifindex=%d, freq=%u MHz wait=%d ms no_cck=%d offchanok=%d dst="
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "Send Action frame (ifindex=%d, freq=%u MHz wait=%d ms no_cck=%d offchanok=%d dst="
 		   MACSTR " src=" MACSTR " bssid=" MACSTR ", link_id=%d)",
 		   drv->ifindex, freq, wait_time, no_cck, offchanok,
 		   MAC2STR(dst), MAC2STR(src), MAC2STR(bssid), link_id);
@@ -9490,7 +9483,7 @@ static int wpa_driver_nl80211_send_action(struct i802_bss *bss,
 	os_memcpy(hdr->addr3, bssid, ETH_ALEN);
 
 	if (!ether_addr_equal(bss->addr, src)) {
-		wpa_printf(MSG_DEBUG, "nl80211: Use random TA " MACSTR,
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Use random TA " MACSTR,
 			   MAC2STR(src));
 		os_memcpy(bss->rand_addr, src, ETH_ALEN);
 	} else {
@@ -9540,7 +9533,7 @@ static void nl80211_frame_wait_cancel(struct i802_bss *bss, u64 cookie)
 	struct nl_msg *msg;
 	int ret;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Cancel TX frame wait: cookie=0x%llx",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Cancel TX frame wait: cookie=0x%llx",
 		   (long long unsigned int) cookie);
 	if (!(msg = nl80211_cmd_msg(bss, 0, NL80211_CMD_FRAME_WAIT_CANCEL)) ||
 	    nla_put_u64(msg, NL80211_ATTR_COOKIE, cookie)) {
@@ -9550,7 +9543,7 @@ static void nl80211_frame_wait_cancel(struct i802_bss *bss, u64 cookie)
 
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret)
-		wpa_printf(MSG_DEBUG, "nl80211: wait cancel failed: ret=%d "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "wait cancel failed: ret=%d "
 			   "(%s)", ret, strerror(-ret));
 }
 
@@ -9582,7 +9575,7 @@ static void wpa_driver_nl80211_send_action_cancel_wait(void *priv)
 
 static int nl80211_put_any_link_id(struct nl_msg *msg,
 			       struct driver_sta_mlo_info *mlo,
-			       int freq)
+			       int freq, void* log_ctx)
 {
 	int i;
 	int link_id = -1;
@@ -9607,12 +9600,12 @@ static int nl80211_put_any_link_id(struct nl_msg *msg,
 		link_id = any_valid_link_id;
 
 	if (link_id == -1) {
-		wpa_printf(MSG_INFO,
-			   "nl80211: No valid Link ID found for freq %u", freq);
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_INFO,
+			   "No valid Link ID found for freq %u", freq);
 		return 0;
 	}
 
-	wpa_printf(MSG_DEBUG, "nl80211: Add Link ID %d", link_id);
+	hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Add Link ID %d", link_id);
 	return nla_put_u8(msg, NL80211_ATTR_MLO_LINK_ID, link_id);
 }
 
@@ -9629,7 +9622,7 @@ static int wpa_driver_nl80211_remain_on_channel(void *priv, unsigned int freq,
 	if (!(msg = nl80211_cmd_msg(bss, 0, NL80211_CMD_REMAIN_ON_CHANNEL)) ||
 	    nla_put_u32(msg, NL80211_ATTR_WIPHY_FREQ, freq) ||
 	    nla_put_u32(msg, NL80211_ATTR_DURATION, duration) ||
-	    nl80211_put_any_link_id(msg, &drv->sta_mlo_info, freq)) {
+	    nl80211_put_any_link_id(msg, &drv->sta_mlo_info, freq, drv->ctx)) {
 		nlmsg_free(msg);
 		return -1;
 	}
@@ -9637,14 +9630,14 @@ static int wpa_driver_nl80211_remain_on_channel(void *priv, unsigned int freq,
 	cookie = 0;
 	ret = send_and_recv_resp(drv, msg, cookie_handler, &cookie);
 	if (ret == 0) {
-		wpa_printf(MSG_DEBUG, "nl80211: Remain-on-channel cookie "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Remain-on-channel cookie "
 			   "0x%llx for freq=%u MHz duration=%u",
 			   (long long unsigned int) cookie, freq, duration);
 		drv->remain_on_chan_cookie = cookie;
 		drv->pending_remain_on_chan = 1;
 		return 0;
 	}
-	wpa_printf(MSG_DEBUG, "nl80211: Failed to request remain-on-channel "
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Failed to request remain-on-channel "
 		   "(freq=%d duration=%u): %d (%s)",
 		   freq, duration, ret, strerror(-ret));
 	return -1;
@@ -9659,12 +9652,12 @@ static int wpa_driver_nl80211_cancel_remain_on_channel(void *priv)
 	int ret;
 
 	if (!drv->pending_remain_on_chan) {
-		wpa_printf(MSG_DEBUG, "nl80211: No pending remain-on-channel "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "No pending remain-on-channel "
 			   "to cancel");
 		return -1;
 	}
 
-	wpa_printf(MSG_DEBUG, "nl80211: Cancel remain-on-channel with cookie "
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Cancel remain-on-channel with cookie "
 		   "0x%llx",
 		   (long long unsigned int) drv->remain_on_chan_cookie);
 
@@ -9678,7 +9671,7 @@ static int wpa_driver_nl80211_cancel_remain_on_channel(void *priv)
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret == 0)
 		return 0;
-	wpa_printf(MSG_DEBUG, "nl80211: Failed to cancel remain-on-channel: "
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Failed to cancel remain-on-channel: "
 		   "%d (%s)", ret, strerror(-ret));
 	return -1;
 }
@@ -9696,11 +9689,11 @@ static int wpa_driver_nl80211_probe_req_report(struct i802_bss *bss, int report)
 			 * Do not disable Probe Request reporting that was
 			 * enabled in nl80211_setup_ap().
 			 */
-			wpa_printf(MSG_DEBUG, "nl80211: Skip disabling of "
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Skip disabling of "
 				   "Probe Request reporting nl_preq=%p while "
 				   "in AP mode", bss->nl_preq);
 		} else if (bss->nl_preq) {
-			wpa_printf(MSG_DEBUG, "nl80211: Disable Probe Request "
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Disable Probe Request "
 				   "reporting nl_preq=%p", bss->nl_preq);
 			nl80211_destroy_eloop_handle(&bss->nl_preq, 0);
 		}
@@ -9708,15 +9701,15 @@ static int wpa_driver_nl80211_probe_req_report(struct i802_bss *bss, int report)
 	}
 
 	if (bss->nl_preq) {
-		wpa_printf(MSG_DEBUG, "nl80211: Probe Request reporting "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Probe Request reporting "
 			   "already on! nl_preq=%p", bss->nl_preq);
 		return 0;
 	}
 
-	bss->nl_preq = nl_create_handle(drv->global->nl_cb, "preq");
+	bss->nl_preq = nl_create_handle(drv->global->nl_cb, "preq", drv->ctx);
 	if (bss->nl_preq == NULL)
 		return -1;
-	wpa_printf(MSG_DEBUG, "nl80211: Enable Probe Request "
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Enable Probe Request "
 		   "reporting nl_preq=%p", bss->nl_preq);
 
 	if (nl80211_register_frame(bss, bss->nl_preq,
@@ -9727,7 +9720,7 @@ static int wpa_driver_nl80211_probe_req_report(struct i802_bss *bss, int report)
 
 	nl80211_register_eloop_read(&bss->nl_preq,
 				    wpa_driver_nl80211_event_receive,
-				    bss->nl_cb, 0);
+				    bss->nl_cb, 0, drv->ctx);
 
 	return 0;
 
@@ -9744,8 +9737,8 @@ static int nl80211_disable_11b_rates(struct wpa_driver_nl80211_data *drv,
 	struct nlattr *bands, *band;
 	int ret;
 
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: NL80211_CMD_SET_TX_BITRATE_MASK (ifindex=%d %s)",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "NL80211_CMD_SET_TX_BITRATE_MASK (ifindex=%d %s)",
 		   ifindex, disabled ? "NL80211_TXRATE_LEGACY=OFDM-only" :
 		   "no NL80211_TXRATE_LEGACY constraint");
 
@@ -9774,7 +9767,7 @@ static int nl80211_disable_11b_rates(struct wpa_driver_nl80211_data *drv,
 
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret) {
-		wpa_printf(MSG_DEBUG, "nl80211: Set TX rates failed: ret=%d "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Set TX rates failed: ret=%d "
 			   "(%s)", ret, strerror(-ret));
 	} else
 		drv->disabled_11b_rates = disabled;
@@ -9789,12 +9782,12 @@ fail:
 
 void nl80211_update_active_links(struct i802_bss *bss, int link_id)
 {
-	wpa_printf(MSG_DEBUG, "nl80211: Update link (ifindex=%d link_id=%u)",
+	hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Update link (ifindex=%d link_id=%u)",
 		   bss->ifindex, link_id);
 
 	if (!(bss->active_links & BIT(link_id))) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: MLD: Update link: Link not found");
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "MLD: Update link: Link not found");
 		return;
 	}
 
@@ -9813,12 +9806,12 @@ int nl80211_remove_link(struct i802_bss *bss, int link_id)
 	u8 link_addr[ETH_ALEN];
 	size_t i;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Remove link (ifindex=%d link_id=%u)",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Remove link (ifindex=%d link_id=%u)",
 		   bss->ifindex, link_id);
 
 	if (!(bss->valid_links & BIT(link_id))) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: MLD: remove link: Link not found");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "MLD: remove link: Link not found");
 		return -1;
 	}
 
@@ -9859,15 +9852,15 @@ int nl80211_remove_link(struct i802_bss *bss, int link_id)
 	if (!msg ||
 	    nla_put_u8(msg, NL80211_ATTR_MLO_LINK_ID, link_id)) {
 		nlmsg_free(msg);
-		wpa_printf(MSG_ERROR,
-			   "nl80211: remove link (%d) failed", link_id);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			   "remove link (%d) failed", link_id);
 		return -1;
 	}
 
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret)
-		wpa_printf(MSG_ERROR,
-			   "nl80211: remove link (%d) failed. ret=%d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			   "remove link (%d) failed. ret=%d (%s)",
 			   link_id, ret, strerror(-ret));
 
 	if (drv->rtnl_sk)
@@ -9963,7 +9956,7 @@ static void wpa_driver_nl80211_resume(void *priv)
 	enum nl80211_iftype nlmode = nl80211_get_ifmode(bss);
 
 	if (i802_set_iface_flags(bss, 1))
-		wpa_printf(MSG_DEBUG, "nl80211: Failed to set interface up on resume event");
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Failed to set interface up on resume event");
 
 	if (is_p2p_net_interface(nlmode))
 		nl80211_disable_11b_rates(bss->drv, bss->drv->ifindex, 1);
@@ -9977,7 +9970,7 @@ static int nl80211_signal_monitor(void *priv, int threshold, int hysteresis)
 	struct nl_msg *msg;
 	struct nlattr *cqm;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Signal monitor threshold=%d "
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Signal monitor threshold=%d "
 		   "hysteresis=%d", threshold, hysteresis);
 
 	if (!(msg = nl80211_bss_msg(bss, 0, NL80211_CMD_SET_CQM)) ||
@@ -10064,21 +10057,27 @@ static int get_links_noise(struct nl_msg *msg, void *arg)
 		[NL80211_SURVEY_INFO_NOISE] = { .type = NLA_U8 },
 	};
 	struct wpa_mlo_signal_info *mlo_sig = arg;
+	void* log_ctx = NULL;
 	int i;
+
+	for_each_link(mlo_sig->valid_links, i) {
+		log_ctx = mlo_sig->links[i].log_ctx;
+		break;
+	}
 
 	nla_parse(tb, NL80211_ATTR_MAX, genlmsg_attrdata(gnlh, 0),
 		  genlmsg_attrlen(gnlh, 0), NULL);
 
 	if (!tb[NL80211_ATTR_SURVEY_INFO]) {
-		wpa_printf(MSG_DEBUG, "nl80211: Survey data missing");
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Survey data missing");
 		return NL_SKIP;
 	}
 
 	if (nla_parse_nested(sinfo, NL80211_SURVEY_INFO_MAX,
 			     tb[NL80211_ATTR_SURVEY_INFO],
 			     survey_policy)) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Failed to parse nested attributes");
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Failed to parse nested attributes");
 		return NL_SKIP;
 	}
 
@@ -10211,11 +10210,11 @@ static int nl80211_set_param(void *priv, const char *param)
 
 	if (param == NULL)
 		return 0;
-	wpa_printf(MSG_DEBUG, "nl80211: driver param='%s'", param);
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "driver param='%s'", param);
 
 #ifdef CONFIG_P2P
 	if (os_strstr(param, "use_p2p_group_interface=1")) {
-		wpa_printf(MSG_DEBUG, "nl80211: Use separate P2P group "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Use separate P2P group "
 			   "interface");
 		drv->capa.flags |= WPA_DRIVER_FLAGS_P2P_CONCURRENT;
 		drv->capa.flags |= WPA_DRIVER_FLAGS_P2P_MGMT_AND_NON_P2P;
@@ -10265,8 +10264,8 @@ static int nl80211_set_param(void *priv, const char *param)
 		    !is_mesh_interface(drv->nlmode)) {
 			nl80211_mgmt_unsubscribe(bss, "no_rrm=1");
 			if (nl80211_mgmt_subscribe_non_ap(bss) < 0)
-				wpa_printf(MSG_DEBUG,
-					   "nl80211: Failed to re-register Action frame processing - ignore for now");
+				hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+					   "Failed to re-register Action frame processing - ignore for now");
 		}
 	}
 
@@ -10316,7 +10315,7 @@ static void * nl80211_global_init(void *ctx)
 	struct utsname name;
 
 	if (uname(&name) == 0) {
-		wpa_printf(MSG_DEBUG, "nl80211: Kernel version: %s %s (%s; %s)",
+		hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Kernel version: %s %s (%s; %s)",
 			   name.sysname, name.release,
 			   name.version, name.machine);
 	}
@@ -10347,7 +10346,7 @@ static void * nl80211_global_init(void *ctx)
 
 	global->ioctl_sock = socket(PF_INET, SOCK_DGRAM, 0);
 	if (global->ioctl_sock < 0) {
-		wpa_printf(MSG_ERROR, "nl80211: socket(PF_INET,SOCK_DGRAM) failed: %s",
+		hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "socket(PF_INET,SOCK_DGRAM) failed: %s",
 			   strerror(errno));
 		goto err;
 	}
@@ -10366,7 +10365,7 @@ static void nl80211_global_deinit(void *priv)
 	if (global == NULL)
 		return;
 	if (!dl_list_empty(&global->interfaces)) {
-		wpa_printf(MSG_ERROR, "nl80211: %u interface(s) remain at "
+		hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "%u interface(s) remain at "
 			   "nl80211_global_deinit",
 			   dl_list_len(&global->interfaces));
 	}
@@ -10402,8 +10401,8 @@ static int nl80211_pmkid(struct i802_bss *bss, int cmd,
 	struct nl_msg *msg;
 
 	if (cmd == NL80211_CMD_SET_PMKSA)
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: NL80211_CMD_SET_PMKSA with skip_pmk=%s pmk_len=%zu",
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "NL80211_CMD_SET_PMKSA with skip_pmk=%s pmk_len=%zu",
 			   skip_pmk ? "true" : "false", params->pmk_len);
 
 	if (!(msg = nl80211_bss_msg(bss, 0, cmd)) ||
@@ -10443,11 +10442,11 @@ static int nl80211_add_pmkid(void *priv, struct wpa_pmkid_params *params)
 	int ret;
 
 	if (params->bssid)
-		wpa_printf(MSG_DEBUG, "nl80211: Add PMKID for " MACSTR,
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Add PMKID for " MACSTR,
 			   MAC2STR(params->bssid));
 	else if (params->fils_cache_id && params->ssid_len) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Add PMKSA for cache id %02x%02x SSID %s",
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Add PMKSA for cache id %02x%02x SSID %s",
 			   params->fils_cache_id[0], params->fils_cache_id[1],
 			   wpa_ssid_txt(params->ssid, params->ssid_len));
 	}
@@ -10462,8 +10461,8 @@ static int nl80211_add_pmkid(void *priv, struct wpa_pmkid_params *params)
 	    params->pmk_len > LEGACY_PMK_MAX_LEN)
 		ret = nl80211_pmkid(bss, NL80211_CMD_SET_PMKSA, params, true);
 	if (ret < 0) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: NL80211_CMD_SET_PMKSA failed: %d (%s)",
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "NL80211_CMD_SET_PMKSA failed: %d (%s)",
 			   ret, strerror(-ret));
 	}
 
@@ -10477,19 +10476,19 @@ static int nl80211_remove_pmkid(void *priv, struct wpa_pmkid_params *params)
 	int ret;
 
 	if (params->bssid)
-		wpa_printf(MSG_DEBUG, "nl80211: Delete PMKID for " MACSTR,
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Delete PMKID for " MACSTR,
 			   MAC2STR(params->bssid));
 	else if (params->fils_cache_id && params->ssid_len) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Delete PMKSA for cache id %02x%02x SSID %s",
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Delete PMKSA for cache id %02x%02x SSID %s",
 			   params->fils_cache_id[0], params->fils_cache_id[1],
 			   wpa_ssid_txt(params->ssid, params->ssid_len));
 	}
 
 	ret = nl80211_pmkid(bss, NL80211_CMD_DEL_PMKSA, params, true);
 	if (ret < 0) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: NL80211_CMD_DEL_PMKSA failed: %d (%s)",
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "NL80211_CMD_DEL_PMKSA failed: %d (%s)",
 			   ret, strerror(-ret));
 	}
 
@@ -10502,7 +10501,7 @@ static int nl80211_flush_pmkid(void *priv)
 	struct i802_bss *bss = priv;
 	struct nl_msg *msg;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Flush PMKIDs");
+	hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Flush PMKIDs");
 	msg = nl80211_bss_msg(bss, 0, NL80211_CMD_FLUSH_PMKSA);
 	if (!msg)
 		return -ENOBUFS;
@@ -10526,7 +10525,7 @@ static void clean_survey_results(struct survey_results *survey_results)
 
 
 static void add_survey(struct nlattr **sinfo, u32 ifidx,
-		       struct dl_list *survey_list)
+		       struct dl_list *survey_list, void* log_ctx)
 {
 	struct freq_survey *survey;
 
@@ -10568,14 +10567,15 @@ static void add_survey(struct nlattr **sinfo, u32 ifidx,
 		survey->filled |= SURVEY_HAS_CHAN_TIME_TX;
 	}
 
-	wpa_printf(MSG_DEBUG, "nl80211: Freq survey dump event (freq=%d MHz noise=%d channel_time=%ld busy_time=%ld tx_time=%ld rx_time=%ld filled=%04x)",
-		   survey->freq,
-		   survey->nf,
-		   (unsigned long int) survey->channel_time,
-		   (unsigned long int) survey->channel_time_busy,
-		   (unsigned long int) survey->channel_time_tx,
-		   (unsigned long int) survey->channel_time_rx,
-		   survey->filled);
+	hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		"Freq survey dump event (freq=%d MHz noise=%d channel_time=%ld busy_time=%ld tx_time=%ld rx_time=%ld filled=%04x)",
+		survey->freq,
+		survey->nf,
+		(unsigned long int) survey->channel_time,
+		(unsigned long int) survey->channel_time_busy,
+		(unsigned long int) survey->channel_time_tx,
+		(unsigned long int) survey->channel_time_rx,
+		survey->filled);
 
 	dl_list_add_tail(survey_list, &survey->list);
 }
@@ -10597,6 +10597,10 @@ static int survey_handler(struct nl_msg *msg, void *arg)
 	struct genlmsghdr *gnlh = nlmsg_data(nlmsg_hdr(msg));
 	struct nlattr *sinfo[NL80211_SURVEY_INFO_MAX + 1];
 	struct survey_results *survey_results;
+	struct {
+		struct survey_results *sr;
+		void* log_ctx;
+	} *cb_data = arg;
 	u32 surveyed_freq = 0;
 	u32 ifidx;
 
@@ -10605,7 +10609,7 @@ static int survey_handler(struct nl_msg *msg, void *arg)
 		[NL80211_SURVEY_INFO_NOISE] = { .type = NLA_U8 },
 	};
 
-	survey_results = (struct survey_results *) arg;
+	survey_results = cb_data->sr;
 
 	nla_parse(tb, NL80211_ATTR_MAX, genlmsg_attrdata(gnlh, 0),
 		  genlmsg_attrlen(gnlh, 0), NULL);
@@ -10624,7 +10628,7 @@ static int survey_handler(struct nl_msg *msg, void *arg)
 		return NL_SKIP;
 
 	if (!sinfo[NL80211_SURVEY_INFO_FREQUENCY]) {
-		wpa_printf(MSG_ERROR, "nl80211: Invalid survey data");
+		hostapd_logger(cb_data->log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "Invalid survey data");
 		return NL_SKIP;
 	}
 
@@ -10636,12 +10640,12 @@ static int survey_handler(struct nl_msg *msg, void *arg)
 
 	if (survey_results->freq_filter &&
 	    survey_results->freq_filter != surveyed_freq) {
-		wpa_printf(MSG_EXCESSIVE, "nl80211: Ignoring survey data for freq %d MHz",
-			   surveyed_freq);
+		hostapd_logger(cb_data->log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_EXCESSIVE,
+			"Ignoring survey data for freq %d MHz", surveyed_freq);
 		return NL_SKIP;
 	}
 
-	add_survey(sinfo, ifidx, &survey_results->survey_list);
+	add_survey(sinfo, ifidx, &survey_results->survey_list, cb_data->log_ctx);
 
 	return NL_SKIP;
 }
@@ -10654,14 +10658,18 @@ static int wpa_driver_nl80211_get_survey(void *priv, unsigned int freq)
 	struct nl_msg *msg;
 	int err;
 	union wpa_event_data data;
-	struct survey_results *survey_results;
+	struct {
+		struct survey_results *survey_results;
+		void* log_ctx;
+	} cb_data;
 	void *ctx = (bss->scan_link && bss->scan_link->ctx) ?
 		bss->scan_link->ctx : bss->ctx;
 
 	os_memset(&data, 0, sizeof(data));
-	survey_results = &data.survey_results;
+	cb_data.survey_results = &data.survey_results;
+	cb_data.log_ctx = drv->ctx;
 
-	dl_list_init(&survey_results->survey_list);
+	dl_list_init(&cb_data.survey_results->survey_list);
 
 	msg = nl80211_bss_msg(bss, NLM_F_DUMP, NL80211_CMD_GET_SURVEY);
 	if (!msg)
@@ -10671,17 +10679,16 @@ static int wpa_driver_nl80211_get_survey(void *priv, unsigned int freq)
 		data.survey_results.freq_filter = freq;
 
 	do {
-		wpa_printf(MSG_DEBUG, "nl80211: Fetch survey data");
-		err = send_and_recv_resp(drv, msg, survey_handler,
-					 survey_results);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Fetch survey data");
+		err = send_and_recv_resp(drv, msg, survey_handler, &cb_data);
 	} while (err > 0);
 
 	if (err)
-		wpa_printf(MSG_ERROR, "nl80211: Failed to process survey data");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "Failed to process survey data");
 	else
 		wpa_supplicant_event(ctx, EVENT_SURVEY, &data);
 
-	clean_survey_results(survey_results);
+	clean_survey_results(cb_data.survey_results);
 	return err;
 }
 
@@ -10699,7 +10706,7 @@ static void nl80211_set_rekey_info(void *priv, const u8 *kek, size_t kek_len,
 	if (!drv->set_rekey_offload)
 		return;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Set rekey offload");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Set rekey offload");
 	if (!(msg = nl80211_bss_msg(bss, 0, NL80211_CMD_SET_REKEY_OFFLOAD)) ||
 	    !(replay_nested = nla_nest_start(msg, NL80211_ATTR_REKEY_DATA)) ||
 	    nla_put(msg, NL80211_REKEY_DATA_KEK, kek_len, kek) ||
@@ -10715,8 +10722,8 @@ static void nl80211_set_rekey_info(void *priv, const u8 *kek, size_t kek_len,
 
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret == -EOPNOTSUPP) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Driver does not support rekey offload");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Driver does not support rekey offload");
 		drv->set_rekey_offload = 0;
 	}
 }
@@ -10756,8 +10763,8 @@ static void nl80211_send_null_frame(struct i802_bss *bss, const u8 *own_addr,
 
 	if (wpa_driver_nl80211_send_mlme(bss, (u8 *) &nulldata, size, 0, 0, 0,
 					 0, 0, NULL, 0, 0, -1) < 0)
-		wpa_printf(MSG_DEBUG, "nl80211_send_null_frame: Failed to "
-			   "send poll frame");
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			"nl80211_send_null_frame: Failed to send poll frame");
 }
 
 static void nl80211_poll_client(void *priv, const u8 *own_addr, const u8 *addr,
@@ -10782,12 +10789,12 @@ static void nl80211_poll_client(void *priv, const u8 *own_addr, const u8 *addr,
 
 	ret = send_and_recv_resp(drv, msg, cookie_handler, &cookie);
 	if (ret < 0) {
-		wpa_printf(MSG_DEBUG, "nl80211: Client probe request for "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Client probe request for "
 			   MACSTR " failed: ret=%d (%s)",
 			   MAC2STR(addr), ret, strerror(-ret));
 	} else {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Client probe request addr=" MACSTR
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Client probe request addr=" MACSTR
 			   " cookie=%llu", MAC2STR(addr),
 			   (long long unsigned int) cookie);
 	}
@@ -10808,8 +10815,8 @@ static int nl80211_set_power_save(struct i802_bss *bss, int enabled)
 
 	ret = send_and_recv_cmd(bss->drv, msg);
 	if (ret < 0) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Setting PS state %s failed: %d (%s)",
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Setting PS state %s failed: %d (%s)",
 			   enabled ? "enabled" : "disabled",
 			   ret, strerror(-ret));
 	}
@@ -10822,7 +10829,7 @@ static int nl80211_set_p2p_powersave(void *priv, int legacy_ps, int opp_ps,
 {
 	struct i802_bss *bss = priv;
 
-	wpa_printf(MSG_DEBUG, "nl80211: set_p2p_powersave (legacy_ps=%d "
+	hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "set_p2p_powersave (legacy_ps=%d "
 		   "opp_ps=%d ctwindow=%d)", legacy_ps, opp_ps, ctwindow);
 
 	if (opp_ps != -1 || ctwindow != -1) {
@@ -10850,25 +10857,25 @@ static int nl80211_start_radar_detection(void *priv,
 	struct nl_msg *msg;
 	int ret;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Start radar detection (CAC) %d MHz (ht_enabled=%d, vht_enabled=%d, he_enabled=%d, bandwidth=%d MHz, cf1=%d MHz, cf2=%d MHz)",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Start radar detection (CAC) %d MHz (ht_enabled=%d, vht_enabled=%d, he_enabled=%d, bandwidth=%d MHz, cf1=%d MHz, cf2=%d MHz)",
 		   freq->freq, freq->ht_enabled, freq->vht_enabled, freq->he_enabled,
 		   freq->bandwidth, freq->center_freq1, freq->center_freq2);
 
 	if (!(drv->capa.flags & WPA_DRIVER_FLAGS_RADAR)) {
-		wpa_printf(MSG_DEBUG, "nl80211: Driver does not support radar "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Driver does not support radar "
 			   "detection");
 		return -1;
 	}
 
 	if (!(msg = nl80211_bss_msg(bss, 0, NL80211_CMD_RADAR_DETECT)) ||
-	    nl80211_put_freq_params(msg, freq) < 0) {
+	    nl80211_put_freq_params(msg, freq, drv->ctx) < 0) {
 		nlmsg_free(msg);
 		return -1;
 	}
 
 	if (nl80211_link_valid(bss->valid_links, freq->link_id)) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Radar detection (CAC) on link_id=%d",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Radar detection (CAC) on link_id=%d",
 			   freq->link_id);
 
 		if (nla_put_u8(msg, NL80211_ATTR_MLO_LINK_ID, freq->link_id)) {
@@ -10883,7 +10890,7 @@ static int nl80211_start_radar_detection(void *priv,
 		return 0;
 	}
 
-	wpa_printf(MSG_DEBUG, "nl80211: Failed to start radar detection: "
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Failed to start radar detection: "
 		   "%d (%s)", ret, strerror(-ret));
 	return -1;
 }
@@ -10920,7 +10927,7 @@ nl80211_tdls_set_discovery_resp_link(struct wpa_driver_nl80211_data *drv,
 	struct nl_msg *msg;
 	struct nlattr *params;
 
-	wpa_printf(MSG_DEBUG, "nl80211: TDLS Discovery Response Tx link ID %u",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "TDLS Discovery Response Tx link ID %u",
 		   link_id);
 
 	if (!(msg = nl80211_drv_msg(drv, 0, NL80211_CMD_VENDOR)) ||
@@ -10931,7 +10938,7 @@ nl80211_tdls_set_discovery_resp_link(struct wpa_driver_nl80211_data *drv,
 	    !(params = nla_nest_start(msg, NL80211_ATTR_VENDOR_DATA)) ||
 	    nla_put_u8(msg, QCA_WLAN_VENDOR_ATTR_TDLS_DISC_RSP_EXT_TX_LINK,
 		       link_id)) {
-		wpa_printf(MSG_ERROR,
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
 			   "%s: err in adding vendor_cmd and vendor_data",
 			   __func__);
 		nlmsg_free(msg);
@@ -10941,8 +10948,8 @@ nl80211_tdls_set_discovery_resp_link(struct wpa_driver_nl80211_data *drv,
 
 	return send_and_recv_cmd(drv, msg);
 #else /* CONFIG_DRIVER_NL80211_QCA */
-	wpa_printf(MSG_ERROR,
-		   "nl80211: Setting TX link for TDLS Discovery Response not supported");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+		   "Setting TX link for TDLS Discovery Response not supported");
 	return -1;
 #endif /* CONFIG_DRIVER_NL80211_QCA */
 }
@@ -11033,7 +11040,7 @@ static int nl80211_tdls_oper(void *priv, enum tdls_oper oper, const u8 *peer)
 	}
 
 	res = send_and_recv_cmd(drv, msg);
-	wpa_printf(MSG_DEBUG, "nl80211: TDLS_OPER: oper=%d mac=" MACSTR
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "TDLS_OPER: oper=%d mac=" MACSTR
 		   " --> res=%d (%s)", nl80211_oper, MAC2STR(peer), res,
 		   strerror(-res));
 	return res;
@@ -11053,16 +11060,16 @@ nl80211_tdls_enable_channel_switch(void *priv, const u8 *addr, u8 oper_class,
 	    !(drv->capa.flags & WPA_DRIVER_FLAGS_TDLS_CHANNEL_SWITCH))
 		return -EOPNOTSUPP;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Enable TDLS channel switch " MACSTR
+	hostapd_logger(get_log_context(drv), addr, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Enable TDLS channel switch " MACSTR
 		   " oper_class=%u freq=%u",
 		   MAC2STR(addr), oper_class, params->freq);
 	msg = nl80211_cmd_msg(bss, 0, NL80211_CMD_TDLS_CHANNEL_SWITCH);
 	if (!msg ||
 	    nla_put(msg, NL80211_ATTR_MAC, ETH_ALEN, addr) ||
 	    nla_put_u8(msg, NL80211_ATTR_OPER_CLASS, oper_class) ||
-	    (ret = nl80211_put_freq_params(msg, params))) {
+	    (ret = nl80211_put_freq_params(msg, params, drv->ctx))) {
 		nlmsg_free(msg);
-		wpa_printf(MSG_DEBUG, "nl80211: Could not build TDLS chan switch");
+		hostapd_logger(get_log_context(drv), addr, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Could not build TDLS chan switch");
 		return ret;
 	}
 
@@ -11081,14 +11088,14 @@ nl80211_tdls_disable_channel_switch(void *priv, const u8 *addr)
 	    !(drv->capa.flags & WPA_DRIVER_FLAGS_TDLS_CHANNEL_SWITCH))
 		return -EOPNOTSUPP;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Disable TDLS channel switch " MACSTR,
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Disable TDLS channel switch " MACSTR,
 		   MAC2STR(addr));
 	msg = nl80211_cmd_msg(bss, 0, NL80211_CMD_TDLS_CANCEL_CHANNEL_SWITCH);
 	if (!msg ||
 	    nla_put(msg, NL80211_ATTR_MAC, ETH_ALEN, addr)) {
 		nlmsg_free(msg);
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Could not build TDLS cancel chan switch");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Could not build TDLS cancel chan switch");
 		return -ENOBUFS;
 	}
 
@@ -11171,8 +11178,8 @@ static int driver_nl80211_link_remove(void *priv, enum wpa_driver_if_type type,
 	if (type != WPA_IF_AP_BSS)
 		return -1;
 
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: Teardown AP(%s) link %d (type=%d ifname=%s links=0x%x)",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "Teardown AP(%s) link %d (type=%d ifname=%s links=0x%x)",
 		   bss->ifname, link_id, type, ifname, bss->valid_links);
 
 	nl80211_remove_link(bss, link_id);
@@ -11189,8 +11196,8 @@ static int driver_nl80211_link_remove(void *priv, enum wpa_driver_if_type type,
 	if (!bss->valid_links) {
 		void *ctx = bss->ctx;
 
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: No more links remaining, so remove interface");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "No more links remaining, so remove interface");
 		ret = wpa_driver_nl80211_if_remove(bss, type, ifname);
 		if (ret)
 			return ret;
@@ -11351,7 +11358,7 @@ static int wpa_driver_nl80211_update_ft_ies(void *priv, const u8 *md,
 	struct wpa_driver_nl80211_data *drv = bss->drv;
 	u16 mdid = WPA_GET_LE16(md);
 
-	wpa_printf(MSG_DEBUG, "nl80211: Updating FT IEs");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Updating FT IEs");
 	if (!(msg = nl80211_bss_msg(bss, 0, NL80211_CMD_UPDATE_FT_IES)) ||
 	    nla_put(msg, NL80211_ATTR_IE, ies_len, ies) ||
 	    nla_put_u16(msg, NL80211_ATTR_MDID, mdid)) {
@@ -11361,7 +11368,7 @@ static int wpa_driver_nl80211_update_ft_ies(void *priv, const u8 *md,
 
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret) {
-		wpa_printf(MSG_DEBUG, "nl80211: update_ft_ies failed "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "update_ft_ies failed "
 			   "err=%d (%s)", ret, strerror(-ret));
 	}
 
@@ -11377,7 +11384,7 @@ static int nl80211_update_dh_ie(void *priv, const u8 *peer_mac,
 	struct i802_bss *bss = priv;
 	struct wpa_driver_nl80211_data *drv = bss->drv;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Updating DH IE peer: " MACSTR
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Updating DH IE peer: " MACSTR
 		   " reason %u", MAC2STR(peer_mac), reason_code);
 	if (!(msg = nl80211_bss_msg(bss, 0, NL80211_CMD_UPDATE_OWE_INFO)) ||
 	    nla_put(msg, NL80211_ATTR_MAC, ETH_ALEN, peer_mac) ||
@@ -11389,8 +11396,8 @@ static int nl80211_update_dh_ie(void *priv, const u8 *peer_mac,
 
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: update_dh_ie failed err=%d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "update_dh_ie failed err=%d (%s)",
 			   ret, strerror(-ret));
 	}
 
@@ -11689,8 +11696,8 @@ static int nl80211_switch_channel(void *priv, struct csa_settings *settings)
 	int csa_off_len = 0;
 	int i;
 
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: Channel switch request (cs_count=%u block_tx=%u freq=%d channel=%d sec_channel_offset=%d width=%d cf1=%d cf2=%d puncturing_bitmap=0x%04x link_id=%d%s%s%s)",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "Channel switch request (cs_count=%u block_tx=%u freq=%d channel=%d sec_channel_offset=%d width=%d cf1=%d cf2=%d puncturing_bitmap=0x%04x link_id=%d%s%s%s)",
 		   settings->cs_count, settings->block_tx,
 		   settings->freq_params.freq,
 		   settings->freq_params.channel,
@@ -11705,7 +11712,7 @@ static int nl80211_switch_channel(void *priv, struct csa_settings *settings)
 		   settings->freq_params.he_enabled ? " he" : "");
 
 	if (!(drv->capa.flags & WPA_DRIVER_FLAGS_AP_CSA)) {
-		wpa_printf(MSG_DEBUG, "nl80211: Driver does not support channel switch command");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Driver does not support channel switch command");
 		return -EOPNOTSUPP;
 	}
 
@@ -11733,15 +11740,15 @@ static int nl80211_switch_channel(void *priv, struct csa_settings *settings)
 		   settings->counter_offset_beacon[0]) {
 		csa_off_len = 2;
 	} else {
-		wpa_printf(MSG_ERROR, "nl80211: No CSA counters provided");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "No CSA counters provided");
 		return -EINVAL;
 	}
 
 	/* Check CSA counters validity */
 	if (drv->capa.max_csa_counters &&
 	    csa_off_len > drv->capa.max_csa_counters) {
-		wpa_printf(MSG_ERROR,
-			   "nl80211: Too many CSA counters provided");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			   "Too many CSA counters provided");
 		return -EINVAL;
 	}
 
@@ -11768,7 +11775,7 @@ static int nl80211_switch_channel(void *priv, struct csa_settings *settings)
 	if (!(msg = nl80211_bss_msg(bss, 0, NL80211_CMD_CHANNEL_SWITCH)) ||
 	    nla_put_u32(msg, NL80211_ATTR_CH_SWITCH_COUNT,
 			settings->cs_count) ||
-	    (ret = nl80211_put_freq_params(msg, &settings->freq_params)) ||
+	    (ret = nl80211_put_freq_params(msg, &settings->freq_params, drv->ctx)) ||
 	    (settings->block_tx &&
 	     nla_put_flag(msg, NL80211_ATTR_CH_SWITCH_BLOCK_TX)) ||
 	    (settings->freq_params.punct_bitmap &&
@@ -11815,7 +11822,7 @@ static int nl80211_switch_channel(void *priv, struct csa_settings *settings)
 
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret) {
-		wpa_printf(MSG_DEBUG, "nl80211: switch_channel failed err=%d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "switch_channel failed err=%d (%s)",
 			   ret, strerror(-ret));
 	}
 	return ret;
@@ -11824,7 +11831,7 @@ fail:
 	ret = -ENOBUFS;
 error:
 	nlmsg_free(msg);
-	wpa_printf(MSG_DEBUG, "nl80211: Could not build channel switch request");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Could not build channel switch request");
 	return ret;
 }
 
@@ -11838,8 +11845,8 @@ static int nl80211_switch_color(void *priv, struct cca_settings *settings)
 	struct nl_msg *msg;
 	int ret = -ENOBUFS;
 
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: Color change request (cca_count=%u color=%d)",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "Color change request (cca_count=%u color=%d)",
 		   settings->cca_count, settings->cca_color);
 
 	if (drv->nlmode != NL80211_IFTYPE_AP)
@@ -11903,8 +11910,8 @@ static int nl80211_switch_color(void *priv, struct cca_settings *settings)
 
 #ifdef CONFIG_IEEE80211BE
 	if (nl80211_link_valid(bss->valid_links, settings->link_id)) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Color change request on link_id=%d",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Color change request on link_id=%d",
 			   settings->link_id);
 
 		if (nla_put_u8(msg, NL80211_ATTR_MLO_LINK_ID,
@@ -11917,15 +11924,15 @@ static int nl80211_switch_color(void *priv, struct cca_settings *settings)
 
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: switch_color failed err=%d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "switch_color failed err=%d (%s)",
 			   ret, strerror(-ret));
 	}
 	return ret;
 
 error:
 	nlmsg_free(msg);
-	wpa_printf(MSG_DEBUG, "nl80211: Could not build color switch request");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Could not build color switch request");
 	return ret;
 }
 #endif /* CONFIG_IEEE80211AX */
@@ -11939,8 +11946,8 @@ static int nl80211_add_ts(void *priv, u8 tsid, const u8 *addr,
 	struct nl_msg *msg;
 	int ret;
 
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: add_ts request: tsid=%u admitted_time=%u up=%d",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "add_ts request: tsid=%u admitted_time=%u up=%d",
 		   tsid, admitted_time, user_priority);
 
 	if (!is_sta_interface(drv->nlmode))
@@ -11958,7 +11965,7 @@ static int nl80211_add_ts(void *priv, u8 tsid, const u8 *addr,
 
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret)
-		wpa_printf(MSG_DEBUG, "nl80211: add_ts failed err=%d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "add_ts failed err=%d (%s)",
 			   ret, strerror(-ret));
 	return ret;
 }
@@ -11971,7 +11978,7 @@ static int nl80211_del_ts(void *priv, u8 tsid, const u8 *addr)
 	struct nl_msg *msg;
 	int ret;
 
-	wpa_printf(MSG_DEBUG, "nl80211: del_ts request: tsid=%u", tsid);
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "del_ts request: tsid=%u", tsid);
 
 	if (!is_sta_interface(drv->nlmode))
 		return -ENOTSUP;
@@ -11985,7 +11992,7 @@ static int nl80211_del_ts(void *priv, u8 tsid, const u8 *addr)
 
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret)
-		wpa_printf(MSG_DEBUG, "nl80211: del_ts failed err=%d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "del_ts failed err=%d (%s)",
 			   ret, strerror(-ret));
 	return ret;
 }
@@ -12001,7 +12008,7 @@ static int cmd_reply_handler(struct nl_msg *msg, void *arg)
 		return NL_SKIP;
 
 	if ((size_t) genlmsg_attrlen(gnlh, 0) > wpabuf_tailroom(buf)) {
-		wpa_printf(MSG_INFO, "nl80211: insufficient buffer space for reply");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO, "insufficient buffer space for reply");
 		return NL_SKIP;
 	}
 
@@ -12032,7 +12039,8 @@ static int vendor_reply_handler(struct nl_msg *msg, void *arg)
 		return NL_SKIP;
 
 	if ((size_t) nla_len(nl_vendor_reply) > wpabuf_tailroom(buf)) {
-		wpa_printf(MSG_INFO, "nl80211: Vendor command: insufficient buffer space for reply");
+		hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_WARNING,
+			"Vendor command: insufficient buffer space for reply");
 		return NL_SKIP;
 	}
 
@@ -12090,7 +12098,7 @@ static int nl80211_vendor_cmd(void *priv, unsigned int vendor_id,
 		ret = send_and_recv(drv, bss->nl_connect, msg,
 				    cmd_reply_handler, buf, NULL, NULL, NULL);
 		if (ret)
-			wpa_printf(MSG_DEBUG, "nl80211: command failed err=%d",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "command failed err=%d",
 				   ret);
 		return ret;
 	}
@@ -12114,7 +12122,7 @@ static int nl80211_vendor_cmd(void *priv, unsigned int vendor_id,
 
 	ret = send_and_recv_resp(drv, msg, vendor_reply_handler, buf);
 	if (ret)
-		wpa_printf(MSG_DEBUG, "nl80211: vendor command failed err=%d",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "vendor command failed err=%d",
 			   ret);
 	return ret;
 
@@ -12132,7 +12140,7 @@ static int nl80211_set_qos_map(void *priv, const u8 *qos_map_set,
 	struct nl_msg *msg;
 	int ret;
 
-	wpa_hexdump(MSG_DEBUG, "nl80211: Setting QoS Map",
+	wpa_hexdump("nl80211: Setting QoS Map",
 		    qos_map_set, qos_map_set_len);
 
 	if (!(msg = nl80211_cmd_msg(bss, 0, NL80211_CMD_SET_QOS_MAP)) ||
@@ -12143,7 +12151,7 @@ static int nl80211_set_qos_map(void *priv, const u8 *qos_map_set,
 
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret)
-		wpa_printf(MSG_DEBUG, "nl80211: Setting QoS Map failed");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Setting QoS Map failed");
 
 	return ret;
 }
@@ -12172,17 +12180,17 @@ static int nl80211_get_wowlan(void *priv)
 	int wowlan_enabled;
 	int ret;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Getting wowlan status");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Getting wowlan status");
 
 	msg = nl80211_bss_msg(bss, 0, NL80211_CMD_GET_WOWLAN);
 
 	ret = send_and_recv_resp(drv, msg, get_wowlan_handler, &wowlan_enabled);
 	if (ret) {
-		wpa_printf(MSG_DEBUG, "nl80211: Getting wowlan status failed");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Getting wowlan status failed");
 		return 0;
 	}
 
-	wpa_printf(MSG_DEBUG, "nl80211: wowlan is %s",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "wowlan is %s",
 		   wowlan_enabled ? "enabled" : "disabled");
 
 	return wowlan_enabled;
@@ -12198,7 +12206,7 @@ static int nl80211_set_wowlan(void *priv,
 	struct nlattr *wowlan_triggers;
 	int ret;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Setting wowlan");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Setting wowlan");
 
 	if (!(msg = nl80211_cmd_msg(bss, 0, NL80211_CMD_SET_WOWLAN)) ||
 	    !(wowlan_triggers = nla_nest_start(msg,
@@ -12225,7 +12233,7 @@ static int nl80211_set_wowlan(void *priv,
 
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret)
-		wpa_printf(MSG_DEBUG, "nl80211: Setting wowlan failed");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Setting wowlan failed");
 
 	return ret;
 }
@@ -12239,11 +12247,11 @@ static int nl80211_roaming(void *priv, int allowed, const u8 *bssid)
 	struct nl_msg *msg;
 	struct nlattr *params;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Roaming policy: allowed=%d", allowed);
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Roaming policy: allowed=%d", allowed);
 
 	if (!drv->roaming_vendor_cmd_avail) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Ignore roaming policy change since driver does not provide command for setting it");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Ignore roaming policy change since driver does not provide command for setting it");
 		return -1;
 	}
 
@@ -12273,7 +12281,7 @@ static int nl80211_disable_fils(void *priv, int disable)
 	struct nl_msg *msg;
 	struct nlattr *params;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Disable FILS=%d", disable);
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Disable FILS=%d", disable);
 
 	if (!drv->set_wifi_conf_vendor_cmd_avail)
 		return -1;
@@ -12306,8 +12314,8 @@ static int nl80211_set_bssid_tmp_disallow(void *priv, unsigned int num_bssid,
 	struct nlattr *params, *nlbssids, *attr;
 	unsigned int i;
 
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: Set temporarily disallowed BSSIDs (num=%u)",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "Set temporarily disallowed BSSIDs (num=%u)",
 		   num_bssid);
 
 	if (!drv->roam_vendor_cmd_avail)
@@ -12340,7 +12348,7 @@ static int nl80211_set_bssid_tmp_disallow(void *priv, unsigned int num_bssid,
 			    QCA_WLAN_VENDOR_ATTR_ROAMING_PARAM_SET_BSSID_PARAMS_BSSID,
 			    ETH_ALEN, &bssid[i * ETH_ALEN]))
 			goto fail;
-		wpa_printf(MSG_DEBUG, "nl80211:   BSSID[%u]: " MACSTR, i,
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  BSSID[%u]: " MACSTR, i,
 			   MAC2STR(&bssid[i * ETH_ALEN]));
 		nla_nest_end(msg, attr);
 	}
@@ -12365,7 +12373,7 @@ static int nl80211_add_sta_node(void *priv, const u8 *addr, u16 auth_alg)
 	if (!drv->add_sta_node_vendor_cmd_avail)
 		return -EOPNOTSUPP;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Add STA node");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Add STA node");
 
 	if (!(msg = nl80211_bss_msg(bss, 0, NL80211_CMD_VENDOR)) ||
 	    nla_put_u32(msg, NL80211_ATTR_VENDOR_ID, OUI_QCA) ||
@@ -12378,7 +12386,7 @@ static int nl80211_add_sta_node(void *priv, const u8 *addr, u16 auth_alg)
 	    nla_put_u16(msg, QCA_WLAN_VENDOR_ATTR_ADD_STA_NODE_AUTH_ALGO,
 			auth_alg)) {
 		nlmsg_free(msg);
-		wpa_printf(MSG_ERROR,
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
 			   "%s: err in adding vendor_cmd and vendor_data",
 			   __func__);
 		return -1;
@@ -12408,18 +12416,18 @@ static int nl80211_set_mac_addr(void *priv, const u8 *addr)
 
 	if (linux_set_ifhwaddr(drv->global->ioctl_sock, bss->ifname, addr) < 0)
 	{
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: failed to set_mac_addr for %s to " MACSTR,
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "failed to set_mac_addr for %s to " MACSTR,
 			   bss->ifname, MAC2STR(addr));
 		if (linux_set_iface_flags(drv->global->ioctl_sock, bss->ifname,
 					  1) < 0) {
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: Could not restore interface UP after failed set_mac_addr");
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "Could not restore interface UP after failed set_mac_addr");
 		}
 		return -1;
 	}
 
-	wpa_printf(MSG_DEBUG, "nl80211: set_mac_addr for %s to " MACSTR,
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "set_mac_addr for %s to " MACSTR,
 		   bss->ifname, MAC2STR(addr));
 	drv->addr_changed = new_addr;
 	os_memcpy(bss->prev_addr, bss->addr, ETH_ALEN);
@@ -12427,8 +12435,8 @@ static int nl80211_set_mac_addr(void *priv, const u8 *addr)
 
 	if (linux_set_iface_flags(drv->global->ioctl_sock, bss->ifname, 1) < 0)
 	{
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Could not restore interface UP after set_mac_addr");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Could not restore interface UP after set_mac_addr");
 	}
 
 	return 0;
@@ -12440,8 +12448,8 @@ static int nl80211_set_mac_addr(void *priv, const u8 *addr)
 static int wpa_driver_nl80211_init_mesh(void *priv)
 {
 	if (wpa_driver_nl80211_set_mode(priv, NL80211_IFTYPE_MESH_POINT)) {
-		wpa_printf(MSG_INFO,
-			   "nl80211: Failed to set interface into mesh mode");
+		hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_INFO,
+			   "Failed to set interface into mesh mode");
 		return -1;
 	}
 	return 0;
@@ -12452,7 +12460,7 @@ static int nl80211_put_mesh_id(struct nl_msg *msg, const u8 *mesh_id,
 			       size_t mesh_id_len)
 {
 	if (mesh_id) {
-		wpa_printf(MSG_DEBUG, "  * Mesh ID (SSID)=%s",
+		hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * Mesh ID (SSID)=%s",
 			   wpa_ssid_txt(mesh_id, mesh_id_len));
 		return nla_put(msg, NL80211_ATTR_MESH_ID, mesh_id_len, mesh_id);
 	}
@@ -12464,7 +12472,7 @@ static int nl80211_put_mesh_id(struct nl_msg *msg, const u8 *mesh_id,
 static int nl80211_put_mcast_rate(struct nl_msg *msg, int mcast_rate)
 {
 	if (mcast_rate > 0) {
-		wpa_printf(MSG_DEBUG, "  * mcast_rate=%.1f",
+		hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * mcast_rate=%.1f",
 			   (double)mcast_rate / 10);
 		return nla_put_u32(msg, NL80211_ATTR_MCAST_RATE, mcast_rate);
 	}
@@ -12503,13 +12511,13 @@ static int nl80211_put_mesh_config(struct nl_msg *msg,
 	if ((params->flags & WPA_DRIVER_MESH_CONF_FLAG_PEER_LINK_TIMEOUT) &&
 	    nla_put_u32(msg, NL80211_MESHCONF_PLINK_TIMEOUT,
 			params->peer_link_timeout)) {
-		wpa_printf(MSG_ERROR, "nl80211: Failed to set PLINK_TIMEOUT");
+		hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "Failed to set PLINK_TIMEOUT");
 		return -1;
 	}
 
 	if ((params->flags & WPA_DRIVER_MESH_CONF_FLAG_HT_OP_MODE) &&
 	    nla_put_u16(msg, NL80211_MESHCONF_HT_OPMODE, params->ht_opmode)) {
-		wpa_printf(MSG_ERROR, "nl80211: Failed to set HT_OP_MODE");
+		hostapd_logger(NULL, NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "Failed to set HT_OP_MODE");
 		return -1;
 	}
 
@@ -12527,18 +12535,18 @@ static int nl80211_join_mesh(struct i802_bss *bss,
 	struct nlattr *container;
 	int ret = -1;
 
-	wpa_printf(MSG_DEBUG, "nl80211: mesh join (ifindex=%d)", drv->ifindex);
+	hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "mesh join (ifindex=%d)", drv->ifindex);
 	msg = nl80211_bss_msg(bss, 0, NL80211_CMD_JOIN_MESH);
 	if (!msg ||
-	    nl80211_put_freq_params(msg, &params->freq) ||
+	    nl80211_put_freq_params(msg, &params->freq, drv->ctx) ||
 	    nl80211_put_basic_rates(msg, params->basic_rates) ||
 	    nl80211_put_mesh_id(msg, params->meshid, params->meshid_len) ||
-	    nl80211_put_beacon_int(msg, params->beacon_int) ||
+	    nl80211_put_beacon_int(msg, params->beacon_int, get_log_context(bss->drv)) ||
 	    nl80211_put_mcast_rate(msg, params->mcast_rate) ||
-	    nl80211_put_dtim_period(msg, params->dtim_period))
+	    nl80211_put_dtim_period(msg, params->dtim_period, drv->ctx))
 		goto fail;
 
-	wpa_printf(MSG_DEBUG, "  * flags=%08X", params->flags);
+	hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * flags=%08X", params->flags);
 
 	if (params->handle_dfs && nla_put_flag(msg, NL80211_ATTR_HANDLE_DFS))
 		goto fail;
@@ -12548,7 +12556,7 @@ static int nl80211_join_mesh(struct i802_bss *bss,
 		goto fail;
 
 	if (params->ies) {
-		wpa_hexdump(MSG_DEBUG, "  * IEs", params->ies, params->ie_len);
+		wpa_hexdump("  * IEs", params->ies, params->ie_len);
 		if (nla_put(msg, NL80211_MESH_SETUP_IE, params->ie_len,
 			    params->ies))
 			goto fail;
@@ -12579,13 +12587,13 @@ static int nl80211_join_mesh(struct i802_bss *bss,
 			    NULL, NULL);
 	msg = NULL;
 	if (ret) {
-		wpa_printf(MSG_DEBUG, "nl80211: mesh join failed: ret=%d (%s)",
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "mesh join failed: ret=%d (%s)",
 			   ret, strerror(-ret));
 		goto fail;
 	}
 	ret = 0;
 	drv->assoc_freq = bss->flink->freq = params->freq.freq;
-	wpa_printf(MSG_DEBUG, "nl80211: mesh join request send successfully");
+	hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "mesh join request send successfully");
 
 fail:
 	nlmsg_free(msg);
@@ -12608,8 +12616,8 @@ wpa_driver_nl80211_join_mesh(void *priv,
 
 	ret = nl80211_join_mesh(bss, params);
 	if (ret == -EINVAL && params->conf.peer_link_timeout == 0) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Mesh join retry for peer_link_timeout");
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Mesh join retry for peer_link_timeout");
 		/*
 		 * Old kernel does not support setting
 		 * NL80211_MESHCONF_PLINK_TIMEOUT to zero, so set 60 seconds
@@ -12631,24 +12639,24 @@ static int wpa_driver_nl80211_leave_mesh(void *priv)
 	struct nl_msg *msg;
 	int ret;
 
-	wpa_printf(MSG_DEBUG, "nl80211: mesh leave (ifindex=%d)", drv->ifindex);
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "mesh leave (ifindex=%d)", drv->ifindex);
 	msg = nl80211_bss_msg(bss, 0, NL80211_CMD_LEAVE_MESH);
 	ret = send_and_recv(drv, bss->nl_connect, msg, NULL, NULL, NULL,
 			    NULL, NULL);
 	if (ret) {
-		wpa_printf(MSG_DEBUG, "nl80211: mesh leave failed: ret=%d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "mesh leave failed: ret=%d (%s)",
 			   ret, strerror(-ret));
 	} else {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: mesh leave request send successfully");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "mesh leave request send successfully");
 		drv->first_bss->flink->freq = 0;
 	}
 
 	if (drv->start_mode_sta &&
 	    wpa_driver_nl80211_set_mode(drv->first_bss,
 					NL80211_IFTYPE_STATION)) {
-		wpa_printf(MSG_INFO,
-			   "nl80211: Failed to set interface into station mode");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO,
+			   "Failed to set interface into station mode");
 	}
 	return ret;
 }
@@ -12672,11 +12680,11 @@ static int nl80211_probe_mesh_link(void *priv, const u8 *addr, const u8 *eth,
 
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret) {
-		wpa_printf(MSG_DEBUG, "nl80211: mesh link probe to " MACSTR
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "mesh link probe to " MACSTR
 			   " failed: ret=%d (%s)",
 			   MAC2STR(addr), ret, strerror(-ret));
 	} else {
-		wpa_printf(MSG_DEBUG, "nl80211: Mesh link to " MACSTR
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Mesh link to " MACSTR
 			   " probed successfully", MAC2STR(addr));
 	}
 
@@ -12704,14 +12712,14 @@ static int wpa_driver_br_add_ip_neigh(void *priv, u8 version,
 		return -EINVAL;
 
 	if (bss->br_ifindex == 0) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: bridge must be set before adding an ip neigh to it");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "bridge must be set before adding an ip neigh to it");
 		return -1;
 	}
 
 	if (!drv->rtnl_sk) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: nl_sock for NETLINK_ROUTE is not initialized");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "nl_sock for NETLINK_ROUTE is not initialized");
 		return -1;
 	}
 
@@ -12741,8 +12749,8 @@ static int wpa_driver_br_add_ip_neigh(void *priv, u8 version,
 
 	res = nl_wait_for_ack(drv->rtnl_sk);
 	if (res) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Adding bridge ip neigh failed: %s",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Adding bridge ip neigh failed: %s",
 			   nl_geterror(res));
 	}
 errout:
@@ -12778,14 +12786,14 @@ static int wpa_driver_br_delete_ip_neigh(void *priv, u8 version,
 	}
 
 	if (bss->br_ifindex == 0) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: bridge must be set to delete an ip neigh");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "bridge must be set to delete an ip neigh");
 		return -1;
 	}
 
 	if (!drv->rtnl_sk) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: nl_sock for NETLINK_ROUTE is not initialized");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "nl_sock for NETLINK_ROUTE is not initialized");
 		return -1;
 	}
 
@@ -12804,8 +12812,8 @@ static int wpa_driver_br_delete_ip_neigh(void *priv, u8 version,
 
 	res = nl_wait_for_ack(drv->rtnl_sk);
 	if (res) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Deleting bridge ip neigh failed: %s",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Deleting bridge ip neigh failed: %s",
 			   nl_geterror(res));
 	}
 errout:
@@ -12814,7 +12822,7 @@ errout:
 }
 
 
-static int linux_write_system_file(const char *path, unsigned int val)
+static int linux_write_system_file(const char *path, unsigned int val, void* log_ctx)
 {
 	char buf[50];
 	int fd, len;
@@ -12828,8 +12836,8 @@ static int linux_write_system_file(const char *path, unsigned int val)
 		return -1;
 
 	if (write(fd, buf, len) < 0) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Failed to write Linux system file: %s with the value of %d",
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Failed to write Linux system file: %s with the value of %d",
 			   path, val);
 		close(fd);
 		return -1;
@@ -12869,7 +12877,7 @@ static int wpa_driver_br_port_set_attr(void *priv, enum drv_br_port_attr attr,
 	os_snprintf(path, sizeof(path), "/sys/class/net/%s/brport/%s",
 		    bss->ifname, attr_txt);
 
-	if (linux_write_system_file(path, val))
+	if (linux_write_system_file(path, val, get_log_context(bss->drv)))
 		return -1;
 
 	return 0;
@@ -12921,7 +12929,7 @@ static int wpa_driver_br_set_net_param(void *priv, enum drv_br_net_param param,
 		    ip_version, ifname, param_txt);
 
 set_val:
-	if (linux_write_system_file(path, val))
+	if (linux_write_system_file(path, val, get_log_context(bss->drv)))
 		return -1;
 
 	return 0;
@@ -13053,16 +13061,16 @@ static int nl80211_qca_do_acs(struct i802_bss *bss,
 	}
 	nla_nest_end(msg, data);
 
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: ACS Params: HW_MODE: %d HT: %d HT40: %d VHT: %d EHT: %d BW: %d EDMG: %d, link_id: %d",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "ACS Params: HW_MODE: %d HT: %d HT40: %d VHT: %d EHT: %d BW: %d EDMG: %d, link_id: %d",
 		   params->hw_mode, params->ht_enabled, params->ht40_enabled,
 		   params->vht_enabled, params->eht_enabled, params->ch_width,
 		   params->edmg_enabled, params->link_id);
 
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Failed to invoke driver ACS function: %s",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Failed to invoke driver ACS function: %s",
 			   strerror(-ret));
 	}
 	return ret;
@@ -13099,8 +13107,8 @@ static int nl80211_set_band(void *priv, u32 band_mask)
 				QCA_SETBAND_AUTO :
 				qca_band_mask & ~QCA_SETBAND_6G;
 
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: QCA_BAND_MASK = 0x%x, QCA_BAND_VALUE = %d",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "QCA_BAND_MASK = 0x%x, QCA_BAND_VALUE = %d",
 		   qca_band_mask, qca_band_value);
 
 	if (!(msg = nl80211_bss_msg(bss, 0, NL80211_CMD_VENDOR)) ||
@@ -13119,8 +13127,8 @@ static int nl80211_set_band(void *priv, u32 band_mask)
 
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Driver setband function failed: %s",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Driver setband function failed: %s",
 			   strerror(-ret));
 	}
 	return ret;
@@ -13181,13 +13189,13 @@ static int preferred_freq_info_handler(struct nl_msg *msg, void *arg)
 	attr = tb_vendor[
 		QCA_WLAN_VENDOR_ATTR_GET_PREFERRED_FREQ_LIST_IFACE_TYPE];
 	if (!attr) {
-		wpa_printf(MSG_ERROR, "nl80211: iface_type couldn't be found");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "iface_type couldn't be found");
 		param->num = 0;
 		return NL_SKIP;
 	}
 
 	iface_type = (enum qca_iface_type) nla_get_u32(attr);
-	wpa_printf(MSG_DEBUG, "nl80211: Driver returned iface_type=%d",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Driver returned iface_type=%d",
 		   iface_type);
 
 	attr = tb_vendor[
@@ -13203,8 +13211,8 @@ static int preferred_freq_info_handler(struct nl_msg *msg, void *arg)
 				break; /* not enough room for all entries */
 			if (nla_parse(nl_pcl, QCA_WLAN_VENDOR_ATTR_PCL_MAX,
 				      nla_data(attr), nla_len(attr), NULL)) {
-				wpa_printf(MSG_ERROR,
-					   "nl80211: Failed to parse PCL info");
+				hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+					   "Failed to parse PCL info");
 				param->num = 0;
 				return NL_SKIP;
 			}
@@ -13230,8 +13238,8 @@ static int preferred_freq_info_handler(struct nl_msg *msg, void *arg)
 			}
 		}
 	} else if (tb_vendor[QCA_WLAN_VENDOR_ATTR_GET_PREFERRED_FREQ_LIST]) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Driver does not provide weighted PCL; use the non-weighted variant");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Driver does not provide weighted PCL; use the non-weighted variant");
 		attr = tb_vendor[QCA_WLAN_VENDOR_ATTR_GET_PREFERRED_FREQ_LIST];
 		/*
 		 * param->num has the maximum number of entries for which there
@@ -13248,8 +13256,8 @@ static int preferred_freq_info_handler(struct nl_msg *msg, void *arg)
 		}
 		param->num = num;
 	} else {
-		wpa_printf(MSG_ERROR,
-			   "nl80211: preferred_freq_list couldn't be found");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			   "preferred_freq_list couldn't be found");
 		param->num = 0;
 		return NL_SKIP;
 	}
@@ -13309,7 +13317,7 @@ static int nl80211_get_pref_freq_list(void *priv,
 	    nla_put_u32(msg,
 			QCA_WLAN_VENDOR_ATTR_GET_PREFERRED_FREQ_LIST_IFACE_TYPE,
 			iface_type)) {
-		wpa_printf(MSG_ERROR,
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
 			   "%s: err in adding vendor_cmd and vendor_data",
 			   __func__);
 		nlmsg_free(msg);
@@ -13321,7 +13329,7 @@ static int nl80211_get_pref_freq_list(void *priv,
 		os_memset(freq_list, 0, *num * sizeof(struct weighted_pcl));
 	ret = send_and_recv_resp(drv, msg, preferred_freq_info_handler, &param);
 	if (ret) {
-		wpa_printf(MSG_ERROR,
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
 			   "%s: err in send_and_recv_resp", __func__);
 		return ret;
 	}
@@ -13329,8 +13337,8 @@ static int nl80211_get_pref_freq_list(void *priv,
 	*num = param.num;
 
 	for (i = 0; i < *num; i++) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: preferred_channel_list[%d]=%d[%d]:0x%x",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "preferred_channel_list[%d]=%d[%d]:0x%x",
 			   i, freq_list[i].freq, freq_list[i].weight,
 			   freq_list[i].flag);
 	}
@@ -13350,8 +13358,8 @@ static int nl80211_set_prob_oper_freq(void *priv, unsigned int freq)
 	if (!drv->set_prob_oper_freq)
 		return -1;
 
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: Set P2P probable operating freq %u for ifindex %d",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "Set P2P probable operating freq %u for ifindex %d",
 		   freq, bss->ifindex);
 
 	if (!(msg = nl80211_bss_msg(bss, 0, NL80211_CMD_VENDOR)) ||
@@ -13365,7 +13373,7 @@ static int nl80211_set_prob_oper_freq(void *priv, unsigned int freq)
 	    nla_put_u32(msg,
 			QCA_WLAN_VENDOR_ATTR_PROBABLE_OPER_CHANNEL_FREQ,
 			freq)) {
-		wpa_printf(MSG_ERROR,
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
 			   "%s: err in adding vendor_cmd and vendor_data",
 			   __func__);
 		nlmsg_free(msg);
@@ -13376,7 +13384,7 @@ static int nl80211_set_prob_oper_freq(void *priv, unsigned int freq)
 	ret = send_and_recv_cmd(drv, msg);
 	msg = NULL;
 	if (ret) {
-		wpa_printf(MSG_ERROR, "%s: err in send_and_recv_cmd",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "%s: err in send_and_recv_cmd",
 			   __func__);
 		return ret;
 	}
@@ -13397,8 +13405,8 @@ static int nl80211_p2p_lo_start(void *priv, unsigned int freq,
 	struct nlattr *container;
 	int ret;
 
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: Start P2P Listen offload: freq=%u, period=%u, interval=%u, count=%u",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "Start P2P Listen offload: freq=%u, period=%u, interval=%u, count=%u",
 		   freq, period, interval, count);
 
 	if (!(drv->capa.flags & WPA_DRIVER_FLAGS_P2P_LISTEN_OFFLOAD))
@@ -13432,8 +13440,8 @@ static int nl80211_p2p_lo_start(void *priv, unsigned int freq,
 	ret = send_and_recv_cmd(drv, msg);
 	msg = NULL;
 	if (ret) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Failed to send P2P Listen offload vendor command");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Failed to send P2P Listen offload vendor command");
 		goto fail;
 	}
 
@@ -13451,7 +13459,7 @@ static int nl80211_p2p_lo_stop(void *priv)
 	struct wpa_driver_nl80211_data *drv = bss->drv;
 	struct nl_msg *msg;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Stop P2P Listen offload");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Stop P2P Listen offload");
 
 	if (!(drv->capa.flags & WPA_DRIVER_FLAGS_P2P_LISTEN_OFFLOAD))
 		return -1;
@@ -13477,8 +13485,8 @@ static int nl80211_set_tdls_mode(void *priv, int tdls_external_control)
 	int ret;
 	u32 tdls_mode;
 
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: Set TDKS mode: tdls_external_control=%d",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "Set TDKS mode: tdls_external_control=%d",
 		   tdls_external_control);
 
 	if (tdls_external_control == 1)
@@ -13506,8 +13514,8 @@ static int nl80211_set_tdls_mode(void *priv, int tdls_external_control)
 	ret = send_and_recv_cmd(drv, msg);
 	msg = NULL;
 	if (ret) {
-		wpa_printf(MSG_ERROR,
-			   "nl80211: Set TDLS mode failed: ret=%d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			   "Set TDLS mode failed: ret=%d (%s)",
 			   ret, strerror(-ret));
 		goto fail;
 	}
@@ -13562,7 +13570,7 @@ static void nl80211_parse_btm_candidate_info(struct candidate_list *candidate,
 		os_snprintf(buf, sizeof(buf),
 			    "Rejected, Reject_reason: %d",
 			    candidate->reject_reason);
-	wpa_printf(MSG_DEBUG, "nl80211:   BSSID[%d]: " MACSTR " %s",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  BSSID[%d]: " MACSTR " %s",
 		   num, MAC2STR(candidate->bssid), buf);
 }
 
@@ -13600,8 +13608,8 @@ nl80211_get_bss_transition_status_handler(struct nl_msg *msg, void *arg)
 	    !tb_vendor[QCA_WLAN_VENDOR_ATTR_BTM_CANDIDATE_INFO])
 		return NL_SKIP;
 
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: WNM Candidate list received from driver");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "WNM Candidate list received from driver");
 	nla_for_each_nested(attr,
 			    tb_vendor[QCA_WLAN_VENDOR_ATTR_BTM_CANDIDATE_INFO],
 			    rem) {
@@ -13675,12 +13683,12 @@ qca_get_bss_transition_status(void *priv, struct wpa_bss_trans_info *params)
 	if (!attr1)
 		goto fail;
 
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: WNM Candidate list info sending to driver: mbo_transition_reason: %d n_candidates: %d",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "WNM Candidate list info sending to driver: mbo_transition_reason: %d n_candidates: %d",
 		   params->mbo_transition_reason, params->n_candidates);
 	pos = params->bssid;
 	for (i = 0; i < params->n_candidates; i++) {
-		wpa_printf(MSG_DEBUG, "nl80211:   BSSID[%d]: " MACSTR, i,
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  BSSID[%d]: " MACSTR, i,
 			   MAC2STR(pos));
 		attr2 = nla_nest_start(msg, i);
 		if (!attr2 ||
@@ -13699,8 +13707,8 @@ qca_get_bss_transition_status(void *priv, struct wpa_bss_trans_info *params)
 				 info);
 	msg = NULL;
 	if (ret) {
-		wpa_printf(MSG_ERROR,
-			   "nl80211: WNM Get BSS transition status failed: ret=%d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			   "WNM Get BSS transition status failed: ret=%d (%s)",
 			   ret, strerror(-ret));
 		goto fail;
 	}
@@ -13741,7 +13749,7 @@ static int nl80211_ignore_assoc_disallow(void *priv, int ignore_disallow)
 	if (!attr)
 		goto fail;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Set ignore_assoc_disallow %d",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Set ignore_assoc_disallow %d",
 		   ignore_disallow);
 	if (nla_put_u8(msg, QCA_WLAN_VENDOR_ATTR_CONFIG_IGNORE_ASSOC_DISALLOWED,
 		       ignore_disallow))
@@ -13752,8 +13760,8 @@ static int nl80211_ignore_assoc_disallow(void *priv, int ignore_disallow)
 	ret = send_and_recv_cmd(drv, msg);
 	msg = NULL;
 	if (ret) {
-		wpa_printf(MSG_ERROR,
-			   "nl80211: Set ignore_assoc_disallow failed: ret=%d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			   "Set ignore_assoc_disallow failed: ret=%d (%s)",
 			   ret, strerror(-ret));
 		goto fail;
 	}
@@ -13776,8 +13784,8 @@ static int nl80211_send_pasn_resp(void *priv, struct pasn_auth *params)
 	struct nlattr *nlpeers, *attr, *attr1;
 	struct wpa_driver_nl80211_data *drv = bss->drv;
 
-	wpa_dbg(drv->ctx, MSG_DEBUG,
-		"nl80211: PASN authentication response for %d entries",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+		"PASN authentication response for %d entries",
 		params->num_peers);
 	msg = nl80211_bss_msg(bss, 0, NL80211_CMD_VENDOR);
 	if (!msg ||
@@ -13829,8 +13837,8 @@ static int nl80211_send_pasn_resp(void *priv, struct pasn_auth *params)
 			     params->peer[i].comeback)))
 			goto fail;
 
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Own address[%u]: " MACSTR
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Own address[%u]: " MACSTR
 			   " Peer address[%u]: " MACSTR
 			   " Status: %s AKMP: 0x%x cipher: 0x%x",
 			   i, MAC2STR(params->peer[i].own_addr), i,
@@ -13858,7 +13866,7 @@ static u32 wpa_ltf_keyseed_len_to_sha_type(size_t len)
 	if (len == SHA256_MAC_LEN)
 		return QCA_WLAN_VENDOR_SHA_256;
 
-	wpa_printf(MSG_ERROR, "nl80211: Unexpected LTF keyseed len %zu", len);
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "Unexpected LTF keyseed len %zu", len);
 	return (u32) -1;
 }
 
@@ -13881,8 +13889,8 @@ static int nl80211_set_secure_ranging_ctx(void *priv,
 	if (!params->peer_addr || !params->own_addr)
 		return -1;
 
-	wpa_dbg(drv->ctx, MSG_DEBUG,
-		"nl80211: Secure ranging context for " MACSTR,
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+		"Secure ranging context for " MACSTR,
 		MAC2STR(params->peer_addr));
 
 	msg = nl80211_bss_msg(bss, 0, NL80211_CMD_VENDOR);
@@ -13917,7 +13925,7 @@ static int nl80211_set_secure_ranging_ctx(void *priv,
 		if (nla_put(msg, QCA_WLAN_VENDOR_ATTR_SECURE_RANGING_CTX_TK,
 			    params->tk_len, params->tk))
 			goto fail;
-		wpa_hexdump_key(MSG_DEBUG, "nl80211: TK",
+		wpa_hexdump_key("TK",
 				params->tk, params->tk_len);
 	}
 
@@ -13934,15 +13942,15 @@ static int nl80211_set_secure_ranging_ctx(void *priv,
 			    QCA_WLAN_VENDOR_ATTR_SECURE_RANGING_CTX_LTF_KEYSEED,
 			    params->ltf_keyseed_len, params->ltf_keyseed))
 			goto fail;
-		wpa_hexdump_key(MSG_DEBUG, "nl80211: LTF keyseed",
+		wpa_hexdump_key("LTF keyseed",
 				params->ltf_keyseed, params->ltf_keyseed_len);
 	}
 	nla_nest_end(msg, attr);
 
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret)
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Set secure ranging context failed: ret=%d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "Set secure ranging context failed: ret=%d (%s)",
 			   ret, strerror(-ret));
 	return ret;
 fail:
@@ -13962,7 +13970,7 @@ static int nl80211_nan_flush(void *priv)
 	struct nlattr *container;
 	int ret;
 
-	wpa_printf(MSG_DEBUG, "nl80211: NAN USD flush");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "NAN USD flush");
 
 	msg = nl80211_bss_msg(bss, 0, NL80211_CMD_VENDOR);
 	if (!msg ||
@@ -13981,8 +13989,8 @@ static int nl80211_nan_flush(void *priv)
 
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret)
-		wpa_printf(MSG_ERROR,
-			   "nl80211: Failed to send NAN USD flush");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			   "Failed to send NAN USD flush");
 	return ret;
 
 fail:
@@ -14004,10 +14012,10 @@ static int nl80211_nan_publish(void *priv, const u8 *src, int publish_id,
 	struct nlattr *container, *attr;
 	int ret;
 
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: Start NAN USD publish: default freq=%u, ttl=%u",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "Start NAN USD publish: default freq=%u, ttl=%u",
 		   params->freq, params->ttl);
-	wpa_hexdump_buf(MSG_MSGDUMP, "nl80211: USD elements", elems);
+	wpa_hexdump_buf("nl80211: USD elements", elems);
 
 	msg = nl80211_bss_msg(bss, 0, NL80211_CMD_VENDOR);
 	if (!msg ||
@@ -14048,8 +14056,8 @@ static int nl80211_nan_publish(void *priv, const u8 *src, int publish_id,
 	nla_nest_end(msg, container);
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret)
-		wpa_printf(MSG_ERROR,
-			   "nl80211: Failed to send NAN USD publish");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			   "Failed to send NAN USD publish");
 	return ret;
 
 fail:
@@ -14066,7 +14074,7 @@ static int nl80211_nan_cancel_publish(void *priv, int publish_id)
 	struct nlattr *container;
 	int ret;
 
-	wpa_printf(MSG_DEBUG, "nl80211: NAN USD cancel publish");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "NAN USD cancel publish");
 
 	msg = nl80211_bss_msg(bss, 0, NL80211_CMD_VENDOR);
 	if (!msg ||
@@ -14089,8 +14097,8 @@ static int nl80211_nan_cancel_publish(void *priv, int publish_id)
 
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret)
-		wpa_printf(MSG_ERROR,
-			   "nl80211: Failed to send NAN USD cancel publish");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			   "Failed to send NAN USD cancel publish");
 	return ret;
 
 fail:
@@ -14108,7 +14116,7 @@ static int nl80211_nan_update_publish(void *priv, int publish_id,
 	struct nlattr *container;
 	int ret;
 
-	wpa_printf(MSG_DEBUG, "nl80211: NAN USD update publish: id=%d",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "NAN USD update publish: id=%d",
 		   publish_id);
 
 	msg = nl80211_bss_msg(bss, 0, NL80211_CMD_VENDOR);
@@ -14133,8 +14141,8 @@ static int nl80211_nan_update_publish(void *priv, int publish_id,
 	nla_nest_end(msg, container);
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret)
-		wpa_printf(MSG_ERROR,
-			   "nl80211: Failed to send NAN USD update publish");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			   "Failed to send NAN USD update publish");
 	return ret;
 
 fail:
@@ -14156,10 +14164,10 @@ static int nl80211_nan_subscribe(void *priv, const u8 *src, int subscribe_id,
 	struct nlattr *container, *attr;
 	int ret;
 
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: Start NAN USD subscribe: freq=%u, ttl=%u",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "Start NAN USD subscribe: freq=%u, ttl=%u",
 		   params->freq, params->ttl);
-	wpa_hexdump_buf(MSG_MSGDUMP, "nl80211: USD elements", elems);
+	wpa_hexdump_buf("nl80211: USD elements", elems);
 
 	msg = nl80211_bss_msg(bss, 0, NL80211_CMD_VENDOR);
 	if (!msg ||
@@ -14200,8 +14208,8 @@ static int nl80211_nan_subscribe(void *priv, const u8 *src, int subscribe_id,
 	nla_nest_end(msg, container);
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret)
-		wpa_printf(MSG_ERROR,
-			   "nl80211: Failed to send NAN USD subscribe");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			   "Failed to send NAN USD subscribe");
 	return ret;
 
 fail:
@@ -14218,7 +14226,7 @@ static int nl80211_nan_cancel_subscribe(void *priv, int subscribe_id)
 	struct nlattr *container;
 	int ret;
 
-	wpa_printf(MSG_DEBUG, "nl80211: NAN USD cancel subscribe");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "NAN USD cancel subscribe");
 
 	msg = nl80211_bss_msg(bss, 0, NL80211_CMD_VENDOR);
 	if (!msg ||
@@ -14239,8 +14247,8 @@ static int nl80211_nan_cancel_subscribe(void *priv, int subscribe_id)
 
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret)
-		wpa_printf(MSG_ERROR,
-			   "nl80211: Failed to send NAN USD cancel subscribe");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			   "Failed to send NAN USD cancel subscribe");
 	return ret;
 
 fail:
@@ -14263,7 +14271,7 @@ static int wpa_driver_do_broadcom_acs(struct wpa_driver_nl80211_data *drv,
 	int ret = -1;
 
 	freq_list_len = int_array_len(params->freq_list);
-	wpa_printf(MSG_DEBUG, "%s: freq_list_len=%d",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "%s: freq_list_len=%d",
 		   __func__, freq_list_len);
 
 	msg = nl80211_drv_msg(drv, 0, NL80211_CMD_VENDOR);
@@ -14286,15 +14294,15 @@ static int wpa_driver_do_broadcom_acs(struct wpa_driver_nl80211_data *drv,
 		goto fail;
 	nla_nest_end(msg, data);
 
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: ACS Params: HW_MODE: %d HT: %d HT40: %d VHT: %d BW: %d",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "ACS Params: HW_MODE: %d HT: %d HT40: %d VHT: %d BW: %d",
 		   params->hw_mode, params->ht_enabled, params->ht40_enabled,
 		   params->vht_enabled, params->ch_width);
 
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret) {
-		wpa_printf(MSG_ERROR,
-			   "nl80211: BRCM Failed to invoke driver ACS function: %s",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			   "BRCM Failed to invoke driver ACS function: %s",
 			   strerror(errno));
 	}
 
@@ -14381,7 +14389,7 @@ nl80211_get_bss_transition_status(void *priv, struct wpa_bss_trans_info *params)
 #endif /* CONFIG_MBO */
 
 
-static int nl80211_write_to_file(const char *name, unsigned int val)
+static int nl80211_write_to_file(const char *name, unsigned int val, void* log_ctx)
 {
 	int fd, len;
 	char tmp[128];
@@ -14401,7 +14409,7 @@ static int nl80211_write_to_file(const char *name, unsigned int val)
 			ret = -1;
 			level = MSG_ERROR;
 		}
-		wpa_printf(level, "nl80211: Failed to open %s: %s",
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, level, "Failed to open %s: %s",
 			   name, strerror(errno));
 		return ret;
 	}
@@ -14410,7 +14418,7 @@ static int nl80211_write_to_file(const char *name, unsigned int val)
 	len = write(fd, tmp, len);
 	if (len < 0) {
 		ret = -1;
-		wpa_printf(MSG_ERROR, "nl80211: Failed to write to %s: %s",
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "Failed to write to %s: %s",
 			   name, strerror(errno));
 	}
 	close(fd);
@@ -14429,8 +14437,8 @@ static int nl80211_configure_data_frame_filters(void *priv, u32 filter_flags)
 	if (nl80211_get_ifmode(bss) == NL80211_IFTYPE_P2P_DEVICE)
 		return 0;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Data frame filter flags=0x%x",
-		   filter_flags);
+	hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		"Data frame filter flags=0x%x", filter_flags);
 
 	/* Configure filtering of unicast frame encrypted using GTK */
 	ret = os_snprintf(path, sizeof(path),
@@ -14441,10 +14449,10 @@ static int nl80211_configure_data_frame_filters(void *priv, u32 filter_flags)
 
 	ret = nl80211_write_to_file(path,
 				    !!(filter_flags &
-				       WPA_DATA_FRAME_FILTER_FLAG_GTK));
+				       WPA_DATA_FRAME_FILTER_FLAG_GTK), get_log_context(bss->drv));
 	if (ret) {
-		wpa_printf(MSG_ERROR,
-			   "nl80211: Failed to set IPv4 unicast in multicast filter");
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			   "Failed to set IPv4 unicast in multicast filter");
 		return ret;
 	}
 
@@ -14453,11 +14461,11 @@ static int nl80211_configure_data_frame_filters(void *priv, u32 filter_flags)
 		    bss->ifname);
 	ret = nl80211_write_to_file(path,
 				    !!(filter_flags &
-				       WPA_DATA_FRAME_FILTER_FLAG_GTK));
+				       WPA_DATA_FRAME_FILTER_FLAG_GTK), get_log_context(bss->drv));
 
 	if (ret) {
-		wpa_printf(MSG_ERROR,
-			   "nl80211: Failed to set IPv6 unicast in multicast filter");
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			   "Failed to set IPv6 unicast in multicast filter");
 		return ret;
 	}
 
@@ -14467,10 +14475,10 @@ static int nl80211_configure_data_frame_filters(void *priv, u32 filter_flags)
 		    bss->ifname);
 	ret = nl80211_write_to_file(path,
 				    !!(filter_flags &
-				       WPA_DATA_FRAME_FILTER_FLAG_ARP));
+				       WPA_DATA_FRAME_FILTER_FLAG_ARP), get_log_context(bss->drv));
 	if (ret) {
-		wpa_printf(MSG_ERROR,
-			   "nl80211: Failed set gratuitous ARP filter");
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			   "Failed set gratuitous ARP filter");
 		return ret;
 	}
 
@@ -14480,10 +14488,10 @@ static int nl80211_configure_data_frame_filters(void *priv, u32 filter_flags)
 		    bss->ifname);
 	ret = nl80211_write_to_file(path,
 				    !!(filter_flags &
-				       WPA_DATA_FRAME_FILTER_FLAG_NA));
+				       WPA_DATA_FRAME_FILTER_FLAG_NA), get_log_context(bss->drv));
 	if (ret) {
-		wpa_printf(MSG_ERROR,
-			   "nl80211: Failed to set unsolicited NA filter");
+		hostapd_logger(get_log_context(bss->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			   "Failed to set unsolicited NA filter");
 		return ret;
 	}
 
@@ -14577,14 +14585,14 @@ static int nl80211_update_connection_params(
 	if (!msg)
 		goto fail;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Update connection params (ifindex=%d)",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Update connection params (ifindex=%d)",
 		   drv->ifindex);
 
 	if ((mask & WPA_DRV_UPDATE_ASSOC_IES) && params->wpa_ie) {
 		if (nla_put(msg, NL80211_ATTR_IE, params->wpa_ie_len,
 			    params->wpa_ie))
 			goto fail;
-		wpa_hexdump(MSG_DEBUG, "  * IEs", params->wpa_ie,
+		wpa_hexdump("  * IEs", params->wpa_ie,
 			    params->wpa_ie_len);
 	}
 
@@ -14593,7 +14601,7 @@ static int nl80211_update_connection_params(
 		if (type == NL80211_AUTHTYPE_MAX ||
 		    nla_put_u32(msg, NL80211_ATTR_AUTH_TYPE, type))
 			goto fail;
-		wpa_printf(MSG_DEBUG, "  * Auth Type %d", type);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "  * Auth Type %d", type);
 	}
 
 	if ((mask & WPA_DRV_UPDATE_FILS_ERP_INFO) &&
@@ -14603,8 +14611,8 @@ static int nl80211_update_connection_params(
 	ret = send_and_recv_cmd(drv, msg);
 	msg = NULL;
 	if (ret)
-		wpa_dbg(drv->ctx, MSG_DEBUG,
-			"nl80211: Update connect params command failed: ret=%d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+			"Update connect params command failed: ret=%d (%s)",
 			ret, strerror(-ret));
 
 fail:
@@ -14630,8 +14638,8 @@ static int nl80211_send_external_auth_status(void *priv,
 	    (drv->capa.flags & WPA_DRIVER_FLAGS_SME))
 		return -1;
 
-	wpa_dbg(drv->ctx, MSG_DEBUG,
-		"nl80211: External auth status: %u", params->status);
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+		"External auth status: %u", params->status);
 
 	msg = nl80211_bss_msg(bss, 0, NL80211_CMD_EXTERNAL_AUTH);
 	if (!msg ||
@@ -14646,8 +14654,8 @@ static int nl80211_send_external_auth_status(void *priv,
 	ret = send_and_recv_cmd(drv, msg);
 	msg = NULL;
 	if (ret) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: External Auth status update failed: ret=%d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "External Auth status update failed: ret=%d (%s)",
 			   ret, strerror(-ret));
 		goto fail;
 	}
@@ -14665,7 +14673,7 @@ static int nl80211_set_4addr_mode(void *priv, const char *bridge_ifname,
 	struct nl_msg *msg;
 	int ret = -ENOBUFS;
 
-	wpa_printf(MSG_DEBUG, "nl80211: %s 4addr mode (bridge_ifname: %s)",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "%s 4addr mode (bridge_ifname: %s)",
 		   val ? "Enable" : "Disable", bridge_ifname);
 
 	msg = nl80211_cmd_msg(drv->first_bss, 0, NL80211_CMD_SET_INTERFACE);
@@ -14675,8 +14683,8 @@ static int nl80211_set_4addr_mode(void *priv, const char *bridge_ifname,
 	if (bridge_ifname[0] && bss->added_if_into_bridge && !val) {
 		if (linux_br_del_if(drv->global->ioctl_sock,
 				    bridge_ifname, bss->ifname)) {
-			wpa_printf(MSG_ERROR,
-				   "nl80211: Failed to remove interface %s from bridge %s",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+				   "Failed to remove interface %s from bridge %s",
 				   bss->ifname, bridge_ifname);
 			return -1;
 		}
@@ -14686,8 +14694,8 @@ static int nl80211_set_4addr_mode(void *priv, const char *bridge_ifname,
 	ret = send_and_recv_cmd(drv, msg);
 	msg = NULL;
 	if (ret && val && nl80211_get_4addr(bss) == 1) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: 4addr mode was already enabled");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "4addr mode was already enabled");
 		ret = 0;
 	}
 	if (!ret) {
@@ -14699,7 +14707,7 @@ static int nl80211_set_4addr_mode(void *priv, const char *bridge_ifname,
 
 fail:
 	nlmsg_free(msg);
-	wpa_printf(MSG_ERROR, "nl80211: Failed to enable/disable 4addr");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR, "Failed to enable/disable 4addr");
 
 	return ret;
 }
@@ -14716,8 +14724,8 @@ static int nl80211_dpp_listen(void *priv, bool enable)
 	if (!drv->multicast_registrations || !bss->nl_mgmt)
 		return 0; /* cannot do more than hope broadcast RX works */
 
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: Update DPP Public Action frame registration (%s multicast RX)",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "Update DPP Public Action frame registration (%s multicast RX)",
 		   enable ? "enable" : "disable");
 	handle = (void *) (((intptr_t) bss->nl_mgmt) ^ ELOOP_SOCKET_INVALID);
 	return nl80211_register_frame(bss, handle, type,
@@ -14735,32 +14743,32 @@ static int nl80211_link_add(void *priv, u8 link_id, const u8 *addr,
 	struct nl_msg *msg;
 	int ret;
 
-	wpa_printf(MSG_DEBUG, "nl80211: MLD: add link_id=%u, addr=" MACSTR,
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "MLD: add link_id=%u, addr=" MACSTR,
 		   link_id, MAC2STR(addr));
 
 	if (drv->nlmode != NL80211_IFTYPE_AP) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: MLD: cannot add link to iftype=%u",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "MLD: cannot add link to iftype=%u",
 			   drv->nlmode);
 		return -EINVAL;
 	}
 
 	if (link_id >= MAX_NUM_MLD_LINKS) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: invalid link_id=%u", link_id);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "invalid link_id=%u", link_id);
 		return -EINVAL;
 	}
 
 	if (bss->active_links & BIT(link_id)) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: MLD: Link %u already set", link_id);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+			   "MLD: Link %u already set", link_id);
 		return -EINVAL;
 	}
 
 	if (!bss->valid_links) {
 		/* Becoming MLD, verify we were not beaconing */
 		if (bss->flink->beacon_set) {
-			wpa_printf(MSG_DEBUG, "nl80211: BSS already beaconing");
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "BSS already beaconing");
 			return -EINVAL;
 		}
 	}
@@ -14775,7 +14783,7 @@ static int nl80211_link_add(void *priv, u8 link_id, const u8 *addr,
 
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret) {
-		wpa_printf(MSG_DEBUG, "nl80211: add link failed. ret=%d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "add link failed. ret=%d (%s)",
 			   ret, strerror(-ret));
 		return ret;
 	}
@@ -14790,8 +14798,8 @@ static int nl80211_link_add(void *priv, u8 link_id, const u8 *addr,
 	bss->active_links |= BIT(link_id);
 	bss->links[link_id].ctx = bss_ctx;
 
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: MLD: valid_links=0x%04x active_links=0x%04x on %s",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "MLD: valid_links=0x%04x active_links=0x%04x on %s",
 		   bss->valid_links, bss->active_links, bss->ifname);
 
 	if (drv->rtnl_sk)
@@ -14822,8 +14830,8 @@ static int wpa_driver_nl80211_link_sta_remove(void *priv, u8 link_id,
 	}
 
 	ret = send_and_recv_cmd(drv, msg);
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: link_sta_remove -> REMOVE_LINK_STA on link_id %u from MLD STA "
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+		   "link_sta_remove -> REMOVE_LINK_STA on link_id %u from MLD STA "
 		   MACSTR ", from %s --> %d (%s)",
 		   link_id, MAC2STR(addr), bss->ifname, ret, strerror(-ret));
 
@@ -14934,7 +14942,7 @@ static bool wpa_driver_nl80211_can_share_drv(void *ctx,
 	    !match_drv)
 		goto free_all;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Driver for phy %s already exist",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Driver for phy %s already exist",
 		   match_drv->phyname);
 
 	*hapd = match_drv->first_bss->ctx;
@@ -14962,14 +14970,14 @@ nl80211_send_link_reconfig_request(void *priv,
 	if (!drv->sta_mlo_info.valid_links)
 		return -1;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Send ML Link Reconfiguration Request");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Send ML Link Reconfiguration Request");
 
 	if (info->add_links)
-		wpa_printf(MSG_DEBUG, "Add Setup Links Bitmask: 0x%x",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Add Setup Links Bitmask: 0x%x",
 			   info->add_links);
 
 	if (info->delete_links)
-		wpa_printf(MSG_DEBUG, "Remove Setup Links Bitmask: 0x%x",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Remove Setup Links Bitmask: 0x%x",
 			   info->delete_links);
 
 	msg = nl80211_drv_msg(drv, 0, NL80211_CMD_ASSOC_MLO_RECONF);
@@ -15004,8 +15012,8 @@ nl80211_send_link_reconfig_request(void *priv,
 	ret = send_and_recv(drv, bss->nl_connect, msg, NULL, NULL, NULL, NULL,
 			    NULL);
 	if (ret) {
-		wpa_printf(MSG_INFO,
-			   "nl80211: Failed to send Link Reconfiguration Request err=%d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO,
+			   "Failed to send Link Reconfiguration Request err=%d (%s)",
 			   ret, strerror(-ret));
 		return ret;
 	}
@@ -15013,8 +15021,8 @@ nl80211_send_link_reconfig_request(void *priv,
 
 error:
 	nlmsg_free(msg);
-	wpa_printf(MSG_ERROR,
-		   "nl80211: Could not build Link Reconfiguration Request");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+		   "Could not build Link Reconfiguration Request");
 	return ret;
 }
 

@@ -151,7 +151,7 @@ static int eap_gpsk_derive_keys_helper(u32 csuite_specifier,
 	WPA_PUT_BE16(pos, csuite_specifier); /* CSuite/Specifier */
 	pos += 2;
 	os_memcpy(pos, seed, seed_len); /* inputString */
-	wpa_hexdump_key(MSG_DEBUG, "EAP-GPSK: Data to MK derivation",
+	wpa_hexdump_key("EAP-GPSK: Data to MK derivation",
 			data, data_len);
 
 	if (gkdf(psk, data, data_len, mk, mk_len) < 0) {
@@ -159,26 +159,26 @@ static int eap_gpsk_derive_keys_helper(u32 csuite_specifier,
 		return -1;
 	}
 	os_free(data);
-	wpa_hexdump_key(MSG_DEBUG, "EAP-GPSK: MK", mk, mk_len);
+	wpa_hexdump_key("EAP-GPSK: MK", mk, mk_len);
 
 	if (gkdf(mk, seed, seed_len, kdf_out, kdf_out_len) < 0)
 		return -1;
 
 	pos = kdf_out;
-	wpa_hexdump_key(MSG_DEBUG, "EAP-GPSK: MSK", pos, EAP_MSK_LEN);
+	wpa_hexdump_key("EAP-GPSK: MSK", pos, EAP_MSK_LEN);
 	os_memcpy(msk, pos, EAP_MSK_LEN);
 	pos += EAP_MSK_LEN;
 
-	wpa_hexdump_key(MSG_DEBUG, "EAP-GPSK: EMSK", pos, EAP_EMSK_LEN);
+	wpa_hexdump_key("EAP-GPSK: EMSK", pos, EAP_EMSK_LEN);
 	os_memcpy(emsk, pos, EAP_EMSK_LEN);
 	pos += EAP_EMSK_LEN;
 
-	wpa_hexdump_key(MSG_DEBUG, "EAP-GPSK: SK", pos, sk_len);
+	wpa_hexdump_key("EAP-GPSK: SK", pos, sk_len);
 	os_memcpy(sk, pos, sk_len);
 	pos += sk_len;
 
 	if (pk) {
-		wpa_hexdump_key(MSG_DEBUG, "EAP-GPSK: PK", pos, pk_len);
+		wpa_hexdump_key("EAP-GPSK: PK", pos, pk_len);
 		os_memcpy(pk, pos, pk_len);
 	}
 
@@ -293,7 +293,7 @@ int eap_gpsk_derive_keys(const u8 *psk, size_t psk_len, int vendor,
 	if (vendor != EAP_GPSK_VENDOR_IETF)
 		return -1;
 
-	wpa_hexdump_key(MSG_DEBUG, "EAP-GPSK: PSK", psk, psk_len);
+	wpa_hexdump_key("EAP-GPSK: PSK", psk, psk_len);
 
 	/* Seed = RAND_Peer || ID_Peer || RAND_Server || ID_Server */
 	seed = os_malloc(2 * EAP_GPSK_RAND_LEN + id_server_len + id_peer_len);
@@ -312,7 +312,7 @@ int eap_gpsk_derive_keys(const u8 *psk, size_t psk_len, int vendor,
 	pos += EAP_GPSK_RAND_LEN;
 	os_memcpy(pos, id_server, id_server_len);
 	pos += id_server_len;
-	wpa_hexdump(MSG_DEBUG, "EAP-GPSK: Seed", seed, pos - seed);
+	wpa_hexdump("EAP-GPSK: Seed", seed, pos - seed);
 
 	switch (specifier) {
 	case EAP_GPSK_CIPHER_AES:
@@ -383,7 +383,7 @@ static int eap_gpsk_derive_mid_helper(u32 csuite_specifier,
 	WPA_PUT_BE16(pos, csuite_specifier); /* CSuite/Specifier */
 	pos += 2;
 	os_memcpy(pos, seed, seed_len); /* inputString */
-	wpa_hexdump(MSG_DEBUG, "EAP-GPSK: Data to Method ID derivation",
+	wpa_hexdump("EAP-GPSK: Data to Method ID derivation",
 		    data, data_len);
 
 	if (gkdf(psk, data, data_len, kdf_out, kdf_out_len) < 0) {
@@ -391,7 +391,7 @@ static int eap_gpsk_derive_mid_helper(u32 csuite_specifier,
 		return -1;
 	}
 	os_free(data);
-	wpa_hexdump(MSG_DEBUG, "EAP-GPSK: Method ID", kdf_out, kdf_out_len);
+	wpa_hexdump("EAP-GPSK: Method ID", kdf_out, kdf_out_len);
 
 	return 0;
 }
@@ -431,7 +431,7 @@ int eap_gpsk_derive_session_id(const u8 *psk, size_t psk_len, int vendor,
 	if (vendor != EAP_GPSK_VENDOR_IETF)
 		return -1;
 
-	wpa_hexdump_key(MSG_DEBUG, "EAP-GPSK: PSK", psk, psk_len);
+	wpa_hexdump_key("EAP-GPSK: PSK", psk, psk_len);
 
 	/*
 	 * inputString = RAND_Peer || ID_Peer || RAND_Server || ID_Server
@@ -456,7 +456,7 @@ int eap_gpsk_derive_session_id(const u8 *psk, size_t psk_len, int vendor,
 	pos += EAP_GPSK_RAND_LEN;
 	os_memcpy(pos, id_server, id_server_len);
 	pos += id_server_len;
-	wpa_hexdump(MSG_DEBUG, "EAP-GPSK: Seed", seed, pos - seed);
+	wpa_hexdump("EAP-GPSK: Seed", seed, pos - seed);
 
 	ret = eap_gpsk_derive_mid_helper(specifier,
 					 kdf_out, sizeof(kdf_out),

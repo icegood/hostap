@@ -545,7 +545,7 @@ struct dpp_pkex * dpp_pkex_rx_exchange_req(void *msg_ctx,
 	if (dpp_ecdh(pkex->y, pkex->x, Kx, &Kx_len) < 0)
 		goto fail;
 
-	wpa_hexdump_key(MSG_DEBUG, "DPP: ECDH shared secret (K.x)",
+	wpa_hexdump_key("DPP: ECDH shared secret (K.x)",
 			Kx, Kx_len);
 
 	/* z = HKDF(<>, info | M.x | N.x | code, K.x) */
@@ -660,19 +660,19 @@ skip_i_auth_tag:
 	octet = 0;
 	addr[1] = &octet;
 	len[1] = sizeof(octet);
-	wpa_hexdump(MSG_DEBUG, "DDP: AES-SIV AD[0]", addr[0], len[0]);
-	wpa_hexdump(MSG_DEBUG, "DDP: AES-SIV AD[1]", addr[1], len[1]);
+	wpa_hexdump("DDP: AES-SIV AD[0]", addr[0], len[0]);
+	wpa_hexdump("DDP: AES-SIV AD[1]", addr[1], len[1]);
 
 	wpabuf_put_le16(msg, DPP_ATTR_WRAPPED_DATA);
 	wpabuf_put_le16(msg, wpabuf_len(clear) + AES_BLOCK_SIZE);
 	wrapped = wpabuf_put(msg, wpabuf_len(clear) + AES_BLOCK_SIZE);
 
-	wpa_hexdump_buf(MSG_DEBUG, "DPP: AES-SIV cleartext", clear);
+	wpa_hexdump_buf("DPP: AES-SIV cleartext", clear);
 	if (aes_siv_encrypt(pkex->z, curve->hash_len,
 			    wpabuf_head(clear), wpabuf_len(clear),
 			    2, addr, len, wrapped) < 0)
 		goto fail;
-	wpa_hexdump(MSG_DEBUG, "DPP: AES-SIV ciphertext",
+	wpa_hexdump("DPP: AES-SIV ciphertext",
 		    wrapped, wpabuf_len(clear) + AES_BLOCK_SIZE);
 
 #ifdef CONFIG_TESTING_OPTIONS
@@ -833,7 +833,7 @@ struct wpabuf * dpp_pkex_rx_exchange_resp(struct dpp_pkex *pkex,
 	if (dpp_ecdh(pkex->own_bi->pubkey, pkex->y, Jx, &Jx_len) < 0)
 		goto fail;
 
-	wpa_hexdump_key(MSG_DEBUG, "DPP: ECDH shared secret (J.x)",
+	wpa_hexdump_key("DPP: ECDH shared secret (J.x)",
 			Jx, Jx_len);
 
 	/* u = HMAC(J.x, [MAC-Initiator |] A.x | Y'.x | X.x) */
@@ -860,13 +860,13 @@ struct wpabuf * dpp_pkex_rx_exchange_resp(struct dpp_pkex *pkex,
 	if (dpp_hmac_vector(curve->hash_len, Jx, Jx_len, num_elem, addr, len, u)
 	    < 0)
 		goto fail;
-	wpa_hexdump(MSG_DEBUG, "DPP: u", u, curve->hash_len);
+	wpa_hexdump("DPP: u", u, curve->hash_len);
 
 	/* K = x * Y' */
 	if (dpp_ecdh(pkex->x, pkex->y, Kx, &Kx_len) < 0)
 		goto fail;
 
-	wpa_hexdump_key(MSG_DEBUG, "DPP: ECDH shared secret (K.x)",
+	wpa_hexdump_key("DPP: ECDH shared secret (K.x)",
 			Kx, Kx_len);
 
 	/* z = HKDF(<>, info | M.x | N.x | code, K.x) */
@@ -981,19 +981,19 @@ skip_r_auth_tag:
 	octet = 1;
 	addr[1] = &octet;
 	len[1] = sizeof(octet);
-	wpa_hexdump(MSG_DEBUG, "DDP: AES-SIV AD[0]", addr[0], len[0]);
-	wpa_hexdump(MSG_DEBUG, "DDP: AES-SIV AD[1]", addr[1], len[1]);
+	wpa_hexdump("DDP: AES-SIV AD[0]", addr[0], len[0]);
+	wpa_hexdump("DDP: AES-SIV AD[1]", addr[1], len[1]);
 
 	wpabuf_put_le16(msg, DPP_ATTR_WRAPPED_DATA);
 	wpabuf_put_le16(msg, wpabuf_len(clear) + AES_BLOCK_SIZE);
 	wrapped = wpabuf_put(msg, wpabuf_len(clear) + AES_BLOCK_SIZE);
 
-	wpa_hexdump_buf(MSG_DEBUG, "DPP: AES-SIV cleartext", clear);
+	wpa_hexdump_buf("DPP: AES-SIV cleartext", clear);
 	if (aes_siv_encrypt(pkex->z, curve->hash_len,
 			    wpabuf_head(clear), wpabuf_len(clear),
 			    2, addr, len, wrapped) < 0)
 		goto fail;
-	wpa_hexdump(MSG_DEBUG, "DPP: AES-SIV ciphertext",
+	wpa_hexdump("DPP: AES-SIV ciphertext",
 		    wrapped, wpabuf_len(clear) + AES_BLOCK_SIZE);
 
 #ifdef CONFIG_TESTING_OPTIONS
@@ -1056,7 +1056,7 @@ struct wpabuf * dpp_pkex_rx_commit_reveal_req(struct dpp_pkex *pkex,
 		goto fail;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "DPP: AES-SIV ciphertext",
+	wpa_hexdump("DPP: AES-SIV ciphertext",
 		    wrapped_data, wrapped_data_len);
 	unwrapped_len = wrapped_data_len - AES_BLOCK_SIZE;
 	unwrapped = os_malloc(unwrapped_len);
@@ -1068,8 +1068,8 @@ struct wpabuf * dpp_pkex_rx_commit_reveal_req(struct dpp_pkex *pkex,
 	octet = 0;
 	addr[1] = &octet;
 	len[1] = sizeof(octet);
-	wpa_hexdump(MSG_DEBUG, "DDP: AES-SIV AD[0]", addr[0], len[0]);
-	wpa_hexdump(MSG_DEBUG, "DDP: AES-SIV AD[1]", addr[1], len[1]);
+	wpa_hexdump("DDP: AES-SIV AD[0]", addr[0], len[0]);
+	wpa_hexdump("DDP: AES-SIV AD[1]", addr[1], len[1]);
 
 	if (aes_siv_decrypt(pkex->z, curve->hash_len,
 			    wrapped_data, wrapped_data_len,
@@ -1080,7 +1080,7 @@ struct wpabuf * dpp_pkex_rx_commit_reveal_req(struct dpp_pkex *pkex,
 		pkex->t++;
 		goto fail;
 	}
-	wpa_hexdump(MSG_DEBUG, "DPP: AES-SIV cleartext",
+	wpa_hexdump("DPP: AES-SIV cleartext",
 		    unwrapped, unwrapped_len);
 
 	if (dpp_check_attrs(unwrapped, unwrapped_len) < 0) {
@@ -1107,7 +1107,7 @@ struct wpabuf * dpp_pkex_rx_commit_reveal_req(struct dpp_pkex *pkex,
 	if (dpp_ecdh(pkex->y, pkex->peer_bootstrap_key, Jx, &Jx_len) < 0)
 		goto fail;
 
-	wpa_hexdump_key(MSG_DEBUG, "DPP: ECDH shared secret (J.x)",
+	wpa_hexdump_key("DPP: ECDH shared secret (J.x)",
 			Jx, Jx_len);
 
 	/* u' = HMAC(J'.x, [MAC-Initiator |] A'.x | Y.x | X'.x) */
@@ -1140,9 +1140,9 @@ struct wpabuf * dpp_pkex_rx_commit_reveal_req(struct dpp_pkex *pkex,
 	if (!peer_u || peer_u_len != curve->hash_len ||
 	    os_memcmp(peer_u, u, curve->hash_len) != 0) {
 		dpp_pkex_fail(pkex, "No valid u (I-Auth tag) found");
-		wpa_hexdump(MSG_DEBUG, "DPP: Calculated u'",
+		wpa_hexdump("DPP: Calculated u'",
 			    u, curve->hash_len);
-		wpa_hexdump(MSG_DEBUG, "DPP: Received u", peer_u, peer_u_len);
+		wpa_hexdump("DPP: Received u", peer_u, peer_u_len);
 		pkex->t++;
 		goto fail;
 	}
@@ -1152,7 +1152,7 @@ struct wpabuf * dpp_pkex_rx_commit_reveal_req(struct dpp_pkex *pkex,
 	if (dpp_ecdh(pkex->own_bi->pubkey, pkex->x, Lx, &Lx_len) < 0)
 		goto fail;
 
-	wpa_hexdump_key(MSG_DEBUG, "DPP: ECDH shared secret (L.x)",
+	wpa_hexdump_key("DPP: ECDH shared secret (L.x)",
 			Lx, Lx_len);
 
 	/* v = HMAC(L.x, [MAC-Responder |] B.x | X'.x | Y.x) */
@@ -1177,7 +1177,7 @@ struct wpabuf * dpp_pkex_rx_commit_reveal_req(struct dpp_pkex *pkex,
 	if (dpp_hmac_vector(curve->hash_len, Lx, Lx_len, num_elem, addr, len, v)
 	    < 0)
 		goto fail;
-	wpa_hexdump(MSG_DEBUG, "DPP: v", v, curve->hash_len);
+	wpa_hexdump("DPP: v", v, curve->hash_len);
 
 	msg = dpp_pkex_build_commit_reveal_resp(pkex, B_pub, v);
 	if (!msg)
@@ -1236,7 +1236,7 @@ int dpp_pkex_rx_commit_reveal_resp(struct dpp_pkex *pkex, const u8 *hdr,
 		goto fail;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "DPP: AES-SIV ciphertext",
+	wpa_hexdump("DPP: AES-SIV ciphertext",
 		    wrapped_data, wrapped_data_len);
 	unwrapped_len = wrapped_data_len - AES_BLOCK_SIZE;
 	unwrapped = os_malloc(unwrapped_len);
@@ -1248,8 +1248,8 @@ int dpp_pkex_rx_commit_reveal_resp(struct dpp_pkex *pkex, const u8 *hdr,
 	octet = 1;
 	addr[1] = &octet;
 	len[1] = sizeof(octet);
-	wpa_hexdump(MSG_DEBUG, "DDP: AES-SIV AD[0]", addr[0], len[0]);
-	wpa_hexdump(MSG_DEBUG, "DDP: AES-SIV AD[1]", addr[1], len[1]);
+	wpa_hexdump("DDP: AES-SIV AD[0]", addr[0], len[0]);
+	wpa_hexdump("DDP: AES-SIV AD[1]", addr[1], len[1]);
 
 	if (aes_siv_decrypt(pkex->z, curve->hash_len,
 			    wrapped_data, wrapped_data_len,
@@ -1259,7 +1259,7 @@ int dpp_pkex_rx_commit_reveal_resp(struct dpp_pkex *pkex, const u8 *hdr,
 		pkex->t++;
 		goto fail;
 	}
-	wpa_hexdump(MSG_DEBUG, "DPP: AES-SIV cleartext",
+	wpa_hexdump("DPP: AES-SIV cleartext",
 		    unwrapped, unwrapped_len);
 
 	if (dpp_check_attrs(unwrapped, unwrapped_len) < 0) {
@@ -1286,7 +1286,7 @@ int dpp_pkex_rx_commit_reveal_resp(struct dpp_pkex *pkex, const u8 *hdr,
 	if (dpp_ecdh(pkex->x, pkex->peer_bootstrap_key, Lx, &Lx_len) < 0)
 		goto fail;
 
-	wpa_hexdump_key(MSG_DEBUG, "DPP: ECDH shared secret (L.x)",
+	wpa_hexdump_key("DPP: ECDH shared secret (L.x)",
 			Lx, Lx_len);
 
 	/* v' = HMAC(L.x, [MAC-Responder |] B'.x | X.x | Y'.x) */
@@ -1319,9 +1319,9 @@ int dpp_pkex_rx_commit_reveal_resp(struct dpp_pkex *pkex, const u8 *hdr,
 	if (!peer_v || peer_v_len != curve->hash_len ||
 	    os_memcmp(peer_v, v, curve->hash_len) != 0) {
 		dpp_pkex_fail(pkex, "No valid v (R-Auth tag) found");
-		wpa_hexdump(MSG_DEBUG, "DPP: Calculated v'",
+		wpa_hexdump("DPP: Calculated v'",
 			    v, curve->hash_len);
-		wpa_hexdump(MSG_DEBUG, "DPP: Received v", peer_v, peer_v_len);
+		wpa_hexdump("DPP: Received v", peer_v, peer_v_len);
 		pkex->t++;
 		goto fail;
 	}

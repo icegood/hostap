@@ -88,7 +88,7 @@ TNC_Result TNC_IMV_ReceiveMessage(
 		   "IMV(hostap2) %s(imvID=%u, connectionID=%u, messageType=%u)",
 		   __func__, (unsigned) imvID, (unsigned) connectionID,
 		   (unsigned) messageType);
-	wpa_hexdump_ascii(MSG_INFO, "IMV(hostap2) message",
+	wpa_hexdump_ascii("IMV(hostap2) message",
 			  message, messageLength);
 
 	if (!send_message)

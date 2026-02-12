@@ -283,7 +283,7 @@ void hs20_parse_rx_hs20_anqp_resp(struct wpa_supplicant *wpa_s,
 	case HS20_STYPE_CAPABILITY_LIST:
 		wpa_msg(wpa_s, MSG_INFO, RX_HS20_ANQP MACSTR
 			" HS Capability List", MAC2STR(sa));
-		wpa_hexdump_ascii(MSG_DEBUG, "HS Capability List", pos, slen);
+		wpa_hexdump_ascii("HS Capability List", pos, slen);
 		if (anqp) {
 			wpabuf_free(anqp->hs20_capability_list);
 			anqp->hs20_capability_list =
@@ -293,7 +293,7 @@ void hs20_parse_rx_hs20_anqp_resp(struct wpa_supplicant *wpa_s,
 	case HS20_STYPE_OPERATOR_FRIENDLY_NAME:
 		wpa_msg(wpa_s, MSG_INFO, RX_HS20_ANQP MACSTR
 			" Operator Friendly Name", MAC2STR(sa));
-		wpa_hexdump_ascii(MSG_DEBUG, "oper friendly name", pos, slen);
+		wpa_hexdump_ascii("oper friendly name", pos, slen);
 		if (anqp) {
 			wpabuf_free(anqp->hs20_operator_friendly_name);
 			anqp->hs20_operator_friendly_name =
@@ -301,7 +301,7 @@ void hs20_parse_rx_hs20_anqp_resp(struct wpa_supplicant *wpa_s,
 		}
 		break;
 	case HS20_STYPE_WAN_METRICS:
-		wpa_hexdump(MSG_DEBUG, "WAN Metrics", pos, slen);
+		wpa_hexdump("WAN Metrics", pos, slen);
 		if (slen < 13) {
 			wpa_dbg(wpa_s, MSG_DEBUG, "HS 2.0: Too short WAN "
 				"Metrics value from " MACSTR, MAC2STR(sa));
@@ -319,7 +319,7 @@ void hs20_parse_rx_hs20_anqp_resp(struct wpa_supplicant *wpa_s,
 	case HS20_STYPE_CONNECTION_CAPABILITY:
 		wpa_msg(wpa_s, MSG_INFO, RX_HS20_ANQP MACSTR
 			" Connection Capability", MAC2STR(sa));
-		wpa_hexdump_ascii(MSG_DEBUG, "conn capability", pos, slen);
+		wpa_hexdump_ascii("conn capability", pos, slen);
 		if (anqp) {
 			wpabuf_free(anqp->hs20_connection_capability);
 			anqp->hs20_connection_capability =
@@ -329,7 +329,7 @@ void hs20_parse_rx_hs20_anqp_resp(struct wpa_supplicant *wpa_s,
 	case HS20_STYPE_OPERATING_CLASS:
 		wpa_msg(wpa_s, MSG_INFO, RX_HS20_ANQP MACSTR
 			" Operating Class", MAC2STR(sa));
-		wpa_hexdump_ascii(MSG_DEBUG, "Operating Class", pos, slen);
+		wpa_hexdump_ascii("Operating Class", pos, slen);
 		if (anqp) {
 			wpabuf_free(anqp->hs20_operating_class);
 			anqp->hs20_operating_class =

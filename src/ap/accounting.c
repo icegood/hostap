@@ -185,8 +185,8 @@ static int accounting_sta_update_stats(struct hostapd_data *hapd,
 		sta->last_tx_bytes_lo = data->tx_bytes;
 	}
 
-	hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_RADIUS,
-		       HOSTAPD_LEVEL_DEBUG,
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_RADIUS,
+		       MSG_DEBUG,
 		       "updated TX/RX stats: rx_bytes=%llu [%u:%u] tx_bytes=%llu [%u:%u] bytes_64bit=%d",
 		       data->rx_bytes, sta->last_rx_bytes_hi,
 		       sta->last_rx_bytes_lo,
@@ -231,8 +231,8 @@ void accounting_sta_start(struct hostapd_data *hapd, struct sta_info *sta)
 	if (sta->acct_session_started)
 		return;
 
-	hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_RADIUS,
-		       HOSTAPD_LEVEL_INFO,
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_RADIUS,
+		       MSG_INFO,
 		       "starting accounting session %016llX",
 		       (unsigned long long) sta->acct_session_id);
 
@@ -383,8 +383,8 @@ void accounting_sta_stop(struct hostapd_data *hapd, struct sta_info *sta)
 	if (sta->acct_session_started) {
 		accounting_sta_report(hapd, sta, 1);
 		eloop_cancel_timeout(accounting_interim_update, hapd, sta);
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_RADIUS,
-			       HOSTAPD_LEVEL_INFO,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_RADIUS,
+			       MSG_INFO,
 			       "stopped accounting session %016llX",
 			       (unsigned long long) sta->acct_session_id);
 		sta->acct_session_started = 0;

@@ -91,7 +91,7 @@ static void * eap_wsc_init(struct eap_sm *sm)
 		 == 0)
 		registrar = 1; /* Supplicant is Enrollee */
 	else {
-		wpa_hexdump_ascii(MSG_INFO, "EAP-WSC: Unexpected identity",
+		wpa_hexdump_ascii("EAP-WSC: Unexpected identity",
 				  sm->identity, sm->identity_len);
 		return NULL;
 	}

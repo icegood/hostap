@@ -1166,7 +1166,7 @@ static void nan_de_rx_sda(struct nan_de *de, const u8 *peer_addr, const u8 *a3,
 			ssi_len = flen - 4;
 			wpa_printf(MSG_DEBUG, "NAN: Service Protocol Type %d",
 				   srv_proto_type);
-			wpa_hexdump(MSG_MSGDUMP, "NAN: ssi", ssi, ssi_len);
+			wpa_hexdump("NAN: ssi", ssi, ssi_len);
 		}
 		sda += flen;
 	}
@@ -1200,7 +1200,7 @@ static void nan_de_rx_sda(struct nan_de *de, const u8 *peer_addr, const u8 *a3,
 				wpa_printf(MSG_DEBUG,
 					   "NAN: Service Protocol Type %d",
 					   srv_proto_type);
-				wpa_hexdump(MSG_MSGDUMP, "NAN: ssi",
+				wpa_hexdump("NAN: ssi",
 					    ssi, ssi_len);
 			}
 			nan_de_process_elem_container(de, buf, len, peer_addr,
@@ -1243,7 +1243,7 @@ void nan_de_rx_sdf(struct nan_de *de, const u8 *peer_addr, const u8 *a3,
 	wpa_printf(MSG_DEBUG, "NAN: RX SDF from " MACSTR " freq=%u len=%zu",
 		   MAC2STR(peer_addr), freq, len);
 
-	wpa_hexdump(MSG_MSGDUMP, "NAN: SDF payload", buf, len);
+	wpa_hexdump("NAN: SDF payload", buf, len);
 
 	for (skip = 0; ; skip++) {
 		sda = nan_de_get_attr(buf, len, NAN_ATTR_SDA, skip);

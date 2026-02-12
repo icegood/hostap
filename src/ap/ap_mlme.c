@@ -53,8 +53,8 @@ static const char * mlme_auth_alg_str(int alg)
 void mlme_authenticate_indication(struct hostapd_data *hapd,
 				  struct sta_info *sta)
 {
-	hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_MLME,
-		       HOSTAPD_LEVEL_DEBUG,
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_MLME,
+		       MSG_DEBUG,
 		       "MLME-AUTHENTICATE.indication(" MACSTR ", %s)",
 		       MAC2STR(sta->addr), mlme_auth_alg_str(sta->auth_alg));
 	if (sta->auth_alg != WLAN_AUTH_FT &&
@@ -82,8 +82,8 @@ void mlme_authenticate_indication(struct hostapd_data *hapd,
 void mlme_deauthenticate_indication(struct hostapd_data *hapd,
 				    struct sta_info *sta, u16 reason_code)
 {
-	hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_MLME,
-		       HOSTAPD_LEVEL_DEBUG,
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_MLME,
+		       MSG_DEBUG,
 		       "MLME-DEAUTHENTICATE.indication(" MACSTR ", %d)",
 		       MAC2STR(sta->addr), reason_code);
 	if (!hapd->iface->driver_ap_teardown)
@@ -105,8 +105,8 @@ void mlme_deauthenticate_indication(struct hostapd_data *hapd,
  */
 void mlme_associate_indication(struct hostapd_data *hapd, struct sta_info *sta)
 {
-	hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_MLME,
-		       HOSTAPD_LEVEL_DEBUG,
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_MLME,
+		       MSG_DEBUG,
 		       "MLME-ASSOCIATE.indication(" MACSTR ")",
 		       MAC2STR(sta->addr));
 	if (sta->auth_alg != WLAN_AUTH_FT &&
@@ -133,8 +133,8 @@ void mlme_associate_indication(struct hostapd_data *hapd, struct sta_info *sta)
 void mlme_reassociate_indication(struct hostapd_data *hapd,
 				 struct sta_info *sta)
 {
-	hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_MLME,
-		       HOSTAPD_LEVEL_DEBUG,
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_MLME,
+		       MSG_DEBUG,
 		       "MLME-REASSOCIATE.indication(" MACSTR ")",
 		       MAC2STR(sta->addr));
 	if (sta->auth_alg != WLAN_AUTH_FT &&
@@ -161,8 +161,8 @@ void mlme_reassociate_indication(struct hostapd_data *hapd,
 void mlme_disassociate_indication(struct hostapd_data *hapd,
 				  struct sta_info *sta, u16 reason_code)
 {
-	hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_MLME,
-		       HOSTAPD_LEVEL_DEBUG,
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_MLME,
+		       MSG_DEBUG,
 		       "MLME-DISASSOCIATE.indication(" MACSTR ", %d)",
 		       MAC2STR(sta->addr), reason_code);
 	mlme_deletekeys_request(hapd, sta);
@@ -173,7 +173,7 @@ void mlme_michaelmicfailure_indication(struct hostapd_data *hapd,
 				       const u8 *addr)
 {
 	hostapd_logger(hapd, addr, HOSTAPD_MODULE_MLME,
-		       HOSTAPD_LEVEL_DEBUG,
+		       MSG_DEBUG,
 		       "MLME-MichaelMICFailure.indication(" MACSTR ")",
 		       MAC2STR(addr));
 }
@@ -181,8 +181,8 @@ void mlme_michaelmicfailure_indication(struct hostapd_data *hapd,
 
 void mlme_deletekeys_request(struct hostapd_data *hapd, struct sta_info *sta)
 {
-	hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_MLME,
-		       HOSTAPD_LEVEL_DEBUG,
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_MLME,
+		       MSG_DEBUG,
 		       "MLME-DELETEKEYS.request(" MACSTR ")",
 		       MAC2STR(sta->addr));
 

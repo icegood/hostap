@@ -543,13 +543,12 @@ void ap_handle_timer(void *eloop_ctx, void *timeout_ctx)
 	int reason;
 	int max_inactivity = hapd->conf->ap_max_inactivity;
 
-	wpa_printf(MSG_DEBUG, "%s: %s: " MACSTR " flags=0x%x timeout_next=%d",
-		   hapd->conf->iface, __func__, MAC2STR(sta->addr), sta->flags,
-		   sta->timeout_next);
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, 
+		"%s: %s: flags=0x%x timeout_next=%d",
+		hapd->conf->iface, __func__, sta->flags, sta->timeout_next);
 	if (sta->timeout_next == STA_REMOVE) {
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_INFO, "deauthenticated due to "
-			       "local deauth request");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+			       MSG_INFO, "deauthenticated due to local deauth request");
 		hostapd_ubus_notify(hapd, "local-deauth", sta->addr);
 		ap_free_sta(hapd, sta);
 		return;
@@ -683,8 +682,8 @@ skip_poll:
 				RADIUS_ACCT_TERMINATE_CAUSE_IDLE_TIMEOUT;
 		accounting_sta_stop(hapd, sta);
 		ieee802_1x_free_station(hapd, sta);
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_INFO, "disassociated due to "
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+			       MSG_INFO, "disassociated due to "
 			       "inactivity");
 		reason = (sta->timeout_next == STA_DISASSOC) ?
 			WLAN_REASON_DISASSOC_DUE_TO_INACTIVITY :
@@ -699,8 +698,8 @@ skip_poll:
 		break;
 	case STA_DEAUTH:
 	case STA_REMOVE:
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-		 HOSTAPD_LEVEL_INFO, "deauthenticated due to "
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+		 MSG_INFO, "deauthenticated due to "
 		 "inactivity (timeout_next=%d, cause=%d)", sta->timeout_next, sta->acct_terminate_cause);
 		if (!sta->acct_terminate_cause)
 			sta->acct_terminate_cause =
@@ -736,9 +735,8 @@ static void ap_handle_session_timer(void *eloop_ctx, void *timeout_ctx)
 			       WLAN_REASON_PREV_AUTH_NOT_VALID);
 	mlme_deauthenticate_indication(hapd, sta,
 				       WLAN_REASON_PREV_AUTH_NOT_VALID);
-	hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-		       HOSTAPD_LEVEL_INFO, "deauthenticated due to "
-		       "session timeout");
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+		       MSG_INFO, "deauthenticated due to session timeout");
 	sta->acct_terminate_cause =
 		RADIUS_ACCT_TERMINATE_CAUSE_SESSION_TIMEOUT;
 	ap_free_sta(hapd, sta);
@@ -750,9 +748,8 @@ void ap_sta_replenish_timeout(struct hostapd_data *hapd, struct sta_info *sta,
 {
 	if (eloop_replenish_timeout(session_timeout, 0,
 				    ap_handle_session_timer, hapd, sta) == 1) {
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG, "setting session timeout "
-			       "to %d seconds", session_timeout);
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
+			"setting session timeout to %d seconds", session_timeout);
 	}
 }
 
@@ -760,9 +757,8 @@ void ap_sta_replenish_timeout(struct hostapd_data *hapd, struct sta_info *sta,
 void ap_sta_session_timeout(struct hostapd_data *hapd, struct sta_info *sta,
 			    u32 session_timeout)
 {
-	hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-		       HOSTAPD_LEVEL_DEBUG, "setting session timeout to %d "
-		       "seconds", session_timeout);
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
+		"setting session timeout to %d seconds", session_timeout);
 	eloop_cancel_timeout(ap_handle_session_timer, hapd, sta);
 	eloop_register_timeout(session_timeout, 0, ap_handle_session_timer,
 			       hapd, sta);
@@ -809,9 +805,8 @@ static void ap_sta_assoc_timeout(void *eloop_ctx, void *timeout_ctx)
 	if (sta->flags & WLAN_STA_ASSOC)
 		return;
 
-	wpa_printf(MSG_DEBUG, "STA " MACSTR
-		   " did not complete association in time - remove it",
-		   MAC2STR(sta->addr));
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
+		"STA did not complete association in time - remove it");
 	if (sta->flags & WLAN_STA_AUTH)
 		ap_sta_deauthenticate(hapd, sta,
 				      WLAN_REASON_PREV_AUTH_NOT_VALID);
@@ -830,17 +825,17 @@ struct sta_info * ap_sta_add(struct hostapd_data *hapd, const u8 *addr)
 	if (sta)
 		return sta;
 
-	wpa_printf(MSG_DEBUG, "  New STA");
+	hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "New STA");
 	if (hapd->num_sta >= hapd->conf->max_num_sta) {
 		/* FIX: might try to remove some old STAs first? */
-		wpa_printf(MSG_DEBUG, "no more room for new STAs (%d/%d)",
-			   hapd->num_sta, hapd->conf->max_num_sta);
+		hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_INFO,
+			"no more room for new STAs (%d/%d)", hapd->num_sta, hapd->conf->max_num_sta);
 		return NULL;
 	}
 
 	sta = os_zalloc(sizeof(struct sta_info));
 	if (sta == NULL) {
-		wpa_printf(MSG_ERROR, "malloc failed");
+		hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_ERROR, "malloc failed");
 		return NULL;
 	}
 	sta->acct_interim_interval = hapd->conf->acct_interim_interval;
@@ -862,10 +857,9 @@ struct sta_info * ap_sta_add(struct hostapd_data *hapd, const u8 *addr)
 		max_inactivity = (sta->max_idle_period * 1024 + 999) / 1000;
 
 	if (!(hapd->iface->drv_flags & WPA_DRIVER_FLAGS_INACTIVITY_TIMER)) {
-		wpa_printf(MSG_DEBUG, "%s: register ap_handle_timer timeout "
-			   "for " MACSTR " (%d seconds - ap_max_inactivity)",
-			   __func__, MAC2STR(addr),
-			   max_inactivity);
+		hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
+			"%s: register ap_handle_timer timeout (%d seconds - ap_max_inactivity)",
+			   __func__, max_inactivity);
 		eloop_register_timeout(max_inactivity, 0,
 				       ap_handle_timer, hapd, sta);
 	}
@@ -900,13 +894,12 @@ static int ap_sta_remove(struct hostapd_data *hapd, struct sta_info *sta)
 		hostapd_drv_br_delete_ip_neigh(hapd, 4, (u8 *) &sta->ipaddr);
 	ap_sta_ip6addr_del(hapd, sta);
 
-	wpa_printf(MSG_DEBUG, "%s: Removing STA " MACSTR " from kernel driver",
-		   hapd->conf->iface, MAC2STR(sta->addr));
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
+		"%s: Removing STA from kernel driver", hapd->conf->iface);
 	if (hostapd_drv_sta_remove(hapd, sta->addr) &&
 	    sta->flags & WLAN_STA_ASSOC) {
-		wpa_printf(MSG_DEBUG, "%s: Could not remove station " MACSTR
-			   " from kernel driver",
-			   hapd->conf->iface, MAC2STR(sta->addr));
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
+			"%s: Could not remove station from kernel driver", hapd->conf->iface);
 		return -1;
 	}
 	sta->added_unassoc = 0;
@@ -1255,9 +1248,9 @@ int ap_sta_set_vlan(struct hostapd_data *hapd, struct sta_info *sta,
 				break;
 		}
 		if (!vlan) {
-			hostapd_logger(hapd, sta->addr,
+			hostapd_logger(hapd, ap_sta_get_addr(sta),
 				       HOSTAPD_MODULE_IEEE80211,
-				       HOSTAPD_LEVEL_DEBUG,
+				       MSG_DEBUG,
 				       "per_sta_vif missing wildcard");
 			vlan_id = 0;
 			ret = -1;
@@ -1280,9 +1273,9 @@ int ap_sta_set_vlan(struct hostapd_data *hapd, struct sta_info *sta,
 				vlan_id = ap_sta_get_free_vlan_id(hapd);
 			}
 		} else {
-			hostapd_logger(hapd, sta->addr,
+			hostapd_logger(hapd, ap_sta_get_addr(sta),
 				       HOSTAPD_MODULE_IEEE80211,
-				       HOSTAPD_LEVEL_DEBUG,
+				       MSG_DEBUG,
 				       "missing vlan and wildcard for vlan=%d%s",
 				       vlan_desc->untagged,
 				       vlan_desc->tagged[0] ? "+" : "");
@@ -1295,9 +1288,9 @@ int ap_sta_set_vlan(struct hostapd_data *hapd, struct sta_info *sta,
 	if (vlan && vlan->vlan_id == VLAN_ID_WILDCARD) {
 		vlan = vlan_add_dynamic(hapd, vlan, vlan_id, vlan_desc);
 		if (vlan == NULL) {
-			hostapd_logger(hapd, sta->addr,
+			hostapd_logger(hapd, ap_sta_get_addr(sta),
 				       HOSTAPD_MODULE_IEEE80211,
-				       HOSTAPD_LEVEL_DEBUG,
+				       MSG_DEBUG,
 				       "could not add dynamic VLAN interface for vlan=%d%s",
 				       vlan_desc ? vlan_desc->untagged : -1,
 				       (vlan_desc && vlan_desc->tagged[0]) ?
@@ -1307,15 +1300,15 @@ int ap_sta_set_vlan(struct hostapd_data *hapd, struct sta_info *sta,
 			goto done;
 		}
 
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+			       MSG_DEBUG,
 			       "added new dynamic VLAN interface '%s'",
 			       vlan->ifname);
 	} else if (vlan && vlan->dynamic_vlan > 0) {
 		vlan->dynamic_vlan++;
-		hostapd_logger(hapd, sta->addr,
+		hostapd_logger(hapd, ap_sta_get_addr(sta),
 			       HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG,
+			       MSG_DEBUG,
 			       "updated existing dynamic VLAN interface '%s'",
 			       vlan->ifname);
 	}
@@ -1375,17 +1368,17 @@ int ap_sta_bind_vlan(struct hostapd_data *hapd, struct sta_info *sta)
 
 	if (sta->vlan_id > 0 && !vlan &&
 	    !(hapd->iface->drv_flags & WPA_DRIVER_FLAGS_VLAN_OFFLOAD)) {
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG, "could not find VLAN for "
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+			       MSG_DEBUG, "could not find VLAN for "
 			       "binding station to (vlan_id=%d)",
 			       sta->vlan_id);
 		ret = -1;
 		goto done;
 	} else if (vlan && vlan->dynamic_vlan > 0) {
 		vlan->dynamic_vlan++;
-		hostapd_logger(hapd, sta->addr,
+		hostapd_logger(hapd, ap_sta_get_addr(sta),
 			       HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG,
+			       MSG_DEBUG,
 			       "updated existing dynamic VLAN interface '%s'",
 			       iface);
 	}
@@ -1394,8 +1387,8 @@ int ap_sta_bind_vlan(struct hostapd_data *hapd, struct sta_info *sta)
 	sta->vlan_id_bound = sta->vlan_id;
 
 skip_counting:
-	hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-		       HOSTAPD_LEVEL_DEBUG, "binding station to interface "
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+		       MSG_DEBUG, "binding station to interface "
 		       "'%s'", iface);
 
 	if (wpa_auth_sta_set_vlan(sta->wpa_sm, sta->vlan_id) < 0)
@@ -1404,8 +1397,8 @@ skip_counting:
 	ret = hostapd_drv_set_sta_vlan(iface, hapd, sta->addr, sta->vlan_id,
 				       mld_link_id);
 	if (ret < 0) {
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG, "could not bind the STA "
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+			       MSG_DEBUG, "could not bind the STA "
 			       "entry to vlan_id=%d", sta->vlan_id);
 	}
 
@@ -1429,9 +1422,9 @@ int ap_check_sa_query_timeout(struct hostapd_data *hapd, struct sta_info *sta)
 	os_reltime_sub(&now, &sta->sa_query_start, &passed);
 	tu = (passed.sec * 1000000 + passed.usec) / 1024;
 	if (hapd->conf->assoc_sa_query_max_timeout < tu) {
-		hostapd_logger(hapd, sta->addr,
+		hostapd_logger(hapd, ap_sta_get_addr(sta),
 			       HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG,
+			       MSG_DEBUG,
 			       "association SA Query timed out");
 		sta->sa_query_timed_out = 1;
 		os_free(sta->sa_query_trans_id);
@@ -1452,9 +1445,8 @@ static void ap_sa_query_timer(void *eloop_ctx, void *timeout_ctx)
 	unsigned int timeout, sec, usec;
 	u8 *trans_id, *nbuf;
 
-	wpa_printf(MSG_DEBUG, "%s: SA Query timer for STA " MACSTR
-		   " (count=%d)",
-		   hapd->conf->iface, MAC2STR(sta->addr), sta->sa_query_count);
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
+		"%s: SA Query timer (count=%d)", hapd->conf->iface, sta->sa_query_count);
 
 	if (sta->sa_query_count > 0 &&
 	    ap_check_sa_query_timeout(hapd, sta))
@@ -1490,9 +1482,8 @@ static void ap_sa_query_timer(void *eloop_ctx, void *timeout_ctx)
 	usec = (timeout % 1000) * 1024;
 	eloop_register_timeout(sec, usec, ap_sa_query_timer, hapd, sta);
 
-	hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-		       HOSTAPD_LEVEL_DEBUG,
-		       "association SA Query attempt %d", sta->sa_query_count);
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
+		"association SA Query attempt %d", sta->sa_query_count);
 
 	ieee802_11_send_sa_query_req(hapd, sta->addr, trans_id);
 }
@@ -1955,9 +1946,9 @@ int ap_sta_re_add(struct hostapd_data *hapd, struct sta_info *sta)
 			    0, NULL, NULL, NULL, 0, NULL, 0, NULL,
 			    sta->flags, 0, 0, 0, 0,
 			    mld_link_addr, mld_link_sta, eml_cap)) {
-		hostapd_logger(hapd, sta->addr,
+		hostapd_logger(hapd, ap_sta_get_addr(sta),
 			       HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_NOTICE,
+			       MSG_INFO,
 			       "Could not add STA to kernel driver");
 		return -1;
 	}
@@ -2000,3 +1991,6 @@ void ap_sta_set_mld(struct sta_info *sta, bool mld)
 #endif /* CONFIG_IEEE80211BE */
 }
 
+u8* ap_sta_get_addr(struct sta_info *sta) {
+	return sta ? sta->addr : NULL;
+}

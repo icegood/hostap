@@ -47,10 +47,12 @@ static void hostapd_logger_cb(void *ctx, const u8 *addr, unsigned int module,
 			      int level, const char *txt, size_t len)
 {
 	struct hostapd_data *hapd = ctx;
-	char *format, *module_str;
+	char *format;
+	const char *module_str = hostapd_module_name(module);
 	int maxlen;
-	int conf_syslog_level, conf_stdout_level;
-	unsigned int conf_syslog, conf_stdout;
+	int conf_logger_level;
+	unsigned int conf_module;
+	unsigned int conf_dest;
 
 	maxlen = len + 100;
 	format = os_malloc(maxlen);
@@ -58,37 +60,19 @@ static void hostapd_logger_cb(void *ctx, const u8 *addr, unsigned int module,
 		return;
 
 	if (hapd && hapd->conf) {
-		conf_syslog_level = hapd->conf->logger_syslog_level;
-		conf_stdout_level = hapd->conf->logger_stdout_level;
-		conf_syslog = hapd->conf->logger_syslog;
-		conf_stdout = hapd->conf->logger_stdout;
+		conf_logger_level = hapd->conf->logger_level;
+		conf_module = hapd->conf->logger_module;
+		conf_dest = hapd->conf->logger_dest;
 	} else {
-		conf_syslog_level = conf_stdout_level = 0;
-		conf_syslog = conf_stdout = (unsigned int) -1;
+		conf_logger_level = 0;
+		conf_module = (unsigned int) -1;
+		conf_dest = (unsigned int) -1;
 	}
-
-	switch (module) {
-	case HOSTAPD_MODULE_IEEE80211:
-		module_str = "IEEE 802.11";
-		break;
-	case HOSTAPD_MODULE_IEEE8021X:
-		module_str = "IEEE 802.1X";
-		break;
-	case HOSTAPD_MODULE_RADIUS:
-		module_str = "RADIUS";
-		break;
-	case HOSTAPD_MODULE_WPA:
-		module_str = "WPA";
-		break;
-	case HOSTAPD_MODULE_DRIVER:
-		module_str = "DRIVER";
-		break;
-	case HOSTAPD_MODULE_MLME:
-		module_str = "MLME";
-		break;
-	default:
-		module_str = NULL;
-		break;
+	if (conf_logger_level > level)
+		return;
+	// per-module filter will not work on messages with level >= warning
+	if (((conf_module & module) == 0) && (level < MSG_WARNING)) {
+		return;
 	}
 
 	if (hapd && hapd->conf && addr)
@@ -109,39 +93,7 @@ static void hostapd_logger_cb(void *ctx, const u8 *addr, unsigned int module,
 			    module_str ? module_str : "",
 			    module_str ? ": " : "", txt);
 
-#ifdef CONFIG_DEBUG_SYSLOG
-	if (wpa_debug_syslog)
-		conf_stdout = 0;
-#endif /* CONFIG_DEBUG_SYSLOG */
-	if ((conf_stdout & module) && level >= conf_stdout_level) {
-		wpa_debug_print_timestamp();
-		wpa_printf(MSG_INFO, "%s", format);
-	}
-
-#ifndef CONFIG_NATIVE_WINDOWS
-	if ((conf_syslog & module) && level >= conf_syslog_level) {
-		int priority;
-		switch (level) {
-		case HOSTAPD_LEVEL_DEBUG_VERBOSE:
-		case HOSTAPD_LEVEL_DEBUG:
-			priority = LOG_DEBUG;
-			break;
-		case HOSTAPD_LEVEL_INFO:
-			priority = LOG_INFO;
-			break;
-		case HOSTAPD_LEVEL_NOTICE:
-			priority = LOG_NOTICE;
-			break;
-		case HOSTAPD_LEVEL_WARNING:
-			priority = LOG_WARNING;
-			break;
-		default:
-			priority = LOG_INFO;
-			break;
-		}
-		syslog(priority, "%s", format);
-	}
-#endif /* CONFIG_NATIVE_WINDOWS */
+	wpa_printf_dest(level, conf_dest, "%s", format);
 
 	os_free(format);
 }
@@ -423,9 +375,11 @@ hostapd_interface_init(struct hapd_interfaces *interfaces, const char *if_name,
 
 	iface->interfaces = interfaces;
 
-	for (k = 0; k < debug; k++) {
-		if (iface->bss[0]->conf->logger_stdout_level > 0)
-			iface->bss[0]->conf->logger_stdout_level--;
+	struct hostapd_bss_config *cnfg = iface->bss[0]->conf;
+	if (cnfg->logger_level > debug) {
+		cnfg->logger_level -= debug;
+	} else {
+		cnfg->logger_level = 0;
 	}
 
 	if (iface->conf->bss[0]->iface[0] == '\0' &&
@@ -511,7 +465,7 @@ static int hostapd_global_init(struct hapd_interfaces *interfaces,
 	eloop_register_signal_terminate(handle_term, interfaces);
 
 #ifndef CONFIG_NATIVE_WINDOWS
-	openlog("hostapd", 0, LOG_DAEMON);
+	openlog("hostapd", LOG_PID | LOG_CONS | LOG_NDELAY, LOG_DAEMON);
 #endif /* CONFIG_NATIVE_WINDOWS */
 
 	for (i = 0; wpa_drivers[i]; i++)

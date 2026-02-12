@@ -399,7 +399,7 @@ static int wpa_supplicant_wps_cred(void *ctx,
 	} else
 		wpa_msg(wpa_s, MSG_INFO, WPS_EVENT_CRED_RECEIVED);
 
-	wpa_hexdump_key(MSG_DEBUG, "WPS: Received Credential attribute",
+	wpa_hexdump_key("WPS: Received Credential attribute",
 			cred->cred_attr, cred->cred_attr_len);
 
 	wpas_ucode_wps_complete(wpa_s, cred);
@@ -407,12 +407,12 @@ static int wpa_supplicant_wps_cred(void *ctx,
 	if (wpa_s->conf->wps_cred_processing == 1)
 		return 0;
 
-	wpa_hexdump_ascii(MSG_DEBUG, "WPS: SSID", cred->ssid, cred->ssid_len);
+	wpa_hexdump_ascii("WPS: SSID", cred->ssid, cred->ssid_len);
 	wpa_printf(MSG_DEBUG, "WPS: Authentication Type 0x%x",
 		   cred->auth_type);
 	wpa_printf(MSG_DEBUG, "WPS: Encryption Type 0x%x", cred->encr_type);
 	wpa_printf(MSG_DEBUG, "WPS: Network Key Index %d", cred->key_idx);
-	wpa_hexdump_key(MSG_DEBUG, "WPS: Network Key",
+	wpa_hexdump_key("WPS: Network Key",
 			cred->key, cred->key_len);
 	wpa_printf(MSG_DEBUG, "WPS: MAC Address " MACSTR,
 		   MAC2STR(cred->mac_addr));
@@ -1072,7 +1072,7 @@ static struct wpa_ssid * wpas_wps_add_network(struct wpa_supplicant *wpa_s,
 			if (ssid->ssid == NULL)
 				break;
 			ssid->ssid_len = bss->ssid_len;
-			wpa_hexdump_ascii(MSG_DEBUG, "WPS: Picked SSID from "
+			wpa_hexdump_ascii("WPS: Picked SSID from "
 					  "scan results",
 					  ssid->ssid, ssid->ssid_len);
 			count++;
@@ -1206,7 +1206,7 @@ int wpas_wps_start_pbc(struct wpa_supplicant *wpa_s, const u8 *bssid,
 						      wpa_s->go_params) == 0)
 				ssid->enable_edmg = 1;
 
-			wpa_hexdump_ascii(MSG_DEBUG, "WPS: Use specific AP "
+			wpa_hexdump_ascii("WPS: Use specific AP "
 					  "SSID", ssid->ssid, ssid->ssid_len);
 		}
 	}
@@ -1301,7 +1301,7 @@ static int wpas_wps_start_dev_pw(struct wpa_supplicant *wpa_s,
 						      wpa_s->go_params) == 0)
 				ssid->enable_edmg = 1;
 
-			wpa_hexdump_ascii(MSG_DEBUG, "WPS: Use specific AP "
+			wpa_hexdump_ascii("WPS: Use specific AP "
 					  "SSID", ssid->ssid, ssid->ssid_len);
 		}
 	}
@@ -1467,7 +1467,7 @@ static int wpas_wps_new_psk_cb(void *ctx, const u8 *mac_addr,
 			   " P2P Device Addr " MACSTR,
 			   MAC2STR(mac_addr), MAC2STR(p2p_dev_addr));
 	}
-	wpa_hexdump_key(MSG_DEBUG, "Per-device PSK", psk, psk_len);
+	wpa_hexdump_key("Per-device PSK", psk, psk_len);
 
 	/* TODO */
 
@@ -1872,7 +1872,7 @@ static bool wpas_wps_is_pbc_overlap(struct wps_ap_info *ap,
 
 	wpa_printf(MSG_DEBUG, "WPS: Another BSS in active PBC mode: " MACSTR,
 		   MAC2STR(ap->bssid));
-	wpa_hexdump(MSG_DEBUG, "WPS: UUID of the other BSS",
+	wpa_hexdump("WPS: UUID of the other BSS",
 		    ap->uuid, UUID_LEN);
 	if (!sel_uuid || os_memcmp(sel_uuid, ap->uuid, UUID_LEN) != 0)
 		return true;
@@ -1907,7 +1907,7 @@ int wpas_wps_scan_pbc_overlap(struct wpa_supplicant *wpa_s,
 	wps_ie = wpa_bss_get_vendor_ie_multi(selected, WPS_IE_VENDOR_TYPE);
 	if (wps_ie) {
 		sel_uuid = wps_get_uuid_e(wps_ie);
-		wpa_hexdump(MSG_DEBUG, "WPS: UUID of the selected BSS",
+		wpa_hexdump("WPS: UUID of the selected BSS",
 			    sel_uuid, UUID_LEN);
 	} else {
 		wpa_printf(MSG_DEBUG, "WPS: Selected BSS does not include "
@@ -2527,7 +2527,7 @@ static int wpas_wps_nfc_tag_process(struct wpa_supplicant *wpa_s,
 {
 	struct wps_parse_attr attr;
 
-	wpa_hexdump_buf(MSG_DEBUG, "WPS: Received NFC tag payload", wps);
+	wpa_hexdump_buf("WPS: Received NFC tag payload", wps);
 
 	if (wps_parse_msg(wps, &attr)) {
 		wpa_printf(MSG_DEBUG, "WPS: Ignore invalid data from NFC tag");
@@ -2697,7 +2697,7 @@ static int wpas_wps_nfc_rx_handover_sel(struct wpa_supplicant *wpa_s,
 		return -1;
 	wpa_printf(MSG_DEBUG, "WPS: Received application/vnd.wfa.wsc "
 		   "payload from NFC connection handover");
-	wpa_hexdump_buf(MSG_DEBUG, "WPS: NFC payload", wps);
+	wpa_hexdump_buf("WPS: NFC payload", wps);
 	if (wpabuf_len(wps) < 2) {
 		wpa_printf(MSG_DEBUG, "WPS: Too short Wi-Fi Handover Select "
 			   "Message");
@@ -2712,11 +2712,11 @@ static int wpas_wps_nfc_rx_handover_sel(struct wpa_supplicant *wpa_s,
 	}
 	pos += 2;
 
-	wpa_hexdump(MSG_DEBUG,
+	wpa_hexdump(
 		    "WPS: WSC attributes in Wi-Fi Handover Select Message",
 		    pos, wsc_len);
 	if (wsc_len < wpabuf_len(wps) - 2) {
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "WPS: Ignore extra data after WSC attributes",
 			    pos + wsc_len, wpabuf_len(wps) - 2 - wsc_len);
 	}
@@ -2744,7 +2744,7 @@ static int wpas_wps_nfc_rx_handover_sel(struct wpa_supplicant *wpa_s,
 		goto out;
 	}
 
-	wpa_hexdump_ascii(MSG_DEBUG, "WPS: SSID", attr.ssid, attr.ssid_len);
+	wpa_hexdump_ascii("WPS: SSID", attr.ssid, attr.ssid_len);
 
 	if (attr.mac_addr) {
 		bssid = attr.mac_addr;
@@ -2783,7 +2783,7 @@ static int wpas_wps_nfc_rx_handover_sel(struct wpa_supplicant *wpa_s,
 		}
 	}
 
-	wpa_hexdump(MSG_DEBUG, "WPS: Out-of-Band Device Password",
+	wpa_hexdump("WPS: Out-of-Band Device Password",
 		    attr.oob_dev_password, attr.oob_dev_password_len);
 	dev_pw_id = WPA_GET_BE16(attr.oob_dev_password +
 				 WPS_OOB_PUBKEY_HASH_LEN);
@@ -2793,7 +2793,7 @@ static int wpas_wps_nfc_rx_handover_sel(struct wpa_supplicant *wpa_s,
 		ret = -1;
 		goto out;
 	}
-	wpa_hexdump(MSG_DEBUG, "WPS: AP Public Key hash",
+	wpa_hexdump("WPS: AP Public Key hash",
 		    attr.oob_dev_password, WPS_OOB_PUBKEY_HASH_LEN);
 
 	ret = wpas_wps_start_nfc(wpa_s, NULL, bssid, NULL, dev_pw_id, 0,
@@ -2811,8 +2811,8 @@ int wpas_wps_nfc_report_handover(struct wpa_supplicant *wpa_s,
 				 const struct wpabuf *sel)
 {
 	wpa_printf(MSG_DEBUG, "NFC: WPS connection handover reported");
-	wpa_hexdump_buf_key(MSG_DEBUG, "WPS: Carrier record in request", req);
-	wpa_hexdump_buf_key(MSG_DEBUG, "WPS: Carrier record in select", sel);
+	wpa_hexdump_buf_key("WPS: Carrier record in request", req);
+	wpa_hexdump_buf_key("WPS: Carrier record in select", sel);
 	return wpas_wps_nfc_rx_handover_sel(wpa_s, sel);
 }
 
@@ -2838,7 +2838,7 @@ int wpas_er_wps_nfc_report_handover(struct wpa_supplicant *wpa_s,
 		return -1;
 	wpa_printf(MSG_DEBUG, "WPS: Received application/vnd.wfa.wsc "
 		   "payload from NFC connection handover");
-	wpa_hexdump_buf(MSG_DEBUG, "WPS: NFC payload", wps);
+	wpa_hexdump_buf("WPS: NFC payload", wps);
 	if (wpabuf_len(wps) < 2) {
 		wpa_printf(MSG_DEBUG, "WPS: Too short Wi-Fi Handover Request "
 			   "Message");
@@ -2853,11 +2853,11 @@ int wpas_er_wps_nfc_report_handover(struct wpa_supplicant *wpa_s,
 	}
 	pos += 2;
 
-	wpa_hexdump(MSG_DEBUG,
+	wpa_hexdump(
 		    "WPS: WSC attributes in Wi-Fi Handover Request Message",
 		    pos, wsc_len);
 	if (wsc_len < wpabuf_len(wps) - 2) {
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "WPS: Ignore extra data after WSC attributes",
 			    pos + wsc_len, wpabuf_len(wps) - 2 - wsc_len);
 	}
@@ -2885,9 +2885,9 @@ int wpas_er_wps_nfc_report_handover(struct wpa_supplicant *wpa_s,
 		goto out;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "WPS: UUID-E", attr.uuid_e, WPS_UUID_LEN);
+	wpa_hexdump("WPS: UUID-E", attr.uuid_e, WPS_UUID_LEN);
 
-	wpa_hexdump(MSG_DEBUG, "WPS: Out-of-Band Device Password",
+	wpa_hexdump("WPS: Out-of-Band Device Password",
 		    attr.oob_dev_password, attr.oob_dev_password_len);
 	dev_pw_id = WPA_GET_BE16(attr.oob_dev_password +
 				 WPS_OOB_PUBKEY_HASH_LEN);
@@ -2897,7 +2897,7 @@ int wpas_er_wps_nfc_report_handover(struct wpa_supplicant *wpa_s,
 		ret = -1;
 		goto out;
 	}
-	wpa_hexdump(MSG_DEBUG, "WPS: Enrollee Public Key hash",
+	wpa_hexdump("WPS: Enrollee Public Key hash",
 		    attr.oob_dev_password, WPS_OOB_PUBKEY_HASH_LEN);
 
 	ret = wps_registrar_add_nfc_pw_token(wpa_s->wps->registrar,

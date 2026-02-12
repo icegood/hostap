@@ -101,7 +101,7 @@ static void eap_gtc_process(struct eap_sm *sm, void *priv,
 	if (pos == NULL || rlen < 1)
 		return; /* Should not happen - frame already validated */
 
-	wpa_hexdump_ascii_key(MSG_MSGDUMP, "EAP-GTC: Response", pos, rlen);
+	wpa_hexdump_ascii_key("EAP-GTC: Response", pos, rlen);
 
 #ifdef EAP_SERVER_FAST
 	if (data->prefix) {
@@ -126,14 +126,14 @@ static void eap_gtc_process(struct eap_sm *sm, void *priv,
 			return;
 		}
 
-		wpa_hexdump_ascii(MSG_MSGDUMP, "EAP-GTC: Response user",
+		wpa_hexdump_ascii("EAP-GTC: Response user",
 				  pos, pos2 - pos);
 		if (sm->identity && sm->require_identity_match &&
 		    (pos2 - pos != (int) sm->identity_len ||
 		     os_memcmp(pos, sm->identity, sm->identity_len))) {
 			wpa_printf(MSG_DEBUG, "EAP-GTC: Phase 2 Identity did "
 				   "not match with required Identity");
-			wpa_hexdump_ascii(MSG_MSGDUMP, "EAP-GTC: Expected "
+			wpa_hexdump_ascii("EAP-GTC: Expected "
 					  "identity",
 					  sm->identity, sm->identity_len);
 			data->state = FAILURE;
@@ -149,7 +149,7 @@ static void eap_gtc_process(struct eap_sm *sm, void *priv,
 		}
 
 		if (eap_user_get(sm, sm->identity, sm->identity_len, 1) != 0) {
-			wpa_hexdump_ascii(MSG_DEBUG, "EAP-GTC: Phase2 "
+			wpa_hexdump_ascii("EAP-GTC: Phase2 "
 					  "Identity not found in the user "
 					  "database",
 					  sm->identity, sm->identity_len);
@@ -159,7 +159,7 @@ static void eap_gtc_process(struct eap_sm *sm, void *priv,
 
 		pos = pos2 + 1;
 		rlen = end - pos;
-		wpa_hexdump_ascii_key(MSG_MSGDUMP,
+		wpa_hexdump_ascii_key(
 				      "EAP-GTC: Response password",
 				      pos, rlen);
 	}

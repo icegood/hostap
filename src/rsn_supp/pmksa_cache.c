@@ -650,7 +650,7 @@ int pmksa_cache_set_current(struct wpa_sm *sm, const u8 *pmkid,
 		   "try_opportunistic=%d akmp=0x%x",
 		   network_ctx, try_opportunistic, akmp);
 	if (pmkid)
-		wpa_hexdump(MSG_DEBUG, "RSN: Search for PMKID",
+		wpa_hexdump("RSN: Search for PMKID",
 			    pmkid, PMKID_LEN);
 	if (bssid)
 		wpa_printf(MSG_DEBUG, "RSN: Search for BSSID " MACSTR,
@@ -706,7 +706,7 @@ int pmksa_cache_set_current(struct wpa_sm *sm, const u8 *pmkid,
 			}
 		}
 
-		wpa_hexdump(MSG_DEBUG, "RSN: PMKSA cache entry found - PMKID",
+		wpa_hexdump("RSN: PMKSA cache entry found - PMKID",
 			    sm->cur_pmksa->pmkid, PMKID_LEN);
 		return 0;
 	}

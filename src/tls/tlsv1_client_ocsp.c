@@ -74,28 +74,28 @@ static unsigned int ocsp_hash_data(struct asn1_oid *alg, const u8 *data,
 	if (x509_sha1_oid(alg)) {
 		if (sha1_vector(1, addr, len, hash) < 0)
 			return 0;
-		wpa_hexdump(MSG_MSGDUMP, "OCSP: Hash (SHA1)", hash, 20);
+		wpa_hexdump("OCSP: Hash (SHA1)", hash, 20);
 		return 20;
 	}
 
 	if (x509_sha256_oid(alg)) {
 		if (sha256_vector(1, addr, len, hash) < 0)
 			return 0;
-		wpa_hexdump(MSG_MSGDUMP, "OCSP: Hash (SHA256)", hash, 32);
+		wpa_hexdump("OCSP: Hash (SHA256)", hash, 32);
 		return 32;
 	}
 
 	if (x509_sha384_oid(alg)) {
 		if (sha384_vector(1, addr, len, hash) < 0)
 			return 0;
-		wpa_hexdump(MSG_MSGDUMP, "OCSP: Hash (SHA384)", hash, 48);
+		wpa_hexdump("OCSP: Hash (SHA384)", hash, 48);
 		return 48;
 	}
 
 	if (x509_sha512_oid(alg)) {
 		if (sha512_vector(1, addr, len, hash) < 0)
 			return 0;
-		wpa_hexdump(MSG_MSGDUMP, "OCSP: Hash (SHA512)", hash, 64);
+		wpa_hexdump("OCSP: Hash (SHA512)", hash, 64);
 		return 64;
 	}
 
@@ -126,7 +126,7 @@ static int tls_process_ocsp_single_response(struct tlsv1_client *conn,
 	os_time_t update;
 	struct os_time now;
 
-	wpa_hexdump(MSG_MSGDUMP, "OCSP: SingleResponse", resp, len);
+	wpa_hexdump("OCSP: SingleResponse", resp, len);
 
 	/*
 	 * SingleResponse ::= SEQUENCE {
@@ -166,18 +166,18 @@ static int tls_process_ocsp_single_response(struct tlsv1_client *conn,
 	}
 	name_hash = hdr.payload;
 	name_hash_len = hdr.length;
-	wpa_hexdump(MSG_DEBUG, "OCSP: issuerNameHash",
+	wpa_hexdump("OCSP: issuerNameHash",
 		    name_hash, name_hash_len);
 	pos = hdr.payload + hdr.length;
 
-	wpa_hexdump(MSG_DEBUG, "OCSP: Issuer subject DN",
+	wpa_hexdump("OCSP: Issuer subject DN",
 		    issuer->subject_dn, issuer->subject_dn_len);
 	hash_len = ocsp_hash_data(&alg.oid, issuer->subject_dn,
 				  issuer->subject_dn_len, hash);
 	if (hash_len == 0 || name_hash_len != hash_len ||
 	    os_memcmp(name_hash, hash, hash_len) != 0) {
 		wpa_printf(MSG_DEBUG, "OCSP: issuerNameHash mismatch");
-		wpa_hexdump(MSG_DEBUG, "OCSP: Calculated issuerNameHash",
+		wpa_hexdump("OCSP: Calculated issuerNameHash",
 			    hash, hash_len);
 		return -1;
 	}
@@ -191,7 +191,7 @@ static int tls_process_ocsp_single_response(struct tlsv1_client *conn,
 	}
 	key_hash = hdr.payload;
 	key_hash_len = hdr.length;
-	wpa_hexdump(MSG_DEBUG, "OCSP: issuerKeyHash", key_hash, key_hash_len);
+	wpa_hexdump("OCSP: issuerKeyHash", key_hash, key_hash_len);
 	pos = hdr.payload + hdr.length;
 
 	hash_len = ocsp_hash_data(&alg.oid, issuer->public_key,
@@ -199,7 +199,7 @@ static int tls_process_ocsp_single_response(struct tlsv1_client *conn,
 	if (hash_len == 0 || key_hash_len != hash_len ||
 	    os_memcmp(key_hash, hash, hash_len) != 0) {
 		wpa_printf(MSG_DEBUG, "OCSP: issuerKeyHash mismatch");
-		wpa_hexdump(MSG_DEBUG, "OCSP: Calculated issuerKeyHash",
+		wpa_hexdump("OCSP: Calculated issuerKeyHash",
 			    hash, hash_len);
 		return -1;
 	}
@@ -218,7 +218,7 @@ static int tls_process_ocsp_single_response(struct tlsv1_client *conn,
 		serial_number++;
 		serial_number_len--;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "OCSP: serialNumber", serial_number,
+	wpa_hexdump("OCSP: serialNumber", serial_number,
 		    serial_number_len);
 
 	if (serial_number_len != cert->serial_number_len ||
@@ -245,7 +245,7 @@ static int tls_process_ocsp_single_response(struct tlsv1_client *conn,
 	}
 	cert_status = hdr.tag;
 	wpa_printf(MSG_DEBUG, "OCSP: certStatus=%u", cert_status);
-	wpa_hexdump(MSG_DEBUG, "OCSP: CertStatus additional data",
+	wpa_hexdump("OCSP: CertStatus additional data",
 		    hdr.payload, hdr.length);
 	pos = hdr.payload + hdr.length;
 
@@ -292,7 +292,7 @@ static int tls_process_ocsp_single_response(struct tlsv1_client *conn,
 
 	/* singleExtensions  [1]  EXPLICIT Extensions OPTIONAL */
 	if (pos < end) {
-		wpa_hexdump(MSG_MSGDUMP, "OCSP: singleExtensions",
+		wpa_hexdump("OCSP: singleExtensions",
 			    pos, end - pos);
 		/* Ignore for now */
 	}
@@ -359,7 +359,7 @@ tls_process_basic_ocsp_response(struct tlsv1_client *conn,
 	os_time_t produced_at;
 	enum tls_ocsp_result res;
 
-	wpa_hexdump(MSG_MSGDUMP, "OCSP: BasicOCSPResponse", resp, len);
+	wpa_hexdump("OCSP: BasicOCSPResponse", resp, len);
 
 	os_memset(&name, 0, sizeof(name));
 
@@ -418,7 +418,7 @@ tls_process_basic_ocsp_response(struct tlsv1_client *conn,
 	sign_value = pos + 1;
 	sign_value_len = hdr.length - 1;
 	pos += hdr.length;
-	wpa_hexdump(MSG_MSGDUMP, "OCSP: signature", sign_value, sign_value_len);
+	wpa_hexdump("OCSP: signature", sign_value, sign_value_len);
 
 	/* certs  [0] EXPLICIT SEQUENCE OF Certificate OPTIONAL */
 	if (pos < end) {
@@ -428,7 +428,7 @@ tls_process_basic_ocsp_response(struct tlsv1_client *conn,
 					"OCSP: Expected [0] EXPLICIT (certs)");
 			return TLS_OCSP_INVALID;
 		}
-		wpa_hexdump(MSG_MSGDUMP, "OCSP: certs",
+		wpa_hexdump("OCSP: certs",
 			    hdr.payload, hdr.length);
 		pos = hdr.payload;
 		end = hdr.payload + hdr.length;
@@ -465,7 +465,7 @@ tls_process_basic_ocsp_response(struct tlsv1_client *conn,
 	 */
 	pos = resp_data;
 	end = resp_data + resp_data_len;
-	wpa_hexdump(MSG_MSGDUMP, "OCSP: ResponseData", pos, end - pos);
+	wpa_hexdump("OCSP: ResponseData", pos, end - pos);
 
 	/*
 	 * version [0] EXPLICIT Version DEFAULT v1
@@ -519,7 +519,7 @@ tls_process_basic_ocsp_response(struct tlsv1_client *conn,
 			goto fail;
 		}
 		key_hash = hdr.payload;
-		wpa_hexdump(MSG_DEBUG, "OCSP: ResponderID byKey KeyHash",
+		wpa_hexdump("OCSP: ResponderID byKey KeyHash",
 			    key_hash, hdr.length);
 		if (hdr.length != SHA1_MAC_LEN) {
 			wpa_printf(MSG_DEBUG,
@@ -555,12 +555,12 @@ tls_process_basic_ocsp_response(struct tlsv1_client *conn,
 	}
 	responses = hdr.payload;
 	responses_len = hdr.length;
-	wpa_hexdump(MSG_MSGDUMP, "OCSP: responses", responses, responses_len);
+	wpa_hexdump("OCSP: responses", responses, responses_len);
 	pos = hdr.payload + hdr.length;
 
 	if (pos < end) {
 		/* responseExtensions  [1] EXPLICIT Extensions OPTIONAL */
-		wpa_hexdump(MSG_MSGDUMP, "OCSP: responseExtensions",
+		wpa_hexdump("OCSP: responseExtensions",
 			    pos, end - pos);
 		/* Ignore for now. */
 	}
@@ -657,7 +657,7 @@ enum tls_ocsp_result tls_process_ocsp_response(struct tlsv1_client *conn,
 	enum tls_ocsp_result res = TLS_OCSP_NO_RESPONSE;
 	enum tls_ocsp_result res_first = res;
 
-	wpa_hexdump(MSG_MSGDUMP, "TLSv1: OCSPResponse", resp, len);
+	wpa_hexdump("TLSv1: OCSPResponse", resp, len);
 
 	/*
 	 * RFC 6960, 4.2.1:

@@ -319,9 +319,9 @@ u8 * tkip_decrypt(const u8 *tk, const struct ieee80211_hdr *hdr,
 		   iv32, iv16);
 
 	tkip_mixing_phase1(ttak, tk, hdr->addr2, iv32);
-	wpa_hexdump(MSG_EXCESSIVE, "TKIP TTAK", (u8 *) ttak, sizeof(ttak));
+	wpa_hexdump("TKIP TTAK", (u8 *) ttak, sizeof(ttak));
 	tkip_mixing_phase2(rc4key, tk, ttak, iv16);
-	wpa_hexdump(MSG_EXCESSIVE, "TKIP RC4KEY", rc4key, sizeof(rc4key));
+	wpa_hexdump("TKIP RC4KEY", rc4key, sizeof(rc4key));
 
 	plain_len = data_len - 8;
 	plain = os_memdup(data + 8, plain_len);
@@ -372,7 +372,7 @@ u8 * tkip_decrypt(const u8 *tk, const struct ieee80211_hdr *hdr,
 					full_payload = wpabuf_head(frag->buf);
 					full_payload_len =
 						wpabuf_len(frag->buf);
-					wpa_hexdump(MSG_MSGDUMP,
+					wpa_hexdump(
 						    "TKIP reassembled full payload",
 						    full_payload,
 						    full_payload_len);
@@ -405,8 +405,8 @@ u8 * tkip_decrypt(const u8 *tk, const struct ieee80211_hdr *hdr,
 	if (os_memcmp(mic, full_payload + full_payload_len - 8, 8) != 0) {
 		wpa_printf(MSG_INFO, "TKIP: Michael MIC mismatch in a frame "
 			   "from " MACSTR, MAC2STR(hdr->addr2));
-		wpa_hexdump(MSG_DEBUG, "TKIP: Calculated MIC", mic, 8);
-		wpa_hexdump(MSG_DEBUG, "TKIP: Received MIC",
+		wpa_hexdump("TKIP: Calculated MIC", mic, 8);
+		wpa_hexdump("TKIP: Received MIC",
 			    full_payload + full_payload_len - 8, 8);
 		if (mic_res) {
 			*decrypted_len = plain_len - 8;
@@ -457,14 +457,14 @@ u8 * tkip_encrypt(const u8 *tk, u8 *frame, size_t len, size_t hdrlen, u8 *qos,
 	michael_mic_hdr(hdr, michael_hdr);
 	mic_key = tk + ((fc & WLAN_FC_FROMDS) ? 16 : 24);
 	michael_mic(mic_key, michael_hdr, frame + hdrlen, len - hdrlen, mic);
-	wpa_hexdump(MSG_EXCESSIVE, "TKIP: MIC", mic, sizeof(mic));
+	wpa_hexdump("TKIP: MIC", mic, sizeof(mic));
 
 	iv32 = WPA_GET_BE32(pn);
 	iv16 = WPA_GET_BE16(pn + 4);
 	tkip_mixing_phase1(ttak, tk, hdr->addr2, iv32);
-	wpa_hexdump(MSG_EXCESSIVE, "TKIP TTAK", (u8 *) ttak, sizeof(ttak));
+	wpa_hexdump("TKIP TTAK", (u8 *) ttak, sizeof(ttak));
 	tkip_mixing_phase2(rc4key, tk, ttak, iv16);
-	wpa_hexdump(MSG_EXCESSIVE, "TKIP RC4KEY", rc4key, sizeof(rc4key));
+	wpa_hexdump("TKIP RC4KEY", rc4key, sizeof(rc4key));
 
 	crypt = os_malloc(len + 8 + sizeof(mic) + 4);
 	if (crypt == NULL)

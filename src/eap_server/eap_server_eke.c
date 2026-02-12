@@ -323,7 +323,7 @@ static struct wpabuf * eap_eke_build_confirm(struct eap_sm *sm,
 		eap_eke_fail(data, EAP_EKE_FAIL_PRIVATE_INTERNAL_ERROR);
 		return eap_eke_build_failure(data, id);
 	}
-	wpa_hexdump_key(MSG_DEBUG, "EAP-EKE: Nonce_S",
+	wpa_hexdump_key("EAP-EKE: Nonce_S",
 			data->nonce_s, data->sess.nonce_len);
 
 	os_memcpy(nonces, data->nonce_p, data->sess.nonce_len);
@@ -353,7 +353,7 @@ static struct wpabuf * eap_eke_build_confirm(struct eap_sm *sm,
 		eap_eke_fail(data, EAP_EKE_FAIL_PRIVATE_INTERNAL_ERROR);
 		return eap_eke_build_failure(data, id);
 	}
-	wpa_hexdump(MSG_DEBUG, "EAP-EKE: Auth_S", auth, data->sess.prf_len);
+	wpa_hexdump("EAP-EKE: Auth_S", auth, data->sess.prf_len);
 
 	return msg;
 }
@@ -476,7 +476,7 @@ static void eap_eke_process_identity(struct eap_sm *sm,
 	}
 	data->peerid_len = end - pos;
 	wpa_printf(MSG_DEBUG, "EAP-EKE: Peer IDType %u", data->peerid_type);
-	wpa_hexdump_ascii(MSG_DEBUG, "EAP-EKE: Peer Identity",
+	wpa_hexdump_ascii("EAP-EKE: Peer Identity",
 			  data->peerid, data->peerid_len);
 
 	if (eap_user_get(sm, data->peerid, data->peerid_len, data->phase2)) {
@@ -536,14 +536,14 @@ static void eap_eke_process_commit(struct eap_sm *sm,
 		return;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "EAP-EKE: DHComponent_P",
+	wpa_hexdump("EAP-EKE: DHComponent_P",
 		    pos, data->sess.dhcomp_len);
 	dhcomp = pos;
 	pos += data->sess.dhcomp_len;
-	wpa_hexdump(MSG_DEBUG, "EAP-EKE: PNonce_P", pos, data->sess.pnonce_len);
+	wpa_hexdump("EAP-EKE: PNonce_P", pos, data->sess.pnonce_len);
 	pnonce = pos;
 	pos += data->sess.pnonce_len;
-	wpa_hexdump(MSG_DEBUG, "EAP-EKE: CBValue", pos, end - pos);
+	wpa_hexdump("EAP-EKE: CBValue", pos, end - pos);
 
 	if (eap_eke_shared_secret(&data->sess, data->key, data->dh_priv, dhcomp)
 	    < 0) {
@@ -572,7 +572,7 @@ static void eap_eke_process_commit(struct eap_sm *sm,
 		eap_eke_fail(data, EAP_EKE_FAIL_AUTHENTICATION_FAIL);
 		return;
 	}
-	wpa_hexdump_key(MSG_DEBUG, "EAP-EKE: Nonce_P",
+	wpa_hexdump_key("EAP-EKE: Nonce_P",
 			data->nonce_p, data->sess.nonce_len);
 
 	if (wpabuf_resize(&data->msgs, wpabuf_len(respData)) < 0) {
@@ -621,7 +621,7 @@ static void eap_eke_process_confirm(struct eap_sm *sm,
 		eap_eke_fail(data, EAP_EKE_FAIL_AUTHENTICATION_FAIL);
 		return;
 	}
-	wpa_hexdump_key(MSG_DEBUG, "EAP-EKE: Received Nonce_S",
+	wpa_hexdump_key("EAP-EKE: Received Nonce_S",
 			nonce, data->sess.nonce_len);
 	if (os_memcmp(nonce, data->nonce_s, data->sess.nonce_len) != 0) {
 		wpa_printf(MSG_INFO, "EAP-EKE: Received Nonce_S does not match previously sent Nonce_S");
@@ -634,7 +634,7 @@ static void eap_eke_process_confirm(struct eap_sm *sm,
 		eap_eke_fail(data, EAP_EKE_FAIL_PRIVATE_INTERNAL_ERROR);
 		return;
 	}
-	wpa_hexdump(MSG_DEBUG, "EAP-EKE: Auth_P", auth_p, data->sess.prf_len);
+	wpa_hexdump("EAP-EKE: Auth_P", auth_p, data->sess.prf_len);
 	if (os_memcmp_const(auth_p, payload + data->sess.pnonce_len,
 			    data->sess.prf_len) != 0) {
 		wpa_printf(MSG_INFO, "EAP-EKE: Auth_P does not match");
@@ -698,7 +698,7 @@ static void eap_eke_process(struct eap_sm *sm, void *priv,
 	end = pos + len;
 	pos++;
 
-	wpa_hexdump(MSG_DEBUG, "EAP-EKE: Received payload", pos, end - pos);
+	wpa_hexdump("EAP-EKE: Received payload", pos, end - pos);
 
 	switch (eke_exch) {
 	case EAP_EKE_ID:

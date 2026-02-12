@@ -538,7 +538,7 @@ static u8 * eap_ikev2_get_session_id(struct eap_sm *sm, void *priv, size_t *len)
 		os_memcpy(sid + offset, data->ikev2.r_nonce,
 			  data->ikev2.r_nonce_len);
 		*len = sid_len;
-		wpa_hexdump(MSG_DEBUG, "EAP-IKEV2: Derived Session-Id",
+		wpa_hexdump("EAP-IKEV2: Derived Session-Id",
 			    sid, sid_len);
 	}
 

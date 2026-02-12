@@ -73,7 +73,7 @@ static u8 * read_msg(struct wpa *wpa, size_t *ret_len)
 	}
 	os_memcpy(msg, &wpa->data[wpa->data_offset], msg_len);
 	wpa->data_offset += msg_len;
-	wpa_hexdump(MSG_DEBUG, "TEST: Read message from file", msg, msg_len);
+	wpa_hexdump("TEST: Read message from file", msg, msg_len);
 
 	*ret_len = msg_len;
 	return msg;

@@ -291,10 +291,9 @@ struct hostapd_bss_config {
 	char wds_bridge[IFNAMSIZ + 1];
 	int bridge_hairpin; /* hairpin_mode on bridge members */
 
-	enum hostapd_logger_level logger_syslog_level, logger_stdout_level;
-
-	unsigned int logger_syslog; /* module bitfield */
-	unsigned int logger_stdout; /* module bitfield */
+	enum wpa_debug_level logger_level;
+	unsigned int logger_module; /* module bitfield */
+	unsigned int logger_dest; /* destination bitfield */
 
 	int max_num_sta; /* maximum number of STAs in station table */
 

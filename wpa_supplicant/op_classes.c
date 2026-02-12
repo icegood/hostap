@@ -619,7 +619,7 @@ size_t wpas_supp_op_class_ie(struct wpa_supplicant *wpa_s,
 	} else {
 		os_memcpy(pos, wpabuf_head(buf), wpabuf_len(buf));
 		res = wpabuf_len(buf);
-		wpa_hexdump_buf(MSG_DEBUG,
+		wpa_hexdump_buf(
 				"Added supported operating classes IE", buf);
 	}
 

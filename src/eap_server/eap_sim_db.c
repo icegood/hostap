@@ -633,7 +633,7 @@ static void eap_sim_db_receive(int sock, void *eloop_ctx, void *sock_ctx)
 	if (res < 0)
 		return;
 	buf[res] = '\0';
-	wpa_hexdump_ascii_key(MSG_MSGDUMP, "EAP-SIM DB: Received from an "
+	wpa_hexdump_ascii_key("EAP-SIM DB: Received from an "
 			      "external source", (u8 *) buf, res);
 	if (res == 0)
 		return;
@@ -711,7 +711,7 @@ static int eap_sim_db_open_socket(struct eap_sim_db_data *data)
 	if (connect(data->sock, (struct sockaddr *) &addr, sizeof(addr)) < 0) {
 		wpa_printf(MSG_INFO, "connect(eap_sim_db): %s",
 			   strerror(errno));
-		wpa_hexdump_ascii(MSG_INFO, "HLR/AuC GW socket",
+		wpa_hexdump_ascii("HLR/AuC GW socket",
 				  (u8 *) addr.sun_path,
 				  os_strlen(addr.sun_path));
 		close(data->sock);

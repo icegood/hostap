@@ -73,7 +73,7 @@ void ieee802_11_send_sa_query_req(struct hostapd_data *hapd,
 
 	wpa_printf(MSG_DEBUG, "IEEE 802.11: Sending SA Query Request to "
 		   MACSTR, MAC2STR(addr));
-	wpa_hexdump(MSG_DEBUG, "IEEE 802.11: SA Query Transaction ID",
+	wpa_hexdump("IEEE 802.11: SA Query Transaction ID",
 		    trans_id, WLAN_SA_QUERY_TR_ID_LEN);
 
 #ifdef CONFIG_OCV
@@ -161,7 +161,7 @@ static void ieee802_11_send_sa_query_resp(struct hostapd_data *hapd,
 
 	wpa_printf(MSG_DEBUG, "IEEE 802.11: Received SA Query Request from "
 		   MACSTR, MAC2STR(sa));
-	wpa_hexdump(MSG_DEBUG, "IEEE 802.11: SA Query Transaction ID",
+	wpa_hexdump("IEEE 802.11: SA Query Transaction ID",
 		    trans_id, WLAN_SA_QUERY_TR_ID_LEN);
 
 	sta = ap_get_sta(hapd, sa);
@@ -331,7 +331,7 @@ void ieee802_11_sa_query_action(struct hostapd_data *hapd,
 
 	wpa_printf(MSG_DEBUG, "IEEE 802.11: Received SA Query Response from "
 		   MACSTR, MAC2STR(sa));
-	wpa_hexdump(MSG_DEBUG, "IEEE 802.11: SA Query Transaction ID",
+	wpa_hexdump("IEEE 802.11: SA Query Transaction ID",
 		    trans_id, WLAN_SA_QUERY_TR_ID_LEN);
 
 	/* MLME-SAQuery.confirm */
@@ -355,8 +355,8 @@ void ieee802_11_sa_query_action(struct hostapd_data *hapd,
 		return;
 	}
 
-	hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-		       HOSTAPD_LEVEL_DEBUG,
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+		       MSG_DEBUG,
 		       "Reply to pending SA Query received");
 	ap_sta_stop_sa_query(hapd, sta);
 }
@@ -1257,7 +1257,7 @@ static void hostapd_wfa_gen_capab(struct hostapd_data *hapd,
 	wpa_printf(MSG_DEBUG,
 		   "WFA: Received indication of generational capabilities from "
 		   MACSTR, MAC2STR(sta->addr));
-	wpa_hexdump(MSG_DEBUG, "WFA: Generational Capabilities", capab, len);
+	wpa_hexdump("WFA: Generational Capabilities", capab, len);
 
 	buflen = 2 * len + 1;
 	hex = os_zalloc(buflen);

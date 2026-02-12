@@ -198,9 +198,9 @@ void offchannel_send_action_tx_status(
 		      wpabuf_len(wpa_s->pending_action_tx)) != 0) {
 		wpa_printf(MSG_DEBUG, "Off-channel: Ignore Action TX status - "
 				   "mismatching contents with pending frame");
-		wpa_hexdump(MSG_MSGDUMP, "TX status frame data",
+		wpa_hexdump("TX status frame data",
 			    data, data_len);
-		wpa_hexdump_buf(MSG_MSGDUMP, "Pending TX frame",
+		wpa_hexdump_buf("Pending TX frame",
 				wpa_s->pending_action_tx);
 		return;
 	}
@@ -209,7 +209,7 @@ void offchannel_send_action_tx_status(
 		   "Off-channel: Delete matching pending action frame (dst="
 		   MACSTR " pending_action_tx=%p)", MAC2STR(dst),
 		   wpa_s->pending_action_tx);
-	wpa_hexdump_buf(MSG_MSGDUMP, "Pending TX frame",
+	wpa_hexdump_buf("Pending TX frame",
 			wpa_s->pending_action_tx);
 	wpabuf_free(wpa_s->pending_action_tx);
 	wpa_s->pending_action_tx = NULL;
@@ -279,7 +279,7 @@ int offchannel_send_action(struct wpa_supplicant *wpa_s, unsigned int freq,
 			   "frame TX to " MACSTR " (pending_action_tx=%p)",
 			   MAC2STR(wpa_s->pending_action_dst),
 			   wpa_s->pending_action_tx);
-		wpa_hexdump_buf(MSG_MSGDUMP, "Pending TX frame",
+		wpa_hexdump_buf("Pending TX frame",
 				wpa_s->pending_action_tx);
 		wpabuf_free(wpa_s->pending_action_tx);
 	}
@@ -301,7 +301,7 @@ int offchannel_send_action(struct wpa_supplicant *wpa_s, unsigned int freq,
 		   "Off-channel: Stored pending action frame (dst=" MACSTR
 		   " pending_action_tx=%p)",
 		   MAC2STR(dst), wpa_s->pending_action_tx);
-	wpa_hexdump_buf(MSG_MSGDUMP, "Pending TX frame",
+	wpa_hexdump_buf("Pending TX frame",
 			wpa_s->pending_action_tx);
 
 	if (freq != 0 && wpa_s->drv_flags & WPA_DRIVER_FLAGS_OFFCHANNEL_TX) {

@@ -1752,7 +1752,7 @@ static void tls_msg_cb(int write_p, int version, int content_type,
 		wpa_printf(MSG_DEBUG,
 			   "OpenSSL: session ver=0x%x content_type=%d",
 			   version, content_type);
-		wpa_hexdump_key(MSG_MSGDUMP, "OpenSSL: Data", buf, len);
+		wpa_hexdump_key("OpenSSL: Data", buf, len);
 		return;
 	}
 
@@ -1760,7 +1760,7 @@ static void tls_msg_cb(int write_p, int version, int content_type,
 		   write_p ? "TX" : "RX", version, content_type,
 		   openssl_content_type(content_type),
 		   openssl_handshake_type(content_type, buf, len));
-	wpa_hexdump_key(MSG_MSGDUMP, "OpenSSL: Message", buf, len);
+	wpa_hexdump_key("OpenSSL: Message", buf, len);
 	if (content_type == 24 && len >= 3 && pos[0] == 1) {
 		size_t payload_len = WPA_GET_BE16(pos + 1);
 		if (payload_len + 3 > len) {
@@ -2337,7 +2337,7 @@ static int tls_match_suffix_helper(X509 *cert, const char *match,
 		if (gen->type != GEN_DNS)
 			continue;
 		dns_name++;
-		wpa_hexdump_ascii(MSG_DEBUG, "TLS: Certificate dNSName",
+		wpa_hexdump_ascii("TLS: Certificate dNSName",
 				  gen->d.dNSName->data,
 				  gen->d.dNSName->length);
 		if (domain_suffix_match(gen->d.dNSName->data,
@@ -2371,7 +2371,7 @@ static int tls_match_suffix_helper(X509 *cert, const char *match,
 		cn = X509_NAME_ENTRY_get_data(e);
 		if (cn == NULL)
 			continue;
-		wpa_hexdump_ascii(MSG_DEBUG, "TLS: Certificate commonName",
+		wpa_hexdump_ascii("TLS: Certificate commonName",
 				  cn->data, cn->length);
 		if (domain_suffix_match(cn->data, cn->length,
 					match, match_len, full) == 1) {
@@ -4817,7 +4817,7 @@ openssl_get_appl_data(struct tls_connection *conn, size_t max_len)
 	}
 
 	wpabuf_put(appl_data, res);
-	wpa_hexdump_buf_key(MSG_MSGDUMP, "SSL: Application Data in Finished "
+	wpa_hexdump_buf_key("SSL: Application Data in Finished "
 			    "message", appl_data);
 
 	return appl_data;
@@ -5239,7 +5239,7 @@ static int ocsp_resp_cb(SSL *s, void *arg)
 		return (conn->flags & TLS_CONN_REQUIRE_OCSP) ? 0 : 1;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "OpenSSL: OCSP response", p, len);
+	wpa_hexdump("OpenSSL: OCSP response", p, len);
 
 	rsp = d2i_OCSP_RESPONSE(NULL, &p, len);
 	if (!rsp) {
@@ -6021,7 +6021,7 @@ static int tls_session_ticket_ext_cb(SSL *s, const unsigned char *data,
 	os_free(conn->session_ticket);
 	conn->session_ticket = NULL;
 
-	wpa_hexdump(MSG_DEBUG, "OpenSSL: ClientHello SessionTicket "
+	wpa_hexdump("OpenSSL: ClientHello SessionTicket "
 		    "extension", data, len);
 
 	conn->session_ticket = os_memdup(data, len);

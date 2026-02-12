@@ -144,7 +144,7 @@ static int p2p_parse_attribute(u8 id, const u8 *data, u16 len,
 				   "P2P: * Channel List: Country String '%c%c(0x%02x)'",
 				   data[0], data[1], data[2]);
 		}
-		wpa_hexdump(MSG_MSGDUMP, "P2P: Channel List",
+		wpa_hexdump("P2P: Channel List",
 			    msg->channel_list, msg->channel_list_len);
 		break;
 	case P2P_ATTR_GROUP_INFO:
@@ -179,7 +179,7 @@ static int p2p_parse_attribute(u8 id, const u8 *data, u16 len,
 			return -1;
 		}
 		if (WPA_GET_BE16(pos) != ATTR_DEV_NAME) {
-			wpa_hexdump(MSG_DEBUG, "P2P: Unexpected Device Name "
+			wpa_hexdump("P2P: Unexpected Device Name "
 				    "header", pos, 4);
 			return -1;
 		}
@@ -242,7 +242,7 @@ static int p2p_parse_attribute(u8 id, const u8 *data, u16 len,
 		msg->group_id_len = len;
 		wpa_printf(MSG_DEBUG, "P2P: * P2P Group ID: Device Address "
 			   MACSTR, MAC2STR(msg->group_id));
-		wpa_hexdump_ascii(MSG_DEBUG, "P2P: * P2P Group ID: SSID",
+		wpa_hexdump_ascii("P2P: * P2P Group ID: SSID",
 				  msg->group_id + ETH_ALEN,
 				  msg->group_id_len - ETH_ALEN);
 		break;
@@ -320,7 +320,7 @@ static int p2p_parse_attribute(u8 id, const u8 *data, u16 len,
 		}
 		msg->service_hash_count = len / P2PS_HASH_LEN;
 		msg->service_hash = data;
-		wpa_hexdump(MSG_DEBUG, "P2P: * Service Hash(s)", data, len);
+		wpa_hexdump("P2P: * Service Hash(s)", data, len);
 		break;
 	case P2P_ATTR_SESSION_INFORMATION_DATA:
 		msg->session_info = data;
@@ -514,7 +514,7 @@ int p2p_parse_p2p_ie(const struct wpabuf *buf, struct p2p_message *msg)
 			wpa_printf(MSG_DEBUG, "P2P: Attribute underflow "
 				   "(len=%u left=%d)",
 				   attr_len, (int) (end - pos));
-			wpa_hexdump(MSG_MSGDUMP, "P2P: Data", pos, end - pos);
+			wpa_hexdump("P2P: Data", pos, end - pos);
 			return -1;
 		}
 		if (p2p_parse_attribute(id, pos, attr_len, msg))
@@ -621,7 +621,7 @@ int p2p_parse_ies(const u8 *data, size_t len, struct p2p_message *msg)
 	    p2p_parse_p2p_ie(msg->p2p_attributes, msg)) {
 		wpa_printf(MSG_DEBUG, "P2P: Failed to parse P2P IE data");
 		if (msg->p2p_attributes)
-			wpa_hexdump_buf(MSG_MSGDUMP, "P2P: P2P IE data",
+			wpa_hexdump_buf("P2P: P2P IE data",
 					msg->p2p_attributes);
 		p2p_parse_free(msg);
 		return -1;
@@ -633,7 +633,7 @@ int p2p_parse_ies(const u8 *data, size_t len, struct p2p_message *msg)
 	    p2p_parse_p2p_ie(msg->p2p2_attributes, msg)) {
 		wpa_printf(MSG_DEBUG, "P2P: Failed to parse P2P2 IE data");
 		if (msg->p2p2_attributes)
-			wpa_hexdump_buf(MSG_MSGDUMP, "P2P: P2P2 IE data",
+			wpa_hexdump_buf("P2P: P2P2 IE data",
 					msg->p2p2_attributes);
 		p2p_parse_free(msg);
 		return -1;
@@ -695,7 +695,7 @@ int p2p_parse_ies_separate(const u8 *wsc, size_t wsc_len, const u8 *p2p,
 	    p2p_parse_p2p_ie(msg->p2p_attributes, msg)) {
 		wpa_printf(MSG_DEBUG, "P2P: Failed to parse P2P IE data");
 		if (msg->p2p_attributes)
-			wpa_hexdump_buf(MSG_MSGDUMP, "P2P: P2P IE data",
+			wpa_hexdump_buf("P2P: P2P IE data",
 					msg->p2p_attributes);
 		p2p_parse_free(msg);
 		return -1;

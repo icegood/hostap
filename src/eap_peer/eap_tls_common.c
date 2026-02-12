@@ -601,7 +601,7 @@ static int eap_tls_process_input(struct eap_sm *sm, struct eap_ssl_data *data,
 	if (appl_data &&
 	    tls_connection_established(data->ssl_ctx, data->conn) &&
 	    !tls_connection_get_failed(data->ssl_ctx, data->conn)) {
-		wpa_hexdump_buf_key(MSG_MSGDUMP, "SSL: Application data",
+		wpa_hexdump_buf_key("SSL: Application data",
 				    appl_data);
 		*out_data = appl_data;
 		return 2;
@@ -1161,7 +1161,7 @@ get_defaults:
 		wpa_printf(MSG_ERROR, "TLS: No Phase2 EAP methods available");
 		return -1;
 	}
-	wpa_hexdump(MSG_DEBUG, "TLS: Phase2 EAP types",
+	wpa_hexdump("TLS: Phase2 EAP types",
 		    (u8 *) methods,
 		    num_methods * sizeof(struct eap_method_type));
 
@@ -1188,7 +1188,7 @@ int eap_peer_tls_phase2_nak(struct eap_method_type *types, size_t num_types,
 
 	/* TODO: add support for expanded Nak */
 	wpa_printf(MSG_DEBUG, "TLS: Phase 2 Request: Nak type=%d", *pos);
-	wpa_hexdump(MSG_DEBUG, "TLS: Allowed Phase2 EAP types",
+	wpa_hexdump("TLS: Allowed Phase2 EAP types",
 		    (u8 *) types, num_types * sizeof(struct eap_method_type));
 	*resp = eap_msg_alloc(EAP_VENDOR_IETF, EAP_TYPE_NAK, num_types,
 			      EAP_CODE_RESPONSE, hdr->identifier);

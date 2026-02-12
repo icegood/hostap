@@ -197,8 +197,8 @@ void rsn_preauth_finished(struct hostapd_data *hapd, struct sta_info *sta,
 {
 	const u8 *key;
 	size_t len;
-	hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_WPA,
-		       HOSTAPD_LEVEL_INFO, "pre-authentication %s",
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_WPA,
+		       MSG_INFO, "pre-authentication %s",
 		       success ? "succeeded" : "failed");
 
 	key = ieee802_1x_get_key(sta->eapol_sm, &len);
@@ -209,12 +209,12 @@ void rsn_preauth_finished(struct hostapd_data *hapd, struct sta_info *sta,
 					       sta->addr,
 					       dot11RSNAConfigPMKLifetime,
 					       sta->eapol_sm) == 0) {
-			hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_WPA,
-				       HOSTAPD_LEVEL_DEBUG,
+			hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_WPA,
+				       MSG_DEBUG,
 				       "added PMKSA cache entry (pre-auth)");
 		} else {
-			hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_WPA,
-				       HOSTAPD_LEVEL_DEBUG,
+			hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_WPA,
+				       MSG_DEBUG,
 				       "failed to add PMKSA cache entry "
 				       "(pre-auth)");
 		}

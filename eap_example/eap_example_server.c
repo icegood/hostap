@@ -268,7 +268,7 @@ int eap_example_server_step(void)
 		eap_ctx.eap_if->eapSuccess = 0;
 
 		if (eap_ctx.eap_if->eapKeyAvailable) {
-			wpa_hexdump(MSG_DEBUG, "EAP keying material",
+			wpa_hexdump("EAP keying material",
 				    eap_ctx.eap_if->eapKeyData,
 				    eap_ctx.eap_if->eapKeyDataLen);
 		}

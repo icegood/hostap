@@ -339,7 +339,7 @@ static int dpp_parse_uri_pk(struct dpp_bootstrap_info *bi, const char *info)
 			   "DPP: Invalid base64 encoding on URI public-key");
 		return -1;
 	}
-	wpa_hexdump(MSG_DEBUG, "DPP: Base64 decoded URI public-key",
+	wpa_hexdump("DPP: Base64 decoded URI public-key",
 		    data, data_len);
 
 	res = dpp_get_subject_public_key(bi, data, data_len);
@@ -438,7 +438,7 @@ static struct dpp_bootstrap_info * dpp_parse_uri(const char *uri)
 	const char *version = NULL, *supported_curves = NULL, *host = NULL;
 	struct dpp_bootstrap_info *bi;
 
-	wpa_hexdump_ascii(MSG_DEBUG, "DPP: URI", uri, os_strlen(uri));
+	wpa_hexdump_ascii("DPP: URI", uri, os_strlen(uri));
 
 	if (os_strncmp(pos, "DPP:", 4) != 0) {
 		wpa_printf(MSG_INFO, "DPP: Not a DPP URI");
@@ -473,7 +473,7 @@ static struct dpp_bootstrap_info * dpp_parse_uri(const char *uri)
 		else if (pos[0] == 'H' && pos[1] == ':' && !host)
 			host = pos + 2;
 		else
-			wpa_hexdump_ascii(MSG_DEBUG,
+			wpa_hexdump_ascii(
 					  "DPP: Ignore unrecognized URI parameter",
 					  pos, end - pos);
 		pos = end + 1;
@@ -800,9 +800,9 @@ static struct wpabuf * dpp_build_conf_req_attr(struct dpp_authentication *auth,
 		wpa_printf(MSG_ERROR, "DPP: Failed to generate E-nonce");
 		goto fail;
 	}
-	wpa_hexdump(MSG_DEBUG, "DPP: E-nonce", auth->e_nonce, nonce_len);
+	wpa_hexdump("DPP: E-nonce", auth->e_nonce, nonce_len);
 	json_len = os_strlen(json);
-	wpa_hexdump_ascii(MSG_DEBUG, "DPP: configRequest JSON", json, json_len);
+	wpa_hexdump_ascii("DPP: configRequest JSON", json, json_len);
 
 	/* { E-nonce, configAttrib }ke */
 	clear_len = 4 + nonce_len + 4 + json_len;
@@ -888,12 +888,12 @@ skip_conf_attr_obj:
 	wrapped = wpabuf_put(msg, wpabuf_len(clear) + AES_BLOCK_SIZE);
 
 	/* No AES-SIV AD */
-	wpa_hexdump_buf(MSG_DEBUG, "DPP: AES-SIV cleartext", clear);
+	wpa_hexdump_buf("DPP: AES-SIV cleartext", clear);
 	if (aes_siv_encrypt(auth->ke, auth->curve->hash_len,
 			    wpabuf_head(clear), wpabuf_len(clear),
 			    0, NULL, NULL, wrapped) < 0)
 		goto fail;
-	wpa_hexdump(MSG_DEBUG, "DPP: AES-SIV ciphertext",
+	wpa_hexdump("DPP: AES-SIV ciphertext",
 		    wrapped, wpabuf_len(clear) + AES_BLOCK_SIZE);
 
 #ifdef CONFIG_TESTING_OPTIONS
@@ -904,7 +904,7 @@ skip_conf_attr_obj:
 skip_wrapped_data:
 #endif /* CONFIG_TESTING_OPTIONS */
 
-	wpa_hexdump_buf(MSG_DEBUG,
+	wpa_hexdump_buf(
 			"DPP: Configuration Request frame attributes", msg);
 out:
 	wpabuf_free(clear);
@@ -961,7 +961,7 @@ struct wpabuf * dpp_build_conf_req(struct dpp_authentication *auth,
 	dpp_write_adv_proto(buf);
 	dpp_write_gas_query(buf, conf_req);
 	wpabuf_free(conf_req);
-	wpa_hexdump_buf(MSG_MSGDUMP, "DPP: GAS Config Request", buf);
+	wpa_hexdump_buf("DPP: GAS Config Request", buf);
 
 	return buf;
 }
@@ -1919,7 +1919,7 @@ skip_groups:
 	}
 	json_end_object(buf);
 
-	wpa_hexdump_ascii_key(MSG_DEBUG, "DPP: Configuration Object",
+	wpa_hexdump_ascii_key("DPP: Configuration Object",
 			      wpabuf_head(buf), wpabuf_len(buf));
 
 #ifdef CONFIG_DPP3
@@ -1989,7 +1989,7 @@ dpp_build_conf_obj_legacy(struct dpp_authentication *auth,
 	}
 	json_end_object(buf);
 
-	wpa_hexdump_ascii_key(MSG_DEBUG, "DPP: Configuration Object (legacy)",
+	wpa_hexdump_ascii_key("DPP: Configuration Object (legacy)",
 			      wpabuf_head(buf), wpabuf_len(buf));
 
 	return buf;
@@ -2102,7 +2102,7 @@ dpp_build_conf_resp(struct dpp_authentication *auth, const u8 *e_nonce,
 	} else {
 		conf = dpp_build_conf_obj(auth, netrole, 0, cert_req);
 		if (conf) {
-			wpa_hexdump_ascii(MSG_DEBUG,
+			wpa_hexdump_ascii(
 					  "DPP: configurationObject JSON",
 					  wpabuf_head(conf), wpabuf_len(conf));
 			conf2 = dpp_build_conf_obj(auth, netrole, 1, cert_req);
@@ -2283,18 +2283,18 @@ skip_status:
 
 	addr[0] = wpabuf_head(msg);
 	len[0] = wpabuf_len(msg);
-	wpa_hexdump(MSG_DEBUG, "DDP: AES-SIV AD", addr[0], len[0]);
+	wpa_hexdump("DDP: AES-SIV AD", addr[0], len[0]);
 
 	wpabuf_put_le16(msg, DPP_ATTR_WRAPPED_DATA);
 	wpabuf_put_le16(msg, wpabuf_len(clear) + AES_BLOCK_SIZE);
 	wrapped = wpabuf_put(msg, wpabuf_len(clear) + AES_BLOCK_SIZE);
 
-	wpa_hexdump_buf(MSG_DEBUG, "DPP: AES-SIV cleartext", clear);
+	wpa_hexdump_buf("DPP: AES-SIV cleartext", clear);
 	if (aes_siv_encrypt(auth->ke, auth->curve->hash_len,
 			    wpabuf_head(clear), wpabuf_len(clear),
 			    1, addr, len, wrapped) < 0)
 		goto fail;
-	wpa_hexdump(MSG_DEBUG, "DPP: AES-SIV ciphertext",
+	wpa_hexdump("DPP: AES-SIV ciphertext",
 		    wrapped, wpabuf_len(clear) + AES_BLOCK_SIZE);
 
 #ifdef CONFIG_TESTING_OPTIONS
@@ -2305,7 +2305,7 @@ skip_status:
 skip_wrapped_data:
 #endif /* CONFIG_TESTING_OPTIONS */
 
-	wpa_hexdump_buf(MSG_DEBUG,
+	wpa_hexdump_buf(
 			"DPP: Configuration Response attributes", msg);
 out:
 	wpabuf_clear_free(conf);
@@ -2360,7 +2360,7 @@ dpp_conf_req_rx(struct dpp_authentication *auth, const u8 *attr_start,
 		return NULL;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "DPP: AES-SIV ciphertext",
+	wpa_hexdump("DPP: AES-SIV ciphertext",
 		    wrapped_data, wrapped_data_len);
 	unwrapped_len = wrapped_data_len - AES_BLOCK_SIZE;
 	unwrapped = os_malloc(unwrapped_len);
@@ -2372,7 +2372,7 @@ dpp_conf_req_rx(struct dpp_authentication *auth, const u8 *attr_start,
 		dpp_auth_fail(auth, "AES-SIV decryption failed");
 		goto fail;
 	}
-	wpa_hexdump(MSG_DEBUG, "DPP: AES-SIV cleartext",
+	wpa_hexdump("DPP: AES-SIV cleartext",
 		    unwrapped, unwrapped_len);
 
 	if (dpp_check_attrs(unwrapped, unwrapped_len) < 0) {
@@ -2388,7 +2388,7 @@ dpp_conf_req_rx(struct dpp_authentication *auth, const u8 *attr_start,
 			      "Missing or invalid Enrollee Nonce attribute");
 		goto fail;
 	}
-	wpa_hexdump(MSG_DEBUG, "DPP: Enrollee Nonce", e_nonce, e_nonce_len);
+	wpa_hexdump("DPP: Enrollee Nonce", e_nonce, e_nonce_len);
 	os_memcpy(auth->e_nonce, e_nonce, e_nonce_len);
 
 #ifdef CONFIG_DPP3
@@ -2405,7 +2405,7 @@ dpp_conf_req_rx(struct dpp_authentication *auth, const u8 *attr_start,
 		const u8 *rx_auth_i;
 		u16 rx_auth_i_len;
 
-		wpa_hexdump(MSG_MSGDUMP, "DPP: Initiator Protocol Key (new Pe)",
+		wpa_hexdump("DPP: Initiator Protocol Key (new Pe)",
 			    i_proto, i_proto_len);
 
 		pe = dpp_set_pubkey_point(auth->own_protocol_key,
@@ -2435,9 +2435,9 @@ dpp_conf_req_rx(struct dpp_authentication *auth, const u8 *attr_start,
 		    os_memcmp(rx_auth_i, auth_i, auth->curve->hash_len) != 0) {
 			dpp_auth_fail(auth,
 				      "Mismatch in Initiator Authenticating Tag");
-			wpa_hexdump(MSG_DEBUG, "DPP: Received Auth-I",
+			wpa_hexdump("DPP: Received Auth-I",
 				    rx_auth_i, rx_auth_i_len);
-			wpa_hexdump(MSG_DEBUG, "DPP: Derived Auth-I'",
+			wpa_hexdump("DPP: Derived Auth-I'",
 				    auth_i, auth->curve->hash_len);
 			goto fail;
 		}
@@ -2452,7 +2452,7 @@ dpp_conf_req_rx(struct dpp_authentication *auth, const u8 *attr_start,
 			      "Missing or invalid Config Attributes attribute");
 		goto fail;
 	}
-	wpa_hexdump_ascii(MSG_DEBUG, "DPP: Config Attributes",
+	wpa_hexdump_ascii("DPP: Config Attributes",
 			  config_attr, config_attr_len);
 
 	root = json_parse((const char *) config_attr, config_attr_len);
@@ -2557,7 +2557,7 @@ dpp_conf_req_rx(struct dpp_authentication *auth, const u8 *attr_start,
 		char *txt;
 		int id;
 
-		wpa_hexdump_buf(MSG_DEBUG, "DPP: CertificateRequest", cert_req);
+		wpa_hexdump_buf("DPP: CertificateRequest", cert_req);
 		if (dpp_validate_csr(auth, cert_req) < 0) {
 			wpa_printf(MSG_DEBUG, "DPP: CSR is not valid");
 			auth->force_conf_resp_status = DPP_STATUS_CSR_BAD;
@@ -2623,7 +2623,7 @@ static int dpp_parse_cred_legacy(struct dpp_config_obj *conf,
 		struct json_token *saepi = json_get_member(cred, "idpass");
 #endif /* CONFIG_DPP3 */
 
-		wpa_hexdump_ascii_key(MSG_DEBUG, "DPP: Legacy passphrase",
+		wpa_hexdump_ascii_key("DPP: Legacy passphrase",
 				      pass->string, len);
 		if (dpp_akm_psk(conf->akm) && (len < 8 || len > 63)) {
 			wpa_printf(MSG_DEBUG,
@@ -2649,7 +2649,7 @@ static int dpp_parse_cred_legacy(struct dpp_config_obj *conf,
 			wpa_printf(MSG_DEBUG, "DPP: Invalid psk_hex encoding");
 			return -1;
 		}
-		wpa_hexdump_key(MSG_DEBUG, "DPP: Legacy PSK",
+		wpa_hexdump_key("DPP: Legacy PSK",
 				conf->psk, PMK_LEN);
 		conf->psk_set = 1;
 	} else {
@@ -2702,7 +2702,7 @@ struct crypto_ec_key * dpp_parse_jwk(struct json_token *jwk,
 		wpa_printf(MSG_DEBUG, "DPP: No x in JWK");
 		goto fail;
 	}
-	wpa_hexdump_buf(MSG_DEBUG, "DPP: JWK x", x);
+	wpa_hexdump_buf("DPP: JWK x", x);
 	if (wpabuf_len(x) != curve->prime_len) {
 		wpa_printf(MSG_DEBUG,
 			   "DPP: Unexpected JWK x length %u (expected %u for curve %s)",
@@ -2716,7 +2716,7 @@ struct crypto_ec_key * dpp_parse_jwk(struct json_token *jwk,
 		wpa_printf(MSG_DEBUG, "DPP: No y in JWK");
 		goto fail;
 	}
-	wpa_hexdump_buf(MSG_DEBUG, "DPP: JWK y", y);
+	wpa_hexdump_buf("DPP: JWK y", y);
 	if (wpabuf_len(y) != curve->prime_len) {
 		wpa_printf(MSG_DEBUG,
 			   "DPP: Unexpected JWK y length %u (expected %u for curve %s)",
@@ -3021,7 +3021,7 @@ static int dpp_parse_cred_dpp(struct dpp_authentication *auth,
 		wpa_printf(MSG_DEBUG, "DPP: No signedConnector string found");
 		goto fail;
 	}
-	wpa_hexdump_ascii(MSG_DEBUG, "DPP: signedConnector",
+	wpa_hexdump_ascii("DPP: signedConnector",
 			  token->string, os_strlen(token->string));
 	signed_connector = token->string;
 
@@ -3078,7 +3078,7 @@ static int dpp_parse_cred_dot1x(struct dpp_authentication *auth,
 		dpp_auth_fail(auth, "No certBag in JSON");
 		return -1;
 	}
-	wpa_hexdump_buf(MSG_MSGDUMP, "DPP: Received certBag", conf->certbag);
+	wpa_hexdump_buf("DPP: Received certBag", conf->certbag);
 	conf->certs = crypto_pkcs7_get_certificates(conf->certbag);
 	if (!conf->certs) {
 		dpp_auth_fail(auth, "No certificates in certBag");
@@ -3087,7 +3087,7 @@ static int dpp_parse_cred_dot1x(struct dpp_authentication *auth,
 
 	conf->cacert = json_get_member_base64(ent, "caCert");
 	if (conf->cacert)
-		wpa_hexdump_buf(MSG_MSGDUMP, "DPP: Received caCert",
+		wpa_hexdump_buf("DPP: Received caCert",
 				conf->cacert);
 
 	name = json_get_member(ent, "trustedEapServerName");
@@ -3256,7 +3256,7 @@ static int dpp_parse_conf_obj(struct dpp_authentication *auth,
 
 	ssid64 = json_get_member_base64url(discovery, "ssid64");
 	if (ssid64) {
-		wpa_hexdump_ascii(MSG_DEBUG, "DPP: discovery::ssid64",
+		wpa_hexdump_ascii("DPP: discovery::ssid64",
 				  wpabuf_head(ssid64), wpabuf_len(ssid64));
 		if (wpabuf_len(ssid64) > SSID_MAX_LEN) {
 			dpp_auth_fail(auth, "Too long discovery::ssid64 value");
@@ -3269,7 +3269,7 @@ static int dpp_parse_conf_obj(struct dpp_authentication *auth,
 				      "No discovery::ssid string value found");
 			goto fail;
 		}
-		wpa_hexdump_ascii(MSG_DEBUG, "DPP: discovery::ssid",
+		wpa_hexdump_ascii("DPP: discovery::ssid",
 				  token->string, os_strlen(token->string));
 		if (os_strlen(token->string) > SSID_MAX_LEN) {
 			dpp_auth_fail(auth,
@@ -3396,7 +3396,7 @@ int dpp_conf_resp_rx(struct dpp_authentication *auth,
 		return -1;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "DPP: AES-SIV ciphertext",
+	wpa_hexdump("DPP: AES-SIV ciphertext",
 		    wrapped_data, wrapped_data_len);
 	unwrapped_len = wrapped_data_len - AES_BLOCK_SIZE;
 	unwrapped = os_malloc(unwrapped_len);
@@ -3405,7 +3405,7 @@ int dpp_conf_resp_rx(struct dpp_authentication *auth,
 
 	addr[0] = wpabuf_head(resp);
 	len[0] = wrapped_data - 4 - (const u8 *) wpabuf_head(resp);
-	wpa_hexdump(MSG_DEBUG, "DDP: AES-SIV AD", addr[0], len[0]);
+	wpa_hexdump("DDP: AES-SIV AD", addr[0], len[0]);
 
 	if (aes_siv_decrypt(auth->ke, auth->curve->hash_len,
 			    wrapped_data, wrapped_data_len,
@@ -3413,7 +3413,7 @@ int dpp_conf_resp_rx(struct dpp_authentication *auth,
 		dpp_auth_fail(auth, "AES-SIV decryption failed");
 		goto fail;
 	}
-	wpa_hexdump(MSG_DEBUG, "DPP: AES-SIV cleartext",
+	wpa_hexdump("DPP: AES-SIV cleartext",
 		    unwrapped, unwrapped_len);
 
 	if (dpp_check_attrs(unwrapped, unwrapped_len) < 0) {
@@ -3429,7 +3429,7 @@ int dpp_conf_resp_rx(struct dpp_authentication *auth,
 			      "Missing or invalid Enrollee Nonce attribute");
 		goto fail;
 	}
-	wpa_hexdump(MSG_DEBUG, "DPP: Enrollee Nonce", e_nonce, e_nonce_len);
+	wpa_hexdump("DPP: Enrollee Nonce", e_nonce, e_nonce_len);
 	if (os_memcmp(e_nonce, auth->e_nonce, e_nonce_len) != 0) {
 		dpp_auth_fail(auth, "Enrollee Nonce mismatch");
 		goto fail;
@@ -3458,7 +3458,7 @@ int dpp_conf_resp_rx(struct dpp_authentication *auth,
 				      "Missing or invalid CSR Attributes Request attribute");
 			goto fail;
 		}
-		wpa_hexdump(MSG_DEBUG, "DPP: CsrAttrs", csrattrs, csrattrs_len);
+		wpa_hexdump("DPP: CsrAttrs", csrattrs, csrattrs_len);
 		os_free(auth->csrattrs);
 		auth->csrattrs = csrattrs;
 		auth->csrattrs_len = csrattrs_len;
@@ -3514,7 +3514,7 @@ int dpp_conf_resp_rx(struct dpp_authentication *auth,
 				      "Missing required Responder Protocol Key attribute (Pc)");
 			goto fail;
 		}
-		wpa_hexdump(MSG_MSGDUMP, "DPP: Responder Protocol Key (new Pc)",
+		wpa_hexdump("DPP: Responder Protocol Key (new Pc)",
 			    r_proto, r_proto_len);
 
 		pc = dpp_set_pubkey_point(new_pe, r_proto, r_proto_len);
@@ -3553,7 +3553,7 @@ int dpp_conf_resp_rx(struct dpp_authentication *auth,
 		goto fail;
 	}
 	while (conf_obj) {
-		wpa_hexdump_ascii(MSG_DEBUG, "DPP: configurationObject JSON",
+		wpa_hexdump_ascii("DPP: configurationObject JSON",
 				  conf_obj, conf_obj_len);
 		if (dpp_parse_conf_obj(auth, conf_obj, conf_obj_len) < 0)
 			goto fail;
@@ -3601,7 +3601,7 @@ enum dpp_status_error dpp_conf_result_rx(struct dpp_authentication *auth,
 			      "Missing or invalid required Wrapped Data attribute");
 		goto fail;
 	}
-	wpa_hexdump(MSG_DEBUG, "DPP: Wrapped data",
+	wpa_hexdump("DPP: Wrapped data",
 		    wrapped_data, wrapped_data_len);
 
 	attr_len = wrapped_data - 4 - attr_start;
@@ -3610,9 +3610,9 @@ enum dpp_status_error dpp_conf_result_rx(struct dpp_authentication *auth,
 	len[0] = DPP_HDR_LEN;
 	addr[1] = attr_start;
 	len[1] = attr_len;
-	wpa_hexdump(MSG_DEBUG, "DDP: AES-SIV AD[0]", addr[0], len[0]);
-	wpa_hexdump(MSG_DEBUG, "DDP: AES-SIV AD[1]", addr[1], len[1]);
-	wpa_hexdump(MSG_DEBUG, "DPP: AES-SIV ciphertext",
+	wpa_hexdump("DDP: AES-SIV AD[0]", addr[0], len[0]);
+	wpa_hexdump("DDP: AES-SIV AD[1]", addr[1], len[1]);
+	wpa_hexdump("DPP: AES-SIV ciphertext",
 		    wrapped_data, wrapped_data_len);
 	unwrapped_len = wrapped_data_len - AES_BLOCK_SIZE;
 	unwrapped = os_malloc(unwrapped_len);
@@ -3624,7 +3624,7 @@ enum dpp_status_error dpp_conf_result_rx(struct dpp_authentication *auth,
 		dpp_auth_fail(auth, "AES-SIV decryption failed");
 		goto fail;
 	}
-	wpa_hexdump(MSG_DEBUG, "DPP: AES-SIV cleartext",
+	wpa_hexdump("DPP: AES-SIV cleartext",
 		    unwrapped, unwrapped_len);
 
 	if (dpp_check_attrs(unwrapped, unwrapped_len) < 0) {
@@ -3640,10 +3640,10 @@ enum dpp_status_error dpp_conf_result_rx(struct dpp_authentication *auth,
 			      "Missing or invalid Enrollee Nonce attribute");
 		goto fail;
 	}
-	wpa_hexdump(MSG_DEBUG, "DPP: Enrollee Nonce", e_nonce, e_nonce_len);
+	wpa_hexdump("DPP: Enrollee Nonce", e_nonce, e_nonce_len);
 	if (os_memcmp(e_nonce, auth->e_nonce, e_nonce_len) != 0) {
 		dpp_auth_fail(auth, "Enrollee Nonce mismatch");
-		wpa_hexdump(MSG_DEBUG, "DPP: Expected Enrollee Nonce",
+		wpa_hexdump("DPP: Expected Enrollee Nonce",
 			    auth->e_nonce, e_nonce_len);
 		goto fail;
 	}
@@ -3692,25 +3692,25 @@ struct wpabuf * dpp_build_conf_result(struct dpp_authentication *auth,
 	/* OUI, OUI type, Crypto Suite, DPP frame type */
 	addr[0] = wpabuf_head_u8(msg) + 2;
 	len[0] = 3 + 1 + 1 + 1;
-	wpa_hexdump(MSG_DEBUG, "DDP: AES-SIV AD[0]", addr[0], len[0]);
+	wpa_hexdump("DDP: AES-SIV AD[0]", addr[0], len[0]);
 
 	/* Attributes before Wrapped Data (none) */
 	addr[1] = wpabuf_put(msg, 0);
 	len[1] = 0;
-	wpa_hexdump(MSG_DEBUG, "DDP: AES-SIV AD[1]", addr[1], len[1]);
+	wpa_hexdump("DDP: AES-SIV AD[1]", addr[1], len[1]);
 
 	/* Wrapped Data */
 	wpabuf_put_le16(msg, DPP_ATTR_WRAPPED_DATA);
 	wpabuf_put_le16(msg, wpabuf_len(clear) + AES_BLOCK_SIZE);
 	wrapped = wpabuf_put(msg, wpabuf_len(clear) + AES_BLOCK_SIZE);
 
-	wpa_hexdump_buf(MSG_DEBUG, "DPP: AES-SIV cleartext", clear);
+	wpa_hexdump_buf("DPP: AES-SIV cleartext", clear);
 	if (aes_siv_encrypt(auth->ke, auth->curve->hash_len,
 			    wpabuf_head(clear), wpabuf_len(clear),
 			    2, addr, len, wrapped) < 0)
 		goto fail;
 
-	wpa_hexdump_buf(MSG_DEBUG, "DPP: Configuration Result attributes", msg);
+	wpa_hexdump_buf("DPP: Configuration Result attributes", msg);
 	wpabuf_free(clear);
 	return msg;
 fail:
@@ -3760,7 +3760,7 @@ enum dpp_status_error dpp_conn_status_result_rx(struct dpp_authentication *auth,
 			      "Missing or invalid required Wrapped Data attribute");
 		goto fail;
 	}
-	wpa_hexdump(MSG_DEBUG, "DPP: Wrapped data",
+	wpa_hexdump("DPP: Wrapped data",
 		    wrapped_data, wrapped_data_len);
 
 	attr_len = wrapped_data - 4 - attr_start;
@@ -3769,9 +3769,9 @@ enum dpp_status_error dpp_conn_status_result_rx(struct dpp_authentication *auth,
 	len[0] = DPP_HDR_LEN;
 	addr[1] = attr_start;
 	len[1] = attr_len;
-	wpa_hexdump(MSG_DEBUG, "DDP: AES-SIV AD[0]", addr[0], len[0]);
-	wpa_hexdump(MSG_DEBUG, "DDP: AES-SIV AD[1]", addr[1], len[1]);
-	wpa_hexdump(MSG_DEBUG, "DPP: AES-SIV ciphertext",
+	wpa_hexdump("DDP: AES-SIV AD[0]", addr[0], len[0]);
+	wpa_hexdump("DDP: AES-SIV AD[1]", addr[1], len[1]);
+	wpa_hexdump("DPP: AES-SIV ciphertext",
 		    wrapped_data, wrapped_data_len);
 	unwrapped_len = wrapped_data_len - AES_BLOCK_SIZE;
 	unwrapped = os_malloc(unwrapped_len);
@@ -3783,7 +3783,7 @@ enum dpp_status_error dpp_conn_status_result_rx(struct dpp_authentication *auth,
 		dpp_auth_fail(auth, "AES-SIV decryption failed");
 		goto fail;
 	}
-	wpa_hexdump(MSG_DEBUG, "DPP: AES-SIV cleartext",
+	wpa_hexdump("DPP: AES-SIV cleartext",
 		    unwrapped, unwrapped_len);
 
 	if (dpp_check_attrs(unwrapped, unwrapped_len) < 0) {
@@ -3799,10 +3799,10 @@ enum dpp_status_error dpp_conn_status_result_rx(struct dpp_authentication *auth,
 			      "Missing or invalid Enrollee Nonce attribute");
 		goto fail;
 	}
-	wpa_hexdump(MSG_DEBUG, "DPP: Enrollee Nonce", e_nonce, e_nonce_len);
+	wpa_hexdump("DPP: Enrollee Nonce", e_nonce, e_nonce_len);
 	if (os_memcmp(e_nonce, auth->e_nonce, e_nonce_len) != 0) {
 		dpp_auth_fail(auth, "Enrollee Nonce mismatch");
-		wpa_hexdump(MSG_DEBUG, "DPP: Expected Enrollee Nonce",
+		wpa_hexdump("DPP: Expected Enrollee Nonce",
 			    auth->e_nonce, e_nonce_len);
 		goto fail;
 	}
@@ -3814,7 +3814,7 @@ enum dpp_status_error dpp_conn_status_result_rx(struct dpp_authentication *auth,
 			      "Missing required DPP Connection Status attribute");
 		goto fail;
 	}
-	wpa_hexdump_ascii(MSG_DEBUG, "DPP: connStatus JSON",
+	wpa_hexdump_ascii("DPP: connStatus JSON",
 			  status, status_len);
 
 	root = json_parse((const char *) status, status_len);
@@ -3873,7 +3873,7 @@ struct wpabuf * dpp_build_conn_status(enum dpp_status_error result,
 		json_add_string(json, "channelList", channel_list);
 	}
 	json_end_object(json);
-	wpa_hexdump_ascii(MSG_DEBUG, "DPP: connStatus JSON",
+	wpa_hexdump_ascii("DPP: connStatus JSON",
 			  wpabuf_head(json), wpabuf_len(json));
 
 	return json;
@@ -3916,25 +3916,25 @@ struct wpabuf * dpp_build_conn_status_result(struct dpp_authentication *auth,
 	/* OUI, OUI type, Crypto Suite, DPP frame type */
 	addr[0] = wpabuf_head_u8(msg) + 2;
 	len[0] = 3 + 1 + 1 + 1;
-	wpa_hexdump(MSG_DEBUG, "DDP: AES-SIV AD[0]", addr[0], len[0]);
+	wpa_hexdump("DDP: AES-SIV AD[0]", addr[0], len[0]);
 
 	/* Attributes before Wrapped Data (none) */
 	addr[1] = wpabuf_put(msg, 0);
 	len[1] = 0;
-	wpa_hexdump(MSG_DEBUG, "DDP: AES-SIV AD[1]", addr[1], len[1]);
+	wpa_hexdump("DDP: AES-SIV AD[1]", addr[1], len[1]);
 
 	/* Wrapped Data */
 	wpabuf_put_le16(msg, DPP_ATTR_WRAPPED_DATA);
 	wpabuf_put_le16(msg, wpabuf_len(clear) + AES_BLOCK_SIZE);
 	wrapped = wpabuf_put(msg, wpabuf_len(clear) + AES_BLOCK_SIZE);
 
-	wpa_hexdump_buf(MSG_DEBUG, "DPP: AES-SIV cleartext", clear);
+	wpa_hexdump_buf("DPP: AES-SIV cleartext", clear);
 	if (aes_siv_encrypt(auth->ke, auth->curve->hash_len,
 			    wpabuf_head(clear), wpabuf_len(clear),
 			    2, addr, len, wrapped) < 0)
 		goto fail;
 
-	wpa_hexdump_buf(MSG_DEBUG, "DPP: Connection Status Result attributes",
+	wpa_hexdump_buf("DPP: Connection Status Result attributes",
 			msg);
 	wpabuf_free(json);
 	wpabuf_free(clear);
@@ -4317,7 +4317,7 @@ dpp_peer_intro(struct dpp_introduction *intro, const char *own_connector,
 	if (dpp_ecdh(own_key, intro->peer_key, Nx, &Nx_len) < 0)
 		goto fail;
 
-	wpa_hexdump_key(MSG_DEBUG, "DPP: ECDH shared secret (N.x)",
+	wpa_hexdump_key("DPP: ECDH shared secret (N.x)",
 			Nx, Nx_len);
 
 	/* PMK = HKDF(<>, "DPP PMK", N.x) */
@@ -5148,7 +5148,7 @@ struct wpabuf * dpp_build_presence_announcement(struct dpp_bootstrap_info *bi)
 
 	/* Responder Bootstrapping Key Hash */
 	dpp_build_attr_r_bootstrap_key_hash(msg, bi->pubkey_hash_chirp);
-	wpa_hexdump_buf(MSG_DEBUG,
+	wpa_hexdump_buf(
 			"DPP: Presence Announcement frame attributes", msg);
 	return msg;
 }
@@ -5198,7 +5198,7 @@ struct wpabuf * dpp_build_pb_announcement(struct dpp_bootstrap_info *bi)
 
 	/* Responder Bootstrapping Key Hash */
 	dpp_build_attr_r_bootstrap_key_hash(msg, r_hash);
-	wpa_hexdump_buf(MSG_DEBUG,
+	wpa_hexdump_buf(
 			"DPP: Push Button Presence Announcement frame attributes",
 			msg);
 	return msg;
@@ -5254,7 +5254,7 @@ struct wpabuf * dpp_build_pb_announcement_resp(struct dpp_bootstrap_info *bi,
 	wpabuf_put_le16(msg, c_nonce_len);
 	wpabuf_put_data(msg, c_nonce, c_nonce_len);
 
-	wpa_hexdump_buf(MSG_DEBUG,
+	wpa_hexdump_buf(
 			"DPP: Push Button Presence Announcement Response frame attributes",
 			msg);
 	return msg;

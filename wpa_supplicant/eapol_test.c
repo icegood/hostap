@@ -215,7 +215,7 @@ static void ieee802_1x_encapsulate_radius(struct eapol_test_data *e,
 		e->eap_identity = os_malloc(e->eap_identity_len);
 		if (e->eap_identity) {
 			os_memcpy(e->eap_identity, pos, e->eap_identity_len);
-			wpa_hexdump(MSG_DEBUG, "Learned identity from "
+			wpa_hexdump("Learned identity from "
 				    "EAP-Response-Identity",
 				    e->eap_identity, e->eap_identity_len);
 		}
@@ -325,7 +325,7 @@ static int eapol_test_eapol_send(void *ctx, int type, const u8 *buf,
 	printf("WPA: eapol_test_eapol_send(type=%d len=%lu)\n",
 	       type, (unsigned long) len);
 	if (type == IEEE802_1X_TYPE_EAP_PACKET) {
-		wpa_hexdump(MSG_DEBUG, "TX EAP -> RADIUS", buf, len);
+		wpa_hexdump("TX EAP -> RADIUS", buf, len);
 		ieee802_1x_encapsulate_radius(&eapol_test, buf, len);
 	}
 	return 0;
@@ -375,19 +375,19 @@ static int eapol_test_compare_pmk(struct eapol_test_data *e)
 	size_t sess_id_len;
 
 	if (eapol_sm_get_key(e->wpa_s->eapol, pmk, PMK_LEN) == 0) {
-		wpa_hexdump(MSG_DEBUG, "PMK from EAPOL", pmk, PMK_LEN);
+		wpa_hexdump("PMK from EAPOL", pmk, PMK_LEN);
 		if (os_memcmp(pmk, e->authenticator_pmk, PMK_LEN) != 0) {
 			printf("WARNING: PMK mismatch\n");
-			wpa_hexdump(MSG_DEBUG, "PMK from AS",
+			wpa_hexdump("PMK from AS",
 				    e->authenticator_pmk, PMK_LEN);
 		} else if (e->radius_access_accept_received)
 			ret = 0;
 	} else if (e->authenticator_pmk_len == 16 &&
 		   eapol_sm_get_key(e->wpa_s->eapol, pmk, 16) == 0) {
-		wpa_hexdump(MSG_DEBUG, "LEAP PMK from EAPOL", pmk, 16);
+		wpa_hexdump("LEAP PMK from EAPOL", pmk, 16);
 		if (os_memcmp(pmk, e->authenticator_pmk, 16) != 0) {
 			printf("WARNING: PMK mismatch\n");
-			wpa_hexdump(MSG_DEBUG, "PMK from AS",
+			wpa_hexdump("PMK from AS",
 				    e->authenticator_pmk, 16);
 		} else if (e->radius_access_accept_received)
 			ret = 0;
@@ -414,8 +414,8 @@ static int eapol_test_compare_pmk(struct eapol_test_data *e)
 	{
 		wpa_printf(MSG_INFO,
 			   "Locally derived EAP Session-Id does not match EAP-Key-Name from server");
-		wpa_hexdump(MSG_DEBUG, "EAP Session-Id", sess_id, sess_id_len);
-		wpa_hexdump(MSG_DEBUG, "EAP-Key-Name from server",
+		wpa_hexdump("EAP Session-Id", sess_id, sess_id_len);
+		wpa_hexdump("EAP-Key-Name from server",
 			    e->authenticator_eap_key_name,
 			    e->authenticator_eap_key_name_len);
 	} else {
@@ -551,7 +551,7 @@ static void eapol_test_set_anon_id(void *ctx, const u8 *id, size_t len)
 	char *str;
 	int res;
 
-	wpa_hexdump_ascii(MSG_DEBUG, "EAP method updated anonymous_identity",
+	wpa_hexdump_ascii("EAP method updated anonymous_identity",
 			  id, len);
 
 	if (wpa_s->current_ssid == NULL)
@@ -831,7 +831,7 @@ static void ieee802_1x_decapsulate_radius(struct eapol_test_data *e)
 		break;
 	default:
 		os_strlcpy(buf, "unknown EAP code", sizeof(buf));
-		wpa_hexdump_buf(MSG_DEBUG, "Decapsulated EAP packet", eap);
+		wpa_hexdump_buf("Decapsulated EAP packet", eap);
 		break;
 	}
 	buf[sizeof(buf) - 1] = '\0';
@@ -880,11 +880,11 @@ static void ieee802_1x_get_keys(struct eapol_test_data *e,
 
 	if (keys) {
 		if (keys->send) {
-			wpa_hexdump(MSG_DEBUG, "MS-MPPE-Send-Key (sign)",
+			wpa_hexdump("MS-MPPE-Send-Key (sign)",
 				    keys->send, keys->send_len);
 		}
 		if (keys->recv) {
-			wpa_hexdump(MSG_DEBUG, "MS-MPPE-Recv-Key (crypt)",
+			wpa_hexdump("MS-MPPE-Recv-Key (crypt)",
 				    keys->recv, keys->recv_len);
 			e->authenticator_pmk_len =
 				keys->recv_len > PMK_LEN ? PMK_LEN :
@@ -1137,7 +1137,7 @@ static int scard_test(struct eapol_test_data *e)
 	len = sizeof(imsi);
 	if (scard_get_imsi(scard, imsi, &len))
 		goto failed;
-	wpa_hexdump_ascii(MSG_DEBUG, "SCARD: IMSI", (u8 *) imsi, len);
+	wpa_hexdump_ascii("SCARD: IMSI", (u8 *) imsi, len);
 	/* NOTE: Permanent Username: 1 | IMSI */
 
 	wpa_printf(MSG_DEBUG, "SCARD: MNC length %d",
@@ -1184,13 +1184,13 @@ static int scard_test(struct eapol_test_data *e)
 			      aka_ik, aka_ck, aka_auts);
 	if (res == 0) {
 		wpa_printf(MSG_DEBUG, "UMTS auth completed successfully");
-		wpa_hexdump(MSG_DEBUG, "RES", aka_res, aka_res_len);
-		wpa_hexdump(MSG_DEBUG, "IK", aka_ik, IK_LEN);
-		wpa_hexdump(MSG_DEBUG, "CK", aka_ck, CK_LEN);
+		wpa_hexdump("RES", aka_res, aka_res_len);
+		wpa_hexdump("IK", aka_ik, IK_LEN);
+		wpa_hexdump("CK", aka_ck, CK_LEN);
 	} else if (res == -2) {
 		wpa_printf(MSG_DEBUG, "UMTS auth resulted in synchronization "
 			   "failure");
-		wpa_hexdump(MSG_DEBUG, "AUTS", aka_auts, AKA_AUTS_LEN);
+		wpa_hexdump("AUTS", aka_auts, AKA_AUTS_LEN);
 	} else {
 		wpa_printf(MSG_DEBUG, "UMTS auth failed");
 	}

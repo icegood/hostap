@@ -41,7 +41,7 @@ int eap_ikev2_derive_keymat(int prf, struct ikev2_keys *keys,
 	}
 	os_free(nonces);
 
-	wpa_hexdump_key(MSG_DEBUG, "EAP-IKEV2: KEYMAT",
+	wpa_hexdump_key("EAP-IKEV2: KEYMAT",
 			keymat, EAP_MSK_LEN + EAP_EMSK_LEN);
 
 	return 0;
@@ -102,9 +102,9 @@ int eap_ikev2_validate_icv(int integ_alg, struct ikev2_keys *keys,
 
 	if (os_memcmp_const(icv, end - icv_len, icv_len) != 0) {
 		wpa_printf(MSG_INFO, "EAP-IKEV2: Invalid ICV");
-		wpa_hexdump(MSG_DEBUG, "EAP-IKEV2: Calculated ICV",
+		wpa_hexdump("EAP-IKEV2: Calculated ICV",
 			    icv, icv_len);
-		wpa_hexdump(MSG_DEBUG, "EAP-IKEV2: Received ICV",
+		wpa_hexdump("EAP-IKEV2: Received ICV",
 			    end - icv_len, icv_len);
 		return -1;
 	}

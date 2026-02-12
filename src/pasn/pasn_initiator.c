@@ -275,10 +275,10 @@ static struct wpabuf * wpas_pasn_fils_build_auth(struct pasn_data *pasn)
 	    random_get_bytes(pasn->fils.session, FILS_SESSION_LEN) < 0)
 		goto fail;
 
-	wpa_hexdump(MSG_DEBUG, "PASN: FILS: Nonce", pasn->fils.nonce,
+	wpa_hexdump("PASN: FILS: Nonce", pasn->fils.nonce,
 		    FILS_NONCE_LEN);
 
-	wpa_hexdump(MSG_DEBUG, "PASN: FILS: Session", pasn->fils.session,
+	wpa_hexdump("PASN: FILS: Session", pasn->fils.session,
 		    FILS_SESSION_LEN);
 
 	buf = wpabuf_alloc(1500);
@@ -330,7 +330,7 @@ static struct wpabuf * wpas_pasn_fils_build_auth(struct pasn_data *pasn)
 	wpabuf_free(erp_msg);
 	erp_msg = NULL;
 
-	wpa_hexdump_buf(MSG_DEBUG, "PASN: FILS: Authentication frame", buf);
+	wpa_hexdump_buf("PASN: FILS: Authentication frame", buf);
 	return buf;
 fail:
 	wpabuf_free(erp_msg);
@@ -377,7 +377,7 @@ static int wpas_pasn_wd_fils_rx(struct pasn_data *pasn, struct wpabuf *wd)
 	data = wpabuf_head(wd);
 	buf_len = wpabuf_len(wd);
 
-	wpa_hexdump(MSG_DEBUG, "PASN: FILS: Authentication frame len=%zu",
+	wpa_hexdump("PASN: FILS: Authentication frame len=%zu",
 		    data, buf_len);
 
 	/* first handle the header */
@@ -433,11 +433,11 @@ static int wpas_pasn_wd_fils_rx(struct pasn_data *pasn, struct wpabuf *wd)
 		return -1;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "PASN: FILS: ANonce", elems.fils_nonce,
+	wpa_hexdump("PASN: FILS: ANonce", elems.fils_nonce,
 		    FILS_NONCE_LEN);
 	os_memcpy(anonce, elems.fils_nonce, FILS_NONCE_LEN);
 
-	wpa_hexdump(MSG_DEBUG, "PASN: FILS: FILS Session", elems.fils_session,
+	wpa_hexdump("PASN: FILS: FILS Session", elems.fils_session,
 		    FILS_SESSION_LEN);
 
 	if (os_memcmp(pasn->fils.session, elems.fils_session,
@@ -490,7 +490,7 @@ static int wpas_pasn_wd_fils_rx(struct pasn_data *pasn, struct wpabuf *wd)
 		return -1;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "PASN: FILS: PMKID", pasn->fils.erp_pmkid,
+	wpa_hexdump("PASN: FILS: PMKID", pasn->fils.erp_pmkid,
 		    PMKID_LEN);
 
 	wpa_printf(MSG_DEBUG, "PASN: FILS: ERP processing succeeded");
@@ -1375,7 +1375,7 @@ int wpa_pasn_auth_rx(struct pasn_data *pasn, const u8 *data, size_t len,
 			os_memcpy(rsne_rsnxe + elems.rsn_ie_len + 2,
 				  elems.rsnxe - 2, elems.rsnxe_len + 2);
 
-		wpa_hexdump_key(MSG_DEBUG, "PASN: RSN + RSNXE buf",
+		wpa_hexdump_key("PASN: RSN + RSNXE buf",
 				rsne_rsnxe, rsne_rsnxe_len);
 
 		/* Verify the MIC */
@@ -1390,7 +1390,7 @@ int wpa_pasn_auth_rx(struct pasn_data *pasn, const u8 *data, size_t len,
 	os_free(copy);
 	copy = NULL;
 
-	wpa_hexdump_key(MSG_DEBUG, "PASN: Frame MIC", mic, mic_len);
+	wpa_hexdump_key("PASN: Frame MIC", mic, mic_len);
 	if (ret || os_memcmp(mic, out_mic, mic_len) != 0) {
 		wpa_printf(MSG_DEBUG, "PASN: Failed MIC verification");
 		goto fail;

@@ -184,7 +184,7 @@ static int add_pmk_file(struct wlantest *wt, const char *pmk_file)
 		os_memcpy(p->pmk, pmk, pmk_len);
 		p->pmk_len = pmk_len;
 		dl_list_add(&wt->pmk, &p->list);
-		wpa_hexdump(MSG_DEBUG, "Added PMK from file", pmk, pmk_len);
+		wpa_hexdump("Added PMK from file", pmk, pmk_len);
 
 		/* For FT, the send half of MSK is used */
 		if (hexstr2bin(&buf[2 * PMK_LEN], pmk, PMK_LEN) < 0)
@@ -195,7 +195,7 @@ static int add_pmk_file(struct wlantest *wt, const char *pmk_file)
 		os_memcpy(p->pmk, pmk, PMK_LEN);
 		p->pmk_len = PMK_LEN;
 		dl_list_add(&wt->pmk, &p->list);
-		wpa_hexdump(MSG_DEBUG, "Added PMK from file (2nd half of MSK)",
+		wpa_hexdump("Added PMK from file (2nd half of MSK)",
 			    pmk, PMK_LEN);
 	}
 
@@ -249,7 +249,7 @@ static int add_ptk_file(struct wlantest *wt, const char *ptk_file)
 			p->ptk_len = ptk_len;
 		}
 		dl_list_add(&wt->ptk, &p->list);
-		wpa_hexdump(MSG_DEBUG, "Added PTK from file", ptk, ptk_len);
+		wpa_hexdump("Added PTK from file", ptk, ptk_len);
 	}
 
 	fclose(f);

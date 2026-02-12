@@ -49,10 +49,9 @@ void hostapd_config_defaults_bss(struct hostapd_bss_config *bss)
 {
 	dl_list_init(&bss->anqp_elem);
 
-	bss->logger_syslog_level = HOSTAPD_LEVEL_INFO;
-	bss->logger_stdout_level = HOSTAPD_LEVEL_INFO;
-	bss->logger_syslog = (unsigned int) -1;
-	bss->logger_stdout = (unsigned int) -1;
+	bss->logger_level = MSG_INFO;
+	bss->logger_module = (unsigned int) -1;
+	bss->logger_dest = (unsigned int) -1;
 
 #ifdef CONFIG_WEP
 	bss->auth_algs = WPA_AUTH_ALG_OPEN | WPA_AUTH_ALG_SHARED;
@@ -473,9 +472,9 @@ static int hostapd_derive_psk(struct hostapd_ssid *ssid)
 		wpa_printf(MSG_ERROR, "Unable to alloc space for PSK");
 		return -1;
 	}
-	wpa_hexdump_ascii(MSG_DEBUG, "SSID",
+	wpa_hexdump_ascii("SSID",
 			  (u8 *) ssid->ssid, ssid->ssid_len);
-	wpa_hexdump_ascii_key(MSG_DEBUG, "PSK (ASCII passphrase)",
+	wpa_hexdump_ascii_key("PSK (ASCII passphrase)",
 			      (u8 *) ssid->wpa_passphrase,
 			      os_strlen(ssid->wpa_passphrase));
 	if (pbkdf2_sha1(ssid->wpa_passphrase,
@@ -484,7 +483,7 @@ static int hostapd_derive_psk(struct hostapd_ssid *ssid)
 		wpa_printf(MSG_ERROR, "Error in pbkdf2_sha1()");
 		return -1;
 	}
-	wpa_hexdump_key(MSG_DEBUG, "PSK (from passphrase)",
+	wpa_hexdump_key("PSK (from passphrase)",
 			ssid->wpa_psk->psk, PMK_LEN);
 	return 0;
 }

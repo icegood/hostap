@@ -23,20 +23,25 @@ extern int wpa_debug_syslog;
 /* Debugging function - conditional printf and hex dump. Driver wrappers can
  * use these for debugging purposes. */
 
-enum {
+enum wpa_debug_level {
 	MSG_EXCESSIVE, MSG_MSGDUMP, MSG_DEBUG, MSG_INFO, MSG_WARNING, MSG_ERROR
+};
+
+enum wpa_debug_destination {
+	WPA_DEST_SYSLOG = 1, 
+	WPA_DEST_FILE = 2
 };
 
 #ifdef CONFIG_NO_STDOUT_DEBUG
 
 #define wpa_debug_print_timestamp() do { } while (0)
 #define wpa_printf(args...) do { } while (0)
-#define wpa_hexdump(l,t,b,le) do { } while (0)
-#define wpa_hexdump_buf(l,t,b) do { } while (0)
-#define wpa_hexdump_key(l,t,b,le) do { } while (0)
-#define wpa_hexdump_buf_key(l,t,b) do { } while (0)
-#define wpa_hexdump_ascii(l,t,b,le) do { } while (0)
-#define wpa_hexdump_ascii_key(l,t,b,le) do { } while (0)
+#define wpa_hexdump(t,b,le) do { } while (0)
+#define wpa_hexdump_buf(t,b) do { } while (0)
+#define wpa_hexdump_key(t,b,le) do { } while (0)
+#define wpa_hexdump_buf_key(t,b) do { } while (0)
+#define wpa_hexdump_ascii(t,b,le) do { } while (0)
+#define wpa_hexdump_ascii_key(t,b,le) do { } while (0)
 #define wpa_debug_open_file(p) do { } while (0)
 #define wpa_debug_close_file() do { } while (0)
 #define wpa_debug_setup_stdout() do { } while (0)
@@ -65,6 +70,9 @@ void wpa_debug_stop_log(void);
  */
 void wpa_debug_print_timestamp(void);
 
+void wpa_printf_dest(int level, int dest, const char *fmt, ...)
+PRINTF_FORMAT(3, 4);
+
 /**
  * wpa_printf - conditional printf
  * @level: priority level (MSG_*) of the message
@@ -76,8 +84,7 @@ void wpa_debug_print_timestamp(void);
  *
  * Note: New line '\n' is added to the end of the text when printing to stdout.
  */
-void wpa_printf(int level, const char *fmt, ...)
-PRINTF_FORMAT(2, 3);
+#define wpa_printf(level, fmt, ...) wpa_printf_dest(level, WPA_DEST_SYSLOG | WPA_DEST_FILE, fmt, ##__VA_ARGS__)
 
 /**
  * wpa_hexdump - conditional hex dump
@@ -90,18 +97,15 @@ PRINTF_FORMAT(2, 3);
  * output may be directed to stdout, stderr, and/or syslog based on
  * configuration. The contents of buf is printed out has hex dump.
  */
-void wpa_hexdump(int level, const char *title, const void *buf, size_t len);
+void wpa_hexdump(const char *title, const void *buf, size_t len);
 
-static inline void wpa_hexdump_buf(int level, const char *title,
-				   const struct wpabuf *buf)
+static inline void wpa_hexdump_buf(const char *title, const struct wpabuf *buf)
 {
-	wpa_hexdump(level, title, buf ? wpabuf_head(buf) : NULL,
-		    buf ? wpabuf_len(buf) : 0);
+	wpa_hexdump(title, buf ? wpabuf_head(buf) : NULL, buf ? wpabuf_len(buf) : 0);
 }
 
 /**
  * wpa_hexdump_key - conditional hex dump, hide keys
- * @level: priority level (MSG_*) of the message
  * @title: title of for the message
  * @buf: data buffer to be dumped
  * @len: length of the buf
@@ -112,13 +116,11 @@ static inline void wpa_hexdump_buf(int level, const char *title,
  * like wpa_hexdump(), but by default, does not include secret keys (passwords,
  * etc.) in debug output.
  */
-void wpa_hexdump_key(int level, const char *title, const void *buf, size_t len);
+void wpa_hexdump_key(const char *title, const void *buf, size_t len);
 
-static inline void wpa_hexdump_buf_key(int level, const char *title,
-				       const struct wpabuf *buf)
+static inline void wpa_hexdump_buf_key(const char *title, const struct wpabuf *buf)
 {
-	wpa_hexdump_key(level, title, buf ? wpabuf_head(buf) : NULL,
-			buf ? wpabuf_len(buf) : 0);
+	wpa_hexdump_key(title, buf ? wpabuf_head(buf) : NULL, buf ? wpabuf_len(buf) : 0);
 }
 
 /**
@@ -134,8 +136,7 @@ static inline void wpa_hexdump_buf_key(int level, const char *title,
  * the hex numbers and ASCII characters (for printable range) are shown. 16
  * bytes per line will be shown.
  */
-void wpa_hexdump_ascii(int level, const char *title, const void *buf,
-		       size_t len);
+void wpa_hexdump_ascii(const char *title, const void *buf, size_t len);
 
 /**
  * wpa_hexdump_ascii_key - conditional hex dump, hide keys
@@ -151,8 +152,7 @@ void wpa_hexdump_ascii(int level, const char *title, const void *buf,
  * bytes per line will be shown. This works like wpa_hexdump_ascii(), but by
  * default, does not include secret keys (passwords, etc.) in debug output.
  */
-void wpa_hexdump_ascii_key(int level, const char *title, const void *buf,
-			   size_t len);
+void wpa_hexdump_ascii_key(const char *title, const void *buf, size_t len);
 
 /*
  * wpa_dbg() behaves like wpa_msg(), but it can be removed from build to reduce
@@ -310,15 +310,9 @@ void hostapd_logger_register_cb(hostapd_logger_cb_func func);
 #define HOSTAPD_MODULE_WPA		0x00000008
 #define HOSTAPD_MODULE_DRIVER		0x00000010
 #define HOSTAPD_MODULE_MLME		0x00000040
+#define HOSTAPD_MODULE_NL80211		0x00000080
 
-enum hostapd_logger_level {
-	HOSTAPD_LEVEL_DEBUG_VERBOSE = 0,
-	HOSTAPD_LEVEL_DEBUG = 1,
-	HOSTAPD_LEVEL_INFO = 2,
-	HOSTAPD_LEVEL_NOTICE = 3,
-	HOSTAPD_LEVEL_WARNING = 4
-};
-
+const char* hostapd_module_name(int module);
 
 #ifdef CONFIG_DEBUG_SYSLOG
 

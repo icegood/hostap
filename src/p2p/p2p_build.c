@@ -187,7 +187,7 @@ void p2p_buf_add_channel_list(struct wpabuf *buf, const char *country,
 
 	/* Update attribute length */
 	WPA_PUT_LE16(len, (u8 *) wpabuf_put(buf, 0) - len - 2);
-	wpa_hexdump(MSG_DEBUG, "P2P: * Channel List",
+	wpa_hexdump("P2P: * Channel List",
 		    len + 2, (u8 *) wpabuf_put(buf, 0) - len - 2);
 }
 
@@ -316,7 +316,7 @@ void p2p_buf_add_group_id(struct wpabuf *buf, const u8 *dev_addr,
 	wpabuf_put_data(buf, ssid, ssid_len);
 	wpa_printf(MSG_DEBUG, "P2P: * P2P Group ID " MACSTR,
 		   MAC2STR(dev_addr));
-	wpa_hexdump_ascii(MSG_DEBUG, "P2P: P2P Group ID SSID", ssid, ssid_len);
+	wpa_hexdump_ascii("P2P: P2P Group ID SSID", ssid, ssid_len);
 }
 
 
@@ -413,7 +413,7 @@ void p2p_buf_add_service_hash(struct wpabuf *buf, struct p2p_data *p2p)
 	wpabuf_put_le16(buf, p2p->p2ps_seek_count * P2PS_HASH_LEN);
 	wpabuf_put_data(buf, p2p->p2ps_seek_hash,
 			p2p->p2ps_seek_count * P2PS_HASH_LEN);
-	wpa_hexdump(MSG_DEBUG, "P2P: * Service Hash",
+	wpa_hexdump("P2P: * Service Hash",
 		    p2p->p2ps_seek_hash, p2p->p2ps_seek_count * P2PS_HASH_LEN);
 }
 
@@ -427,7 +427,7 @@ void p2p_buf_add_usd_service_hash(struct wpabuf *buf, struct p2p_data *p2p)
 	wpabuf_put_u8(buf, P2P_ATTR_SERVICE_HASH);
 	wpabuf_put_le16(buf, P2PS_HASH_LEN);
 	wpabuf_put_data(buf, p2p->p2p_service_hash, P2PS_HASH_LEN);
-	wpa_hexdump(MSG_DEBUG, "P2P: * Service Hash",
+	wpa_hexdump("P2P: * Service Hash",
 		    p2p->p2p_service_hash, P2PS_HASH_LEN);
 }
 
@@ -637,7 +637,7 @@ void p2p_buf_add_service_instance(struct wpabuf *buf, struct p2p_data *p2p,
 	if (!adv_list || !hash || !hash_count)
 		return;
 
-	wpa_hexdump(MSG_DEBUG, "P2PS: Probe Request service hash values",
+	wpa_hexdump("P2PS: Probe Request service hash values",
 		    hash, hash_count * P2PS_HASH_LEN);
 	p2ps_wildcard = p2ps_wildcard_hash(p2p, hash, hash_count) &&
 		p2p_wfa_service_adv(p2p);

@@ -66,7 +66,7 @@ static void parse_basic_ml(const u8 *ie, size_t len, bool ap,
 	const struct element *elem;
 	struct wpabuf *profile = NULL;
 
-	wpa_hexdump(MSG_MSGDUMP, "Basic MLE", ie, len);
+	wpa_hexdump("Basic MLE", ie, len);
 	pos = ie;
 	end = ie + len;
 
@@ -99,7 +99,7 @@ static void parse_basic_ml(const u8 *ie, size_t len, bool ap,
 	ci_end = pos + len;
 
 	pos++;
-	wpa_hexdump(MSG_MSGDUMP, "Basic MLE - Common Info", pos, ci_end - pos);
+	wpa_hexdump("Basic MLE - Common Info", pos, ci_end - pos);
 	wpa_printf(MSG_DEBUG, "MLD MAC Address: " MACSTR, MAC2STR(pos));
 	if (!ap && sta && is_zero_ether_addr(sta->mld_mac_addr)) {
 		os_memcpy(sta->mld_mac_addr, pos, ETH_ALEN);
@@ -210,14 +210,14 @@ static void parse_basic_ml(const u8 *ie, size_t len, bool ap,
 	}
 
 	if (pos < ci_end) {
-		wpa_hexdump(MSG_INFO,
+		wpa_hexdump(
 			    "Extra information at the end of Common Info",
 			    pos, ci_end - pos);
 		pos = ci_end;
 	}
 
 	/* Link Info */
-	wpa_hexdump(MSG_MSGDUMP, "Basic MLE - Link Info", pos, end - pos);
+	wpa_hexdump("Basic MLE - Link Info", pos, end - pos);
 
 	li_end = end;
 	for_each_element(elem, pos, li_end - pos) {
@@ -231,7 +231,7 @@ static void parse_basic_ml(const u8 *ie, size_t len, bool ap,
 		if (elem->id != EHT_ML_SUB_ELEM_PER_STA_PROFILE) {
 			wpa_printf(MSG_DEBUG, "Link Info subelement id=%u",
 				   elem->id);
-			wpa_hexdump(MSG_DEBUG, "Link Info subelement data",
+			wpa_hexdump("Link Info subelement data",
 				    elem->data, elem->datalen);
 			continue;
 		}
@@ -261,7 +261,7 @@ static void parse_basic_ml(const u8 *ie, size_t len, bool ap,
 				   "Truncated Per-STA Profile subelement");
 			continue;
 		}
-		wpa_hexdump(MSG_MSGDUMP, "Basic MLE - Per-STA Profile",
+		wpa_hexdump("Basic MLE - Per-STA Profile",
 			    pos, end - pos);
 		ctrl = WPA_GET_LE16(pos);
 		pos += 2;
@@ -368,13 +368,13 @@ static void parse_basic_ml(const u8 *ie, size_t len, bool ap,
 			pos++;
 		}
 		if (info_end > pos) {
-			wpa_hexdump(MSG_INFO,
+			wpa_hexdump(
 				    "Extra information at the end of STA Info",
 				    pos, info_end - pos);
 			pos = info_end;
 		}
 
-		wpa_hexdump(MSG_DEBUG, "STA Profile", pos, end - pos);
+		wpa_hexdump("STA Profile", pos, end - pos);
 		if (end - pos > fields_len) {
 			struct ieee802_11_elems elems;
 
@@ -382,11 +382,11 @@ static void parse_basic_ml(const u8 *ie, size_t len, bool ap,
 						   end - pos - fields_len,
 						   &elems, 0) != ParseFailed) {
 				if (elems.rsn_ie)
-					wpa_hexdump(MSG_DEBUG, "RSNE",
+					wpa_hexdump("RSNE",
 						    elems.rsn_ie,
 						    elems.rsn_ie_len);
 				if (elems.rsnxe)
-					wpa_hexdump(MSG_DEBUG, "RSNXE",
+					wpa_hexdump("RSNXE",
 						    elems.rsnxe,
 						    elems.rsnxe_len);
 			}
@@ -420,7 +420,7 @@ static void parse_reconfig_ml(const u8 *ie, size_t len,
 	struct wpabuf *profile = NULL;
 	size_t fields_len = 2;
 
-	wpa_hexdump(MSG_MSGDUMP, "Reconfiguration MLE", ie, len);
+	wpa_hexdump("Reconfiguration MLE", ie, len);
 	pos = ie;
 	end = ie + len;
 
@@ -453,7 +453,7 @@ static void parse_reconfig_ml(const u8 *ie, size_t len,
 	ci_end = pos + len;
 
 	pos++;
-	wpa_hexdump(MSG_MSGDUMP, "Reconfiguration MLE - Common Info",
+	wpa_hexdump("Reconfiguration MLE - Common Info",
 		    pos, ci_end - pos);
 
 	if (bitmap & RECONF_MULTI_LINK_CTRL_PRES_MLD_MAC_ADDR) {
@@ -527,14 +527,14 @@ static void parse_reconfig_ml(const u8 *ie, size_t len,
 	}
 
 	if (pos < ci_end) {
-		wpa_hexdump(MSG_INFO,
+		wpa_hexdump(
 			    "Extra information at the end of Common Info",
 			    pos, ci_end - pos);
 		pos = ci_end;
 	}
 
 	/* Link Info */
-	wpa_hexdump(MSG_MSGDUMP, "Reconfiguration MLE - Link Info",
+	wpa_hexdump("Reconfiguration MLE - Link Info",
 		    pos, end - pos);
 
 	li_end = end;
@@ -549,7 +549,7 @@ static void parse_reconfig_ml(const u8 *ie, size_t len,
 		if (elem->id != EHT_ML_SUB_ELEM_PER_STA_PROFILE) {
 			wpa_printf(MSG_DEBUG, "Link Info subelement id=%u",
 				   elem->id);
-			wpa_hexdump(MSG_DEBUG, "Link Info subelement data",
+			wpa_hexdump("Link Info subelement data",
 				    elem->data, elem->datalen);
 			continue;
 		}
@@ -579,7 +579,7 @@ static void parse_reconfig_ml(const u8 *ie, size_t len,
 				   "Truncated Per-STA Profile subelement");
 			continue;
 		}
-		wpa_hexdump(MSG_MSGDUMP,
+		wpa_hexdump(
 			    "Reconfiguration MLE - Per-STA Profile",
 			    pos, end - pos);
 		ctrl = WPA_GET_LE16(pos);
@@ -643,13 +643,13 @@ static void parse_reconfig_ml(const u8 *ie, size_t len,
 		}
 
 		if (info_end > pos) {
-			wpa_hexdump(MSG_INFO,
+			wpa_hexdump(
 				    "Extra information at the end of STA Info",
 				    pos, info_end - pos);
 			pos = info_end;
 		}
 
-		wpa_hexdump(MSG_DEBUG, "STA Profile", pos, end - pos);
+		wpa_hexdump("STA Profile", pos, end - pos);
 		if (end - pos > fields_len) {
 			struct ieee802_11_elems elems;
 
@@ -657,11 +657,11 @@ static void parse_reconfig_ml(const u8 *ie, size_t len,
 						   end - pos - fields_len,
 						   &elems, 0) != ParseFailed) {
 				if (elems.rsn_ie)
-					wpa_hexdump(MSG_DEBUG, "RSNE",
+					wpa_hexdump("RSNE",
 						    elems.rsn_ie,
 						    elems.rsn_ie_len);
 				if (elems.rsnxe)
-					wpa_hexdump(MSG_DEBUG, "RSNXE",
+					wpa_hexdump("RSNXE",
 						    elems.rsnxe,
 						    elems.rsnxe_len);
 			}
@@ -793,11 +793,11 @@ static void rx_mgmt_beacon(struct wlantest *wt, const u8 *data, size_t len)
 				   " Capa 0x%x idx=%u MaxBSSID Indicator=%u",
 				   MAC2STR(bssid), capa, bssid_idx, max_bss);
 
-			wpa_hexdump(MSG_MSGDUMP, "MBSSID: SSID",
+			wpa_hexdump("MBSSID: SSID",
 				    ssid, ssid_len);
 
 			/* Rest of the elements */
-			wpa_hexdump(MSG_MSGDUMP, "MBSSID: Elements",
+			wpa_hexdump("MBSSID: Elements",
 				    s_data, pos - s_data);
 			if (ieee802_11_parse_elems(s_data, pos - s_data,
 						   &m_elems,
@@ -893,7 +893,7 @@ static void rx_mgmt_beacon(struct wlantest *wt, const u8 *data, size_t len)
 		   " MME KeyID %u BIPN 0x%llx",
 		   MAC2STR(mgmt->bssid), keyid,
 		   (long long unsigned int) rx_bipn);
-	wpa_hexdump(MSG_MSGDUMP, "MME MIC", mme + 8, mic_len);
+	wpa_hexdump("MME MIC", mme + 8, mic_len);
 
 	if (!bss->igtk_len[keyid]) {
 		add_note(wt, MSG_DEBUG,
@@ -1062,9 +1062,9 @@ static void process_ft_auth(struct wlantest *wt, struct wlantest_bss *bss,
 	if (!parse.fte_snonce ||
 	    os_memcmp(sta->snonce, parse.fte_snonce, WPA_NONCE_LEN) != 0) {
 		add_note(wt, MSG_INFO, "FT: SNonce mismatch in FTE");
-		wpa_hexdump(MSG_DEBUG, "FT: Received SNonce",
+		wpa_hexdump("FT: Received SNonce",
 			    parse.fte_snonce, WPA_NONCE_LEN);
-		wpa_hexdump(MSG_DEBUG, "FT: Expected SNonce",
+		wpa_hexdump("FT: Expected SNonce",
 			    sta->snonce, WPA_NONCE_LEN);
 	}
 
@@ -1267,7 +1267,7 @@ static void rx_mgmt_deauth(struct wlantest *wt, const u8 *data, size_t len,
 		   " (reason=%u) (valid=%d)",
 		   MAC2STR(mgmt->sa), MAC2STR(mgmt->da),
 		   reason, valid);
-	wpa_hexdump(MSG_MSGDUMP, "DEAUTH payload", data + 24, len - 24);
+	wpa_hexdump("DEAUTH payload", data + 24, len - 24);
 
 	if (sta == NULL) {
 		if (valid && mgmt->da[0] == 0xff)
@@ -1392,7 +1392,7 @@ static int try_rmsk(struct wlantest *wt, struct wlantest_bss *bss,
 	os_memcpy(&sta->ptk, &ptk, sizeof(ptk));
 	sta->ptk_set = 1;
 	sta->counters[WLANTEST_STA_COUNTER_PTK_LEARNED]++;
-	wpa_hexdump(MSG_DEBUG, "FILS: Decrypted Association Request elements",
+	wpa_hexdump("FILS: Decrypted Association Request elements",
 		    buf, encr_end - frame_ad_end - AES_BLOCK_SIZE);
 
 	if (wt->write_pcap_dumper || wt->pcapng) {
@@ -1609,7 +1609,7 @@ static void decrypt_fils_assoc_resp(struct wlantest *wt,
 		return;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "FILS: Decrypted Association Response elements",
+	wpa_hexdump("FILS: Decrypted Association Response elements",
 		    buf, encr_end - frame_ad_end - AES_BLOCK_SIZE);
 
 	if (wt->write_pcap_dumper || wt->pcapng) {
@@ -1908,10 +1908,10 @@ static void rx_mgmt_reassoc_req(struct wlantest *wt, const u8 *data,
 				    WPA_PMK_NAME_LEN) != 0) {
 			add_note(wt, MSG_INFO,
 				 "FT: PMKID in Reassoc Req did not match PMKR1Name");
-			wpa_hexdump(MSG_DEBUG,
+			wpa_hexdump(
 				    "FT: Received RSNE[PMKR1Name]",
 				    parse.rsn_pmkid, WPA_PMK_NAME_LEN);
-			wpa_hexdump(MSG_DEBUG,
+			wpa_hexdump(
 				    "FT: Previously derived PMKR1Name",
 				    sta->pmk_r1_name, WPA_PMK_NAME_LEN);
 			goto out;
@@ -1954,18 +1954,18 @@ static void rx_mgmt_reassoc_req(struct wlantest *wt, const u8 *data,
 
 		if (os_memcmp(snonce, sta->snonce, WPA_NONCE_LEN) != 0) {
 			add_note(wt, MSG_INFO, "FT: SNonce mismatch in FTIE");
-			wpa_hexdump(MSG_DEBUG, "FT: Received SNonce",
+			wpa_hexdump("FT: Received SNonce",
 				    snonce, WPA_NONCE_LEN);
-			wpa_hexdump(MSG_DEBUG, "FT: Expected SNonce",
+			wpa_hexdump("FT: Expected SNonce",
 				    sta->snonce, WPA_NONCE_LEN);
 			goto out;
 		}
 
 		if (os_memcmp(anonce, sta->anonce, WPA_NONCE_LEN) != 0) {
 			add_note(wt, MSG_INFO, "FT: ANonce mismatch in FTIE");
-			wpa_hexdump(MSG_DEBUG, "FT: Received ANonce",
+			wpa_hexdump("FT: Received ANonce",
 				    anonce, WPA_NONCE_LEN);
-			wpa_hexdump(MSG_DEBUG, "FT: Expected ANonce",
+			wpa_hexdump("FT: Expected ANonce",
 				    sta->anonce, WPA_NONCE_LEN);
 			goto out;
 		}
@@ -2050,17 +2050,17 @@ static void rx_mgmt_reassoc_req(struct wlantest *wt, const u8 *data,
 			wpa_printf(MSG_DEBUG,
 				   "FT: addr=" MACSTR " auth_addr=" MACSTR,
 				   MAC2STR(spa), MAC2STR(aa));
-			wpa_hexdump(MSG_MSGDUMP, "FT: Received MIC",
+			wpa_hexdump("FT: Received MIC",
 				    fte_mic, mic_len);
-			wpa_hexdump(MSG_MSGDUMP, "FT: Calculated MIC",
+			wpa_hexdump("FT: Calculated MIC",
 				    mic, mic_len);
-			wpa_hexdump(MSG_MSGDUMP, "FT: MDE",
+			wpa_hexdump("FT: MDE",
 				    parse.mdie - 2, parse.mdie_len + 2);
-			wpa_hexdump(MSG_MSGDUMP, "FT: FTE",
+			wpa_hexdump("FT: FTE",
 				    parse.ftie - 2, parse.ftie_len + 2);
-			wpa_hexdump(MSG_MSGDUMP, "FT: RSN",
+			wpa_hexdump("FT: RSN",
 				    parse.rsn - 2, parse.rsn_len + 2);
-			wpa_hexdump(MSG_MSGDUMP, "FT: RSNXE",
+			wpa_hexdump("FT: RSNXE",
 				    parse.rsnxe ? parse.rsnxe - 2 : NULL,
 				    parse.rsnxe ? parse.rsnxe_len + 2 : 0);
 			for (link_id = 0; link_id < MAX_NUM_MLD_LINKS;
@@ -2100,7 +2100,7 @@ static void process_gtk_subelem(struct wlantest *wt, struct wlantest_bss *bss,
 		return;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "FT: Received GTK in Reassoc Resp",
+	wpa_hexdump("FT: Received GTK in Reassoc Resp",
 		    gtk_elem, gtk_elem_len);
 
 	hlen = 2 + 1 + 8;
@@ -2145,7 +2145,7 @@ static void process_gtk_subelem(struct wlantest *wt, struct wlantest_bss *bss,
 	}
 
 	add_note(wt, MSG_DEBUG, "GTK KeyID=%u", keyidx);
-	wpa_hexdump(MSG_DEBUG, "FT: GTK from Reassoc Resp", gtk, keylen);
+	wpa_hexdump("FT: GTK from Reassoc Resp", gtk, keylen);
 	if (bss->group_cipher == WPA_CIPHER_TKIP) {
 		/* Swap Tx/Rx keys for Michael MIC */
 		u8 tmp[8];
@@ -2171,7 +2171,7 @@ static void process_gtk_subelem(struct wlantest *wt, struct wlantest_bss *bss,
 	bss->gtk_idx = keyidx;
 	if (sta)
 		sta->gtk_idx = keyidx;
-	wpa_hexdump(MSG_DEBUG, "RSC", bss->rsc[keyidx], 6);
+	wpa_hexdump("RSC", bss->rsc[keyidx], 6);
 }
 
 
@@ -2198,7 +2198,7 @@ static void process_igtk_subelem(struct wlantest *wt, struct wlantest_bss *bss,
 		return;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "FT: Received IGTK in Reassoc Resp",
+	wpa_hexdump("FT: Received IGTK in Reassoc Resp",
 		    igtk_elem, igtk_elem_len);
 
 	igtk_len = wpa_cipher_key_len(bss->mgmt_group_cipher);
@@ -2227,7 +2227,7 @@ static void process_igtk_subelem(struct wlantest *wt, struct wlantest_bss *bss,
 
 	keyidx = WPA_GET_LE16(igtk_elem);
 
-	wpa_hexdump(MSG_DEBUG, "FT: IGTK from Reassoc Resp", igtk, igtk_len);
+	wpa_hexdump("FT: IGTK from Reassoc Resp", igtk, igtk_len);
 
 	if (keyidx < 4 || keyidx > 5) {
 		add_note(wt, MSG_INFO, "Unexpected IGTK KeyID %u", keyidx);
@@ -2235,8 +2235,8 @@ static void process_igtk_subelem(struct wlantest *wt, struct wlantest_bss *bss,
 	}
 
 	add_note(wt, MSG_DEBUG, "IGTK KeyID %u", keyidx);
-	wpa_hexdump(MSG_DEBUG, "IPN", igtk_elem + 2, 6);
-	wpa_hexdump(MSG_DEBUG, "IGTK", igtk, igtk_len);
+	wpa_hexdump("IPN", igtk_elem + 2, 6);
+	wpa_hexdump("IGTK", igtk, igtk_len);
 	os_memcpy(bss->igtk[keyidx], igtk, igtk_len);
 	bss->igtk_len[keyidx] = igtk_len;
 	ipn = igtk_elem + 2;
@@ -2264,7 +2264,7 @@ static void process_bigtk_subelem(struct wlantest *wt, struct wlantest_bss *bss,
 	     bss->mgmt_group_cipher != WPA_CIPHER_BIP_CMAC_256))
 	    return;
 
-	wpa_hexdump_key(MSG_DEBUG, "FT: Received BIGTK in Reassoc Resp",
+	wpa_hexdump_key("FT: Received BIGTK in Reassoc Resp",
 			bigtk_elem, bigtk_elem_len);
 
 	bigtk_len = wpa_cipher_key_len(bss->mgmt_group_cipher);
@@ -2294,7 +2294,7 @@ static void process_bigtk_subelem(struct wlantest *wt, struct wlantest_bss *bss,
 
 	keyidx = WPA_GET_LE16(bigtk_elem);
 
-	wpa_hexdump(MSG_DEBUG, "FT: BIGTK from Reassoc Resp", bigtk, bigtk_len);
+	wpa_hexdump("FT: BIGTK from Reassoc Resp", bigtk, bigtk_len);
 
 	if (keyidx < 6 || keyidx > 7) {
 		add_note(wt, MSG_INFO, "Unexpected BIGTK KeyID %u", keyidx);
@@ -2302,8 +2302,8 @@ static void process_bigtk_subelem(struct wlantest *wt, struct wlantest_bss *bss,
 	}
 
 	add_note(wt, MSG_DEBUG, "BIGTK KeyID %u", keyidx);
-	wpa_hexdump(MSG_DEBUG, "BIPN", bigtk_elem + 2, 6);
-	wpa_hexdump(MSG_DEBUG, "BIGTK", bigtk, bigtk_len);
+	wpa_hexdump("BIPN", bigtk_elem + 2, 6);
+	wpa_hexdump("BIGTK", bigtk, bigtk_len);
 	os_memcpy(bss->igtk[keyidx], bigtk, bigtk_len);
 	bss->igtk_len[keyidx] = bigtk_len;
 	ipn = bigtk_elem + 2;
@@ -2515,10 +2515,10 @@ static void rx_mgmt_reassoc_resp(struct wlantest *wt, const u8 *data,
 				    WPA_PMK_NAME_LEN) != 0) {
 			add_note(wt, MSG_INFO,
 				 "FT: PMKID in Reassoc Resp did not match PMKR1Name");
-			wpa_hexdump(MSG_DEBUG,
+			wpa_hexdump(
 				    "FT: Received RSNE[PMKR1Name]",
 				    parse.rsn_pmkid, WPA_PMK_NAME_LEN);
-			wpa_hexdump(MSG_DEBUG,
+			wpa_hexdump(
 				    "FT: Previously derived PMKR1Name",
 				    sta->pmk_r1_name, WPA_PMK_NAME_LEN);
 			goto out;
@@ -2561,18 +2561,18 @@ static void rx_mgmt_reassoc_resp(struct wlantest *wt, const u8 *data,
 
 		if (os_memcmp(snonce, sta->snonce, WPA_NONCE_LEN) != 0) {
 			add_note(wt, MSG_INFO, "FT: SNonce mismatch in FTIE");
-			wpa_hexdump(MSG_DEBUG, "FT: Received SNonce",
+			wpa_hexdump("FT: Received SNonce",
 				    snonce, WPA_NONCE_LEN);
-			wpa_hexdump(MSG_DEBUG, "FT: Expected SNonce",
+			wpa_hexdump("FT: Expected SNonce",
 				    sta->snonce, WPA_NONCE_LEN);
 			goto out;
 		}
 
 		if (os_memcmp(anonce, sta->anonce, WPA_NONCE_LEN) != 0) {
 			add_note(wt, MSG_INFO, "FT: ANonce mismatch in FTIE");
-			wpa_hexdump(MSG_DEBUG, "FT: Received ANonce",
+			wpa_hexdump("FT: Received ANonce",
 				    anonce, WPA_NONCE_LEN);
-			wpa_hexdump(MSG_DEBUG, "FT: Expected ANonce",
+			wpa_hexdump("FT: Expected ANonce",
 				    sta->anonce, WPA_NONCE_LEN);
 			goto out;
 		}
@@ -2587,9 +2587,9 @@ static void rx_mgmt_reassoc_resp(struct wlantest *wt, const u8 *data,
 				    parse.r0kh_id_len) != 0) {
 			add_note(wt, MSG_INFO,
 				 "FT: R0KH-ID in FTE did not match the current R0KH-ID");
-			wpa_hexdump(MSG_DEBUG, "FT: R0KH-ID in FTIE",
+			wpa_hexdump("FT: R0KH-ID in FTIE",
 				    parse.r0kh_id, parse.r0kh_id_len);
-			wpa_hexdump(MSG_DEBUG, "FT: The current R0KH-ID",
+			wpa_hexdump("FT: The current R0KH-ID",
 				    bss->r0kh_id, bss->r0kh_id_len);
 			os_memcpy(bss->r0kh_id, parse.r0kh_id,
 				  parse.r0kh_id_len);
@@ -2733,16 +2733,16 @@ static void rx_mgmt_reassoc_resp(struct wlantest *wt, const u8 *data,
 			wpa_printf(MSG_DEBUG,
 				   "FT: addr=" MACSTR " auth_addr=" MACSTR,
 				   MAC2STR(spa), MAC2STR(aa));
-			wpa_hexdump(MSG_MSGDUMP, "FT: Received MIC",
+			wpa_hexdump("FT: Received MIC",
 				    fte_mic, mic_len);
-			wpa_hexdump(MSG_MSGDUMP, "FT: Calculated MIC",
+			wpa_hexdump("FT: Calculated MIC",
 				    mic, mic_len);
-			wpa_hexdump(MSG_MSGDUMP, "FT: MDE",
+			wpa_hexdump("FT: MDE",
 				    parse.mdie - 2, parse.mdie_len + 2);
-			wpa_hexdump(MSG_MSGDUMP, "FT: FTE",
+			wpa_hexdump("FT: FTE",
 				    elems.ftie - 2, elems.fte_defrag_len + 2);
-			wpa_hexdump_buf(MSG_MSGDUMP, "FT: RSNE", rsne);
-			wpa_hexdump_buf(MSG_MSGDUMP, "FT: RSNXE", rsnxe);
+			wpa_hexdump_buf("FT: RSNE", rsne);
+			wpa_hexdump_buf("FT: RSNXE", rsnxe);
 			for (link_id = 0; link_id < MAX_NUM_MLD_LINKS;
 			     link_id++) {
 				struct wlantest_bss *l_bss;
@@ -2767,9 +2767,9 @@ static void rx_mgmt_reassoc_resp(struct wlantest *wt, const u8 *data,
 				       parse.rsn - 2, parse.rsn_len + 2)) {
 			add_note(wt, MSG_INFO,
 				 "FT: RSNE mismatch between Beacon/ProbeResp and FT protocol Reassociation Response frame");
-			wpa_hexdump(MSG_INFO, "RSNE in Beacon/ProbeResp",
+			wpa_hexdump("RSNE in Beacon/ProbeResp",
 				    &bss->rsnie[2], bss->rsnie[1]);
-			wpa_hexdump(MSG_INFO,
+			wpa_hexdump(
 				    "RSNE in FT protocol Reassociation Response frame",
 				    parse.rsn ? parse.rsn - 2 : NULL,
 				    parse.rsn ? parse.rsn_len + 2 : 0);
@@ -2838,7 +2838,7 @@ static void rx_mgmt_disassoc(struct wlantest *wt, const u8 *data, size_t len,
 		   " (reason=%u) (valid=%d)",
 		   MAC2STR(mgmt->sa), MAC2STR(mgmt->da),
 		   reason, valid);
-	wpa_hexdump(MSG_MSGDUMP, "DISASSOC payload", data + 24, len - 24);
+	wpa_hexdump("DISASSOC payload", data + 24, len - 24);
 
 	if (sta == NULL) {
 		if (valid && mgmt->da[0] == 0xff)
@@ -2911,7 +2911,7 @@ static void rx_mgmt_action_ft_request(struct wlantest *wt,
 		   MAC2STR(spa), MAC2STR(aa));
 	ies = mgmt->u.action.u.ft_action_req.variable;
 	ies_len = len - (24 + 2 + 2 * ETH_ALEN);
-	wpa_hexdump(MSG_DEBUG, "FT Request frame body", ies, ies_len);
+	wpa_hexdump("FT Request frame body", ies, ies_len);
 
 	if (wpa_ft_parse_ies(ies, ies_len, &parse, 0, false)) {
 		add_note(wt, MSG_INFO, "Could not parse FT Request frame body");
@@ -2982,7 +2982,7 @@ static void rx_mgmt_action_ft_response(struct wlantest *wt,
 		   le_to_host16(mgmt->u.action.u.ft_action_resp.status_code));
 	ies = mgmt->u.action.u.ft_action_req.variable;
 	ies_len = len - (24 + 2 + 2 * ETH_ALEN);
-	wpa_hexdump(MSG_DEBUG, "FT Response frame body", ies, ies_len);
+	wpa_hexdump("FT Response frame body", ies, ies_len);
 
 	if (wpa_ft_parse_ies(ies, ies_len, &parse, 0, false)) {
 		add_note(wt, MSG_INFO,
@@ -3161,7 +3161,7 @@ static void rx_mgmt_action_sa_query(struct wlantest *wt,
 		add_note(wt, MSG_INFO, "Unexpected %u octets of extra data at "
 			 "the end of SA Query frame from " MACSTR,
 			 (unsigned) elen, MAC2STR(mgmt->sa));
-		wpa_hexdump(MSG_INFO, "SA Query extra data",
+		wpa_hexdump("SA Query extra data",
 			    ((const u8 *) mgmt) + len - elen, elen);
 	}
 
@@ -3205,7 +3205,7 @@ static void rx_mgmt_action_link_reconfig_request(struct wlantest *wt,
 			   "No valid Reconfiguration Multi-Link element in Link Reconfiguration Request");
 		return;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "Reconfiguration Multi-Link element",
+	wpa_hexdump("Reconfiguration Multi-Link element",
 		    pos, 2 + pos[0]);
 	ml = get_ml_ie(pos, end - pos, MULTI_LINK_CONTROL_TYPE_RECONF);
 	if (ml &&
@@ -3249,7 +3249,7 @@ static void rx_mgmt_action_link_reconfig_response(struct wlantest *wt,
 	if (end - pos > 1 + 2 + 4 &&
 	    end - pos >= 1 + pos[0] &&
 	    pos[1] == 0xdd) {
-		wpa_hexdump(MSG_MSGDUMP, "Group Key Data KDEs",
+		wpa_hexdump("Group Key Data KDEs",
 			    pos + 1, pos[0]);
 		/* TODO: Update group keys in BSS entries */
 		pos += 1 + pos[0];
@@ -3261,11 +3261,11 @@ static void rx_mgmt_action_link_reconfig_response(struct wlantest *wt,
 	    pos[0] == WLAN_EID_EXTENSION &&
 	    pos[1] >= 1 &&
 	    pos[2] == WLAN_EID_EXT_OCV_OCI) {
-		wpa_hexdump(MSG_MSGDUMP, "OCI", pos, 2 + pos[1]);
+		wpa_hexdump("OCI", pos, 2 + pos[1]);
 		pos += 2 + pos[1];
 	}
 
-	wpa_hexdump(MSG_MSGDUMP,
+	wpa_hexdump(
 		    "Basic Multi-Link element in Link Reconfiguration Response",
 		    pos, end - pos);
 	ml = get_ml_ie(pos, end - pos, MULTI_LINK_CONTROL_TYPE_BASIC);
@@ -3293,7 +3293,7 @@ static void rx_mgmt_action_protected_eht(struct wlantest *wt,
 	action = *pos++;
 	wpa_printf(MSG_DEBUG, "Protected EHT Action %u from " MACSTR,
 		   action, MAC2STR(mgmt->sa));
-	wpa_hexdump(MSG_DEBUG, "Protected EHT Action payload", pos, end - pos);
+	wpa_hexdump("Protected EHT Action payload", pos, end - pos);
 
 	switch (action) {
 	case WLAN_PROT_EHT_LINK_RECONFIG_REQUEST:
@@ -3336,7 +3336,7 @@ rx_mgmt_location_measurement_report(struct wlantest *wt,
 			 "Protected Fine Timing Measurement Report incorrectly as an Action frame from "
 			 MACSTR, MAC2STR(mgmt->sa));
 
-	wpa_hexdump(MSG_MSGDUMP, "Location Measurement Report contents",
+	wpa_hexdump("Location Measurement Report contents",
 		    pos, end - pos);
 }
 
@@ -3457,7 +3457,7 @@ static void rx_mgmt_action(struct wlantest *wt, const u8 *data, size_t len,
 		   no_ack ? "-NO-ACK" : "",
 		   MAC2STR(mgmt->sa), MAC2STR(mgmt->da), MAC2STR(mgmt->bssid),
 		   mgmt->u.action.category, valid);
-	wpa_hexdump(MSG_MSGDUMP, "ACTION payload", data + 24, len - 24);
+	wpa_hexdump("ACTION payload", data + 24, len - 24);
 
 	if (is_broadcast_ether_addr(mgmt->bssid)) {
 		rx_mgmt_action_no_bss(wt, mgmt, len, no_ack);
@@ -3536,7 +3536,7 @@ static int check_mmie_mic(unsigned int mgmt_group_cipher,
 		os_memset(buf + 20, 0, 8);
 	}
 
-	wpa_hexdump(MSG_MSGDUMP, "BIP: AAD|Body(masked)", buf, len + 20 - 24);
+	wpa_hexdump("BIP: AAD|Body(masked)", buf, len + 20 - 24);
 	/* MIC = L(AES-128-CMAC(AAD || Frame Body(masked)), 0, 64) */
 	if (mgmt_group_cipher == WPA_CIPHER_AES_128_CMAC) {
 		ret = omac1_aes_128(igtk, buf, len + 20 - 24, mic);
@@ -3637,7 +3637,7 @@ static int check_bip(struct wlantest *wt, const u8 *data, size_t len)
 	rx_ipn = WPA_GET_LE48(mmie + 2);
 	wpa_printf(MSG_DEBUG, "MME KeyID %u IPN 0x%llx", keyid,
 		   (long long unsigned int) rx_ipn);
-	wpa_hexdump(MSG_MSGDUMP, "MMIE MIC", mmie + 8, mic_len);
+	wpa_hexdump("MMIE MIC", mmie + 8, mic_len);
 
 	if (!bss->igtk_len[keyid]) {
 		add_note(wt, MSG_DEBUG, "No IGTK known to validate BIP frame");
@@ -3819,8 +3819,8 @@ static u8 * mgmt_decrypt(struct wlantest *wt, const u8 *data, size_t len,
 			 WLAN_GET_SEQ_FRAG(seq_ctrl),
 			 (le_to_host16(hdr->frame_control) & WLAN_FC_RETRY) ?
 			 " Retry" : "");
-		wpa_hexdump(MSG_INFO, "RX PN", pn, 6);
-		wpa_hexdump(MSG_INFO, "RSC", rsc, 6);
+		wpa_hexdump("RX PN", pn, 6);
+		wpa_hexdump("RSC", rsc, 6);
 	}
 
 	if (sta->pairwise_cipher == WPA_CIPHER_CCMP_256) {

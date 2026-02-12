@@ -421,4 +421,6 @@ void hostapd_free_link_stas(struct hostapd_data *hapd);
 void clear_wpa_sm_for_each_partner_link(struct hostapd_data *hapd,
 					struct sta_info *psta);
 
+u8* ap_sta_get_addr(struct sta_info *sta);
+
 #endif /* STA_INFO_H */

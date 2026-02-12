@@ -1670,7 +1670,7 @@ int p2p_connect(struct p2p_data *p2p, const u8 *peer_addr,
 
 	p2p->ssid_set = 0;
 	if (force_ssid) {
-		wpa_hexdump_ascii(MSG_DEBUG, "P2P: Forced SSID",
+		wpa_hexdump_ascii("P2P: Forced SSID",
 				  force_ssid, force_ssid_len);
 		os_memcpy(p2p->ssid, force_ssid, force_ssid_len);
 		p2p->ssid_len = force_ssid_len;
@@ -1753,7 +1753,7 @@ int p2p_authorize(struct p2p_data *p2p, const u8 *peer_addr,
 
 	p2p->ssid_set = 0;
 	if (force_ssid) {
-		wpa_hexdump_ascii(MSG_DEBUG, "P2P: Forced SSID",
+		wpa_hexdump_ascii("P2P: Forced SSID",
 				  force_ssid, force_ssid_len);
 		os_memcpy(p2p->ssid, force_ssid, force_ssid_len);
 		p2p->ssid_len = force_ssid_len;
@@ -2001,7 +2001,7 @@ static void p2p_rx_p2p_action(struct p2p_data *p2p, const u8 *sa,
 			      const u8 *data, size_t len, int rx_freq)
 {
 	p2p_dbg(p2p, "RX P2P Public Action from " MACSTR, MAC2STR(sa));
-	wpa_hexdump(MSG_MSGDUMP, "P2P: P2P Public Action contents", data, len);
+	wpa_hexdump("P2P: P2P Public Action contents", data, len);
 
 	if (len < 1)
 		return;
@@ -2101,7 +2101,7 @@ void p2p_rx_action(struct p2p_data *p2p, const u8 *da, const u8 *sa,
 
 	/* P2P action frame */
 	p2p_dbg(p2p, "RX P2P Action from " MACSTR, MAC2STR(sa));
-	wpa_hexdump(MSG_MSGDUMP, "P2P: P2P Action contents", data, len);
+	wpa_hexdump("P2P: P2P Action contents", data, len);
 
 	if (len < 1)
 		return;
@@ -4815,7 +4815,7 @@ static void p2p_process_presence_resp(struct p2p_data *p2p, const u8 *da,
 	}
 
 	p2p_dbg(p2p, "P2P Presence Request was accepted");
-	wpa_hexdump(MSG_DEBUG, "P2P: P2P Presence Response - NoA",
+	wpa_hexdump("P2P: P2P Presence Response - NoA",
 		    msg.noa, msg.noa_len);
 	/* TODO: process NoA */
 	p2p_parse_free(&msg);
@@ -6009,11 +6009,11 @@ static int p2p_derive_nonce_tag(struct p2p_data *p2p)
 	dev_ik->dira_tag_len = DEVICE_IDENTITY_TAG_LEN;
 	os_memcpy(dev_ik->dira_tag, dira_tag, DEVICE_IDENTITY_TAG_LEN);
 
-	wpa_hexdump_key(MSG_DEBUG, "P2P: DIK", dev_ik->dik_data,
+	wpa_hexdump_key("P2P: DIK", dev_ik->dik_data,
 			dev_ik->dik_len);
-	wpa_hexdump_key(MSG_DEBUG, "P2P: DIRA-NONCE", dev_ik->dira_nonce,
+	wpa_hexdump_key("P2P: DIRA-NONCE", dev_ik->dira_nonce,
 			dev_ik->dira_nonce_len);
-	wpa_hexdump_key(MSG_DEBUG, "P2P: DIRA-TAG", dev_ik->dira_tag,
+	wpa_hexdump_key("P2P: DIRA-TAG", dev_ik->dira_tag,
 			dev_ik->dira_tag_len);
 	return 0;
 }
@@ -6540,7 +6540,7 @@ int p2p_initiate_pasn_verify(struct p2p_data *p2p, const u8 *peer_addr,
 		wpabuf_free(extra_ies);
 		return -1;
 	}
-	wpa_hexdump(MSG_DEBUG,
+	wpa_hexdump(
 		    "P2P2: Use new random PMKID for pairing verification",
 		    pmkid, PMKID_LEN);
 	pasn_set_custom_pmkid(pasn, pmkid);

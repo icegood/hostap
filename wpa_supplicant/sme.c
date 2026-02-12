@@ -1683,7 +1683,7 @@ static int sme_sae_auth(struct wpa_supplicant *wpa_s, u16 auth_transaction,
 		if (!groups || groups[0] <= 0)
 			groups = default_groups;
 
-		wpa_hexdump(MSG_DEBUG, "SME: SAE anti-clogging token request",
+		wpa_hexdump("SME: SAE anti-clogging token request",
 			    data, len);
 		if (len < sizeof(le16)) {
 			wpa_dbg(wpa_s, MSG_DEBUG,
@@ -1759,7 +1759,7 @@ static int sme_sae_auth(struct wpa_supplicant *wpa_s, u16 auth_transaction,
 			return -1;
 		}
 
-		wpa_hexdump_buf(MSG_DEBUG, "SME: Requested anti-clogging token",
+		wpa_hexdump_buf("SME: Requested anti-clogging token",
 				wpa_s->sme.sae_token);
 		if (!external) {
 			sme_send_authentication(wpa_s, wpa_s->current_bss,
@@ -1953,7 +1953,7 @@ static int sme_sae_set_pmk(struct wpa_supplicant *wpa_s, const u8 *bssid)
 				     &wpa_s->sme.assoc_req_ie_len,
 				     wpa_s->sme.sae.pmkid, true) < 0)
 			return -1;
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "SME: Updated Association Request IEs",
 			    wpa_s->sme.assoc_req_ie,
 			    wpa_s->sme.assoc_req_ie_len);
@@ -2041,7 +2041,7 @@ void sme_event_auth(struct wpa_supplicant *wpa_s, union wpa_event_data *data)
 		" auth_type=%d auth_transaction=%d status_code=%d",
 		MAC2STR(data->auth.peer), data->auth.auth_type,
 		data->auth.auth_transaction, data->auth.status_code);
-	wpa_hexdump(MSG_MSGDUMP, "SME: Authentication response IEs",
+	wpa_hexdump("SME: Authentication response IEs",
 		    data->auth.ies, data->auth.ies_len);
 
 	eloop_cancel_timeout(sme_auth_timer, wpa_s, NULL);
@@ -2304,7 +2304,7 @@ void sme_associate(struct wpa_supplicant *wpa_s, enum wpas_mode mode,
 			wpabuf_free(hlp[i]);
 		if (!buf)
 			return;
-		wpa_hexdump(MSG_DEBUG, "FILS: assoc_req before FILS elements",
+		wpa_hexdump("FILS: assoc_req before FILS elements",
 			    wpa_s->sme.assoc_req_ie,
 			    wpa_s->sme.assoc_req_ie_len);
 #ifdef CONFIG_IEEE80211R
@@ -2315,14 +2315,14 @@ void sme_associate(struct wpa_supplicant *wpa_s, enum wpas_mode mode,
 			remove_ie(wpa_s->sme.assoc_req_ie,
 				  &wpa_s->sme.assoc_req_ie_len,
 				  WLAN_EID_RSN);
-			wpa_hexdump(MSG_DEBUG,
+			wpa_hexdump(
 				    "FILS: assoc_req after RSNE removal",
 				    wpa_s->sme.assoc_req_ie,
 				    wpa_s->sme.assoc_req_ie_len);
 			remove_ie(wpa_s->sme.assoc_req_ie,
 				  &wpa_s->sme.assoc_req_ie_len,
 				  WLAN_EID_MOBILITY_DOMAIN);
-			wpa_hexdump(MSG_DEBUG,
+			wpa_hexdump(
 				    "FILS: assoc_req after MDE removal",
 				    wpa_s->sme.assoc_req_ie,
 				    wpa_s->sme.assoc_req_ie_len);
@@ -2340,7 +2340,7 @@ void sme_associate(struct wpa_supplicant *wpa_s, enum wpas_mode mode,
 			  wpabuf_head(buf), wpabuf_len(buf));
 		wpa_s->sme.assoc_req_ie_len += wpabuf_len(buf);
 		wpabuf_free(buf);
-		wpa_hexdump(MSG_DEBUG, "FILS: assoc_req after FILS elements",
+		wpa_hexdump("FILS: assoc_req after FILS elements",
 			    wpa_s->sme.assoc_req_ie,
 			    wpa_s->sme.assoc_req_ie_len);
 
@@ -2458,7 +2458,7 @@ pfs_fail:
 		max_ie_len = sizeof(wpa_s->sme.assoc_req_ie);
 		wpas_populate_mscs_descriptor_ie(&wpa_s->robust_av, mscs_ie);
 		if ((*wpa_ie_len + wpabuf_len(mscs_ie)) <= max_ie_len) {
-			wpa_hexdump_buf(MSG_MSGDUMP, "MSCS IE", mscs_ie);
+			wpa_hexdump_buf("MSCS IE", mscs_ie);
 			mscs_ie_len = wpabuf_len(mscs_ie);
 			os_memcpy(wpa_s->sme.assoc_req_ie + *wpa_ie_len,
 				  wpabuf_head(mscs_ie), mscs_ie_len);
@@ -2546,7 +2546,7 @@ mscs_fail:
 	params.wpa_ie = wpa_s->sme.assoc_req_ie_len ?
 		wpa_s->sme.assoc_req_ie : NULL;
 	params.wpa_ie_len = wpa_s->sme.assoc_req_ie_len;
-	wpa_hexdump(MSG_DEBUG, "SME: Association Request IEs",
+	wpa_hexdump("SME: Association Request IEs",
 		    params.wpa_ie, params.wpa_ie_len);
 	params.pairwise_suite = wpa_s->pairwise_cipher;
 	params.group_suite = wpa_s->group_cipher;
@@ -2614,7 +2614,7 @@ mscs_fail:
 				  &wpa_s->sme.assoc_req_ie_len,
 				  WLAN_EID_RRM_ENABLED_CAPABILITIES);
 		}
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "SME: Association Request IEs after FT IE removal",
 			    wpa_s->sme.assoc_req_ie,
 			    wpa_s->sme.assoc_req_ie_len);
@@ -2648,7 +2648,7 @@ mscs_fail:
 			rm_en_len;
 		params.wpa_ie = wpa_s->sme.assoc_req_ie;
 		params.wpa_ie_len = wpa_s->sme.assoc_req_ie_len;
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "SME: Association Request IEs after FT override",
 			    params.wpa_ie, params.wpa_ie_len);
 	}
@@ -2790,7 +2790,7 @@ int sme_update_ft_ies(struct wpa_supplicant *wpa_s, const u8 *md,
 	}
 
 	os_memcpy(wpa_s->sme.mobility_domain, md, MOBILITY_DOMAIN_ID_LEN);
-	wpa_hexdump(MSG_DEBUG, "SME: FT IEs", ies, ies_len);
+	wpa_hexdump("SME: FT IEs", ies, ies_len);
 	os_free(wpa_s->sme.ft_ies);
 	wpa_s->sme.ft_ies = os_memdup(ies, ies_len);
 	if (wpa_s->sme.ft_ies == NULL)
@@ -3109,7 +3109,7 @@ static void sme_send_2040_bss_coex(struct wpa_supplicant *wpa_s,
 	wpa_printf(MSG_DEBUG, "SME: Send 20/40 BSS Coexistence to " MACSTR
 		   " (num_channels=%u num_intol=%u)",
 		   MAC2STR(wpa_s->bssid), num_channels, num_intol);
-	wpa_hexdump(MSG_DEBUG, "SME: 20/40 BSS Intolerant Channels",
+	wpa_hexdump("SME: 20/40 BSS Intolerant Channels",
 		    chan_list, num_channels);
 
 	buf = wpabuf_alloc(2 + /* action.category + action_code */
@@ -3416,7 +3416,7 @@ static void sme_send_sa_query_req(struct wpa_supplicant *wpa_s,
 
 	wpa_dbg(wpa_s, MSG_DEBUG, "SME: Sending SA Query Request to "
 		MACSTR, MAC2STR(wpa_s->bssid));
-	wpa_hexdump(MSG_DEBUG, "SME: SA Query Transaction ID",
+	wpa_hexdump("SME: SA Query Transaction ID",
 		    trans_id, WLAN_SA_QUERY_TR_ID_LEN);
 	req[0] = WLAN_ACTION_SA_QUERY;
 	req[1] = WLAN_SA_QUERY_REQUEST;

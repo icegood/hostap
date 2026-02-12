@@ -92,7 +92,7 @@ int hostapd_get_hw_features(struct hostapd_iface *iface)
 					    &dfs_domain);
 	if (modes == NULL) {
 		hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG,
+			       MSG_DEBUG,
 			       "Fetching hardware channel/rate support not "
 			       "supported.");
 		return -1;
@@ -1177,20 +1177,20 @@ static void hostapd_notify_bad_chans(struct hostapd_iface *iface)
 {
 	if (!iface->current_mode) {
 		hostapd_logger(iface->bss[0], NULL, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_WARNING,
+			       MSG_WARNING,
 			       "Hardware does not support configured mode");
 		return;
 	}
 	hostapd_logger(iface->bss[0], NULL,
 		       HOSTAPD_MODULE_IEEE80211,
-		       HOSTAPD_LEVEL_WARNING,
+		       MSG_WARNING,
 		       "Configured channel (%d) or frequency (%d) (secondary_channel=%d) not found from the channel list of the current mode (%d) %s",
 		       iface->conf->channel,
 		       iface->freq, iface->conf->secondary_channel,
 		       iface->current_mode->mode,
 		       hostapd_hw_mode_txt(iface->current_mode->mode));
 	hostapd_logger(iface->bss[0], NULL, HOSTAPD_MODULE_IEEE80211,
-		       HOSTAPD_LEVEL_WARNING,
+		       MSG_WARNING,
 		       "Hardware does not support configured channel");
 }
 
@@ -1312,7 +1312,7 @@ int hostapd_select_hw_mode(struct hostapd_iface *iface)
 				   "Hardware does not support configured mode");
 			hostapd_logger(iface->bss[0], NULL,
 				       HOSTAPD_MODULE_IEEE80211,
-				       HOSTAPD_LEVEL_WARNING,
+				       MSG_WARNING,
 				       "Hardware does not support configured mode (%d) (hw_mode in hostapd.conf)",
 				       (int) iface->conf->hw_mode);
 			return -2;

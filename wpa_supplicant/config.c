@@ -86,10 +86,10 @@ static int wpa_config_parse_str(const struct parse_data *data,
 	}
 
 	if (data->key_data) {
-		wpa_hexdump_ascii_key(MSG_MSGDUMP, data->name,
+		wpa_hexdump_ascii_key(data->name,
 				      (u8 *) tmp, res_len);
 	} else {
-		wpa_hexdump_ascii(MSG_MSGDUMP, data->name,
+		wpa_hexdump_ascii(data->name,
 				  (u8 *) tmp, res_len);
 	}
 
@@ -386,7 +386,7 @@ static int wpa_config_parse_bssid(const struct parse_data *data,
 		return -1;
 	}
 	ssid->bssid_set = 1;
-	wpa_hexdump(MSG_MSGDUMP, "BSSID", ssid->bssid, ETH_ALEN);
+	wpa_hexdump("BSSID", ssid->bssid, ETH_ALEN);
 	return 0;
 }
 
@@ -431,7 +431,7 @@ static int wpa_config_parse_bssid_hint(const struct parse_data *data,
 		return -1;
 	}
 	ssid->bssid_hint_set = 1;
-	wpa_hexdump(MSG_MSGDUMP, "BSSID hint", ssid->bssid_hint, ETH_ALEN);
+	wpa_hexdump("BSSID hint", ssid->bssid_hint, ETH_ALEN);
 	return 0;
 }
 
@@ -591,7 +591,7 @@ static int wpa_config_parse_psk(const struct parse_data *data,
 				   line, (unsigned long) len, value);
 			return -1;
 		}
-		wpa_hexdump_ascii_key(MSG_MSGDUMP, "PSK (ASCII passphrase)",
+		wpa_hexdump_ascii_key("PSK (ASCII passphrase)",
 				      (u8 *) value, len);
 		if (has_ctrl_char((u8 *) value, len)) {
 			wpa_printf(MSG_ERROR,
@@ -628,7 +628,7 @@ static int wpa_config_parse_psk(const struct parse_data *data,
 	ssid->passphrase = NULL;
 
 	ssid->psk_set = 1;
-	wpa_hexdump_key(MSG_MSGDUMP, "PSK", ssid->psk, PMK_LEN);
+	wpa_hexdump_key("PSK", ssid->psk, PMK_LEN);
 	return 0;
 }
 
@@ -1630,7 +1630,7 @@ static int wpa_config_parse_eap(const struct parse_data *data,
 			return 1;
 		}
 	}
-	wpa_hexdump(MSG_MSGDUMP, "eap methods",
+	wpa_hexdump("eap methods",
 		    (u8 *) methods, num_methods * sizeof(*methods));
 	os_free(ssid->eap.eap_methods);
 	ssid->eap.eap_methods = methods;
@@ -1715,7 +1715,7 @@ static int wpa_config_parse_password(const struct parse_data *data,
 				   "Line %d: failed to parse password.", line);
 			return -1;
 		}
-		wpa_hexdump_ascii_key(MSG_MSGDUMP, data->name,
+		wpa_hexdump_ascii_key(data->name,
 				      (u8 *) tmp, res_len);
 
 		bin_clear_free(ssid->eap.password, ssid->eap.password_len);
@@ -1746,7 +1746,7 @@ static int wpa_config_parse_password(const struct parse_data *data,
 		return -1;
 	}
 
-	wpa_hexdump_key(MSG_MSGDUMP, data->name, hash, 16);
+	wpa_hexdump_key(data->name, hash, 16);
 
 	if (ssid->eap.password && ssid->eap.password_len == 16 &&
 	    os_memcmp(ssid->eap.password, hash, 16) == 0 &&
@@ -1809,7 +1809,7 @@ static int wpa_config_parse_machine_password(const struct parse_data *data,
 				   line);
 			return -1;
 		}
-		wpa_hexdump_ascii_key(MSG_MSGDUMP, data->name,
+		wpa_hexdump_ascii_key(data->name,
 				      (u8 *) tmp, res_len);
 
 		bin_clear_free(ssid->eap.machine_password,
@@ -1842,7 +1842,7 @@ static int wpa_config_parse_machine_password(const struct parse_data *data,
 		return -1;
 	}
 
-	wpa_hexdump_key(MSG_MSGDUMP, data->name, hash, 16);
+	wpa_hexdump_key(data->name, hash, 16);
 
 	if (ssid->eap.machine_password &&
 	    ssid->eap.machine_password_len == 16 &&
@@ -1968,7 +1968,7 @@ static int wpa_config_parse_wep_key(u8 *key, size_t *len, int line,
 	str_clear_free(buf);
 	res = os_snprintf(title, sizeof(title), "wep_key%d", idx);
 	if (!os_snprintf_error(sizeof(title), res))
-		wpa_hexdump_key(MSG_MSGDUMP, title, key, *len);
+		wpa_hexdump_key(title, key, *len);
 	return 0;
 }
 
@@ -2265,7 +2265,7 @@ static int wpa_config_parse_mka_cak(const struct parse_data *data,
 	ssid->mka_cak_len = len / 2;
 	ssid->mka_psk_set |= MKA_PSK_SET_CAK;
 
-	wpa_hexdump_key(MSG_MSGDUMP, "MKA-CAK", ssid->mka_cak,
+	wpa_hexdump_key("MKA-CAK", ssid->mka_cak,
 			ssid->mka_cak_len);
 	return 0;
 }
@@ -2294,7 +2294,7 @@ static int wpa_config_parse_mka_ckn(const struct parse_data *data,
 
 	ssid->mka_psk_set |= MKA_PSK_SET_CKN;
 
-	wpa_hexdump_key(MSG_MSGDUMP, "MKA-CKN", ssid->mka_ckn,
+	wpa_hexdump_key("MKA-CKN", ssid->mka_ckn,
 			ssid->mka_ckn_len);
 	return 0;
 }
@@ -3702,7 +3702,7 @@ void wpa_config_update_psk(struct wpa_ssid *ssid)
 		wpa_printf(MSG_ERROR, "Error in pbkdf2_sha1()");
 		return;
 	}
-	wpa_hexdump_key(MSG_MSGDUMP, "PSK (from passphrase)",
+	wpa_hexdump_key("PSK (from passphrase)",
 			ssid->psk, PMK_LEN);
 	ssid->psk_set = 1;
 #endif /* CONFIG_NO_PBKDF2 */
@@ -5335,7 +5335,7 @@ static int wpa_config_process_p2p_pref_chan(
 	os_free(config->p2p_pref_chan);
 	config->p2p_pref_chan = pref;
 	config->num_p2p_pref_chan = num;
-	wpa_hexdump(MSG_DEBUG, "P2P: Preferred class/channel pairs",
+	wpa_hexdump("P2P: Preferred class/channel pairs",
 		    (u8 *) config->p2p_pref_chan,
 		    config->num_p2p_pref_chan * sizeof(struct p2p_channel));
 

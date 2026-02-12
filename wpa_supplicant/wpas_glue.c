@@ -228,7 +228,7 @@ static int wpa_supplicant_eapol_send(void *ctx, int type, const u8 *buf,
 		return -1;
 
 	wpa_printf(MSG_DEBUG, "TX EAPOL: dst=" MACSTR, MAC2STR(dst));
-	wpa_hexdump(MSG_MSGDUMP, "TX EAPOL", msg, msglen);
+	wpa_hexdump("TX EAPOL", msg, msglen);
 	res = wpa_ether_send(wpa_s, dst, ETH_P_EAPOL, msg, msglen);
 	os_free(msg);
 	return res;
@@ -372,7 +372,7 @@ static void wpa_supplicant_eapol_cb(struct eapol_sm *eapol,
 		return;
 	}
 
-	wpa_hexdump_key(MSG_DEBUG, "RSN: Configure PMK for driver-based 4-way "
+	wpa_hexdump_key("RSN: Configure PMK for driver-based 4-way "
 			"handshake", pmk, pmk_len);
 
 	if (wpa_drv_set_key(wpa_s, -1, 0, NULL, 0, 0, NULL, 0, pmk,
@@ -1151,7 +1151,7 @@ static void wpa_supplicant_set_anon_id(void *ctx, const u8 *id, size_t len)
 	char *str;
 	int res;
 
-	wpa_hexdump_ascii(MSG_DEBUG, "EAP method updated anonymous_identity",
+	wpa_hexdump_ascii("EAP method updated anonymous_identity",
 			  id, len);
 
 	if (wpa_s->current_ssid == NULL)

@@ -47,7 +47,6 @@ static bool ieee802_1x_finished(struct hostapd_data *hapd,
 				struct sta_info *sta, int success,
 				bool logoff);
 
-
 static void ieee802_1x_send(struct hostapd_data *hapd, struct sta_info *sta,
 			    u8 type, const u8 *data, size_t datalen)
 {
@@ -59,8 +58,8 @@ static void ieee802_1x_send(struct hostapd_data *hapd, struct sta_info *sta,
 	len = sizeof(*xhdr) + datalen;
 	buf = os_zalloc(len);
 	if (!buf) {
-		wpa_printf(MSG_ERROR, "malloc() failed for %s(len=%lu)",
-			   __func__, (unsigned long) len);
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
+			"malloc() failed for %s(len=%lu)", __func__, (unsigned long) len);
 		return;
 	}
 
@@ -123,18 +122,15 @@ static void ieee802_1x_set_authorized(struct hostapd_data *hapd,
 	res = hostapd_set_authorized(hapd, sta, authorized);
 	if (update)
 		ap_sta_set_authorized_event(hapd, sta, authorized);
-	hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE8021X,
-		       HOSTAPD_LEVEL_DEBUG, "%sauthorizing port",
-		       authorized ? "" : "un");
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
+		"%sauthorizing port", authorized ? "" : "un");
 
 	if (!mld && res && errno != ENOENT) {
-		wpa_printf(MSG_DEBUG, "Could not set station " MACSTR
-			   " flags for kernel driver (errno=%d).",
-			   MAC2STR(sta->addr), errno);
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
+			"Could not set flags for kernel driver (%m)");
 	} else if (mld && res) {
-		wpa_printf(MSG_DEBUG,
-			   "MLD: Could not set station " MACSTR " flags",
-			   MAC2STR(sta->addr));
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
+			   "MLD: Could not set flags");
 	}
 
 	if (authorized) {
@@ -250,7 +246,8 @@ static void ieee802_1x_tx_key_one(struct hostapd_data *hapd,
 	}
 
 	if (random_get_bytes(key->key_iv, sizeof(key->key_iv))) {
-		wpa_printf(MSG_ERROR, "Could not get random numbers");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X,
+			MSG_ERROR, "Could not get random numbers");
 		os_free(buf);
 		return;
 	}
@@ -267,7 +264,7 @@ static void ieee802_1x_tx_key_one(struct hostapd_data *hapd,
 	/* Key is encrypted using "Key-IV + MSK[0..31]" as the RC4-key and
 	 * MSK[32..63] is used to sign the message. */
 	if (!sm->eap_if->eapKeyData || sm->eap_if->eapKeyDataLen < 64) {
-		wpa_printf(MSG_ERROR,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
 			   "No eapKeyData available for encrypting and signing EAPOL-Key");
 		os_free(buf);
 		return;
@@ -276,7 +273,7 @@ static void ieee802_1x_tx_key_one(struct hostapd_data *hapd,
 	ekey_len = sizeof(key->key_iv) + 32;
 	ekey = os_malloc(ekey_len);
 	if (!ekey) {
-		wpa_printf(MSG_ERROR, "Could not encrypt key");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR, "Could not encrypt key");
 		os_free(buf);
 		return;
 	}
@@ -297,8 +294,8 @@ static void ieee802_1x_tx_key_one(struct hostapd_data *hapd,
 	hmac_md5(sm->eap_if->eapKeyData + 32, 32, buf, sizeof(*hdr) + len,
 		 key->key_signature);
 
-	wpa_printf(MSG_DEBUG, "IEEE 802.1X: Sending EAPOL-Key to " MACSTR
-		   " (%s index=%d)", MAC2STR(sm->addr),
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
+		"IEEE 802.1X: Sending EAPOL-Key (%s index=%d)",
 		   broadcast ? "broadcast" : "unicast", idx);
 	ieee802_1x_send(hapd, sta, IEEE802_1X_TYPE_EAPOL_KEY, (u8 *) key, len);
 	if (sta->eapol_sm)
@@ -315,12 +312,13 @@ static void ieee802_1x_tx_key(struct hostapd_data *hapd, struct sta_info *sta)
 	if (!sm || !sm->eap_if->eapKeyData)
 		return;
 
-	wpa_printf(MSG_DEBUG, "IEEE 802.1X: Sending EAPOL-Key(s) to " MACSTR,
-		   MAC2STR(sta->addr));
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
+		"Sending EAPOL-Key(s)");
 
 #ifndef CONFIG_NO_VLAN
 	if (sta->vlan_id > 0) {
-		wpa_printf(MSG_ERROR, "Using WEP with vlans is not supported.");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X,
+			MSG_ERROR, "Using WEP with vlans is not supported.");
 		return;
 	}
 #endif /* CONFIG_NO_VLAN */
@@ -338,13 +336,13 @@ static void ieee802_1x_tx_key(struct hostapd_data *hapd, struct sta_info *sta)
 		if (!ikey ||
 		    random_get_bytes(ikey, hapd->conf->individual_wep_key_len))
 		{
-			wpa_printf(MSG_ERROR,
+			hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
 				   "Could not generate random individual WEP key");
 			os_free(ikey);
 			return;
 		}
 
-		wpa_hexdump_key(MSG_DEBUG, "Individual WEP key",
+		wpa_hexdump_key("Individual WEP key",
 				ikey, hapd->conf->individual_wep_key_len);
 
 		ieee802_1x_tx_key_one(hapd, sta, 0, 0, ikey,
@@ -356,7 +354,7 @@ static void ieee802_1x_tx_key(struct hostapd_data *hapd, struct sta_info *sta)
 					sta->addr, 0, 0, 1, NULL, 0, ikey,
 					hapd->conf->individual_wep_key_len,
 					KEY_FLAG_PAIRWISE_RX_TX)) {
-			wpa_printf(MSG_ERROR,
+			hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
 				   "Could not set individual WEP encryption");
 		}
 
@@ -431,7 +429,7 @@ static void ieee802_1x_learn_identity(struct hostapd_data *hapd,
 
 	sm->identity_len = identity_len;
 	hostapd_logger(hapd, sm->addr, HOSTAPD_MODULE_IEEE8021X,
-		       HOSTAPD_LEVEL_DEBUG, "STA identity '%s'", sm->identity);
+		       MSG_DEBUG, "STA identity '%s'", sm->identity);
 	sm->dot1xAuthEapolRespIdFramesRx++;
 }
 
@@ -452,7 +450,8 @@ static int add_common_radius_sta_attr_rsn(struct hostapd_data *hapd,
 					    RADIUS_ATTR_WLAN_PAIRWISE_CIPHER) &&
 	    !radius_msg_add_attr_int32(msg, RADIUS_ATTR_WLAN_PAIRWISE_CIPHER,
 				       suite)) {
-		wpa_printf(MSG_ERROR, "Could not add WLAN-Pairwise-Cipher");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
+			"Could not add WLAN-Pairwise-Cipher");
 		return -1;
 	}
 
@@ -463,7 +462,8 @@ static int add_common_radius_sta_attr_rsn(struct hostapd_data *hapd,
 					    RADIUS_ATTR_WLAN_GROUP_CIPHER) &&
 	    !radius_msg_add_attr_int32(msg, RADIUS_ATTR_WLAN_GROUP_CIPHER,
 				       suite)) {
-		wpa_printf(MSG_ERROR, "Could not add WLAN-Group-Cipher");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
+			"Could not add WLAN-Group-Cipher");
 		return -1;
 	}
 
@@ -474,7 +474,8 @@ static int add_common_radius_sta_attr_rsn(struct hostapd_data *hapd,
 					    RADIUS_ATTR_WLAN_AKM_SUITE) &&
 	    !radius_msg_add_attr_int32(msg, RADIUS_ATTR_WLAN_AKM_SUITE,
 				       suite)) {
-		wpa_printf(MSG_ERROR, "Could not add WLAN-AKM-Suite");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
+			"Could not add WLAN-AKM-Suite");
 		return -1;
 	}
 
@@ -485,7 +486,7 @@ static int add_common_radius_sta_attr_rsn(struct hostapd_data *hapd,
 			    req_attr, RADIUS_ATTR_WLAN_GROUP_MGMT_CIPHER) &&
 		    !radius_msg_add_attr_int32(
 			    msg, RADIUS_ATTR_WLAN_GROUP_MGMT_CIPHER, suite)) {
-			wpa_printf(MSG_ERROR,
+			hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
 				   "Could not add WLAN-Group-Mgmt-Cipher");
 			return -1;
 		}
@@ -506,7 +507,8 @@ static int add_common_radius_sta_attr(struct hostapd_data *hapd,
 					    RADIUS_ATTR_SERVICE_TYPE) &&
 	    !radius_msg_add_attr_int32(msg, RADIUS_ATTR_SERVICE_TYPE,
 				       RADIUS_SERVICE_TYPE_FRAMED)) {
-		wpa_printf(MSG_ERROR, "Could not add Service-Type");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
+			"Could not add Service-Type");
 		return -1;
 	}
 
@@ -514,7 +516,8 @@ static int add_common_radius_sta_attr(struct hostapd_data *hapd,
 					    RADIUS_ATTR_NAS_PORT) &&
 	    sta->aid > 0 &&
 	    !radius_msg_add_attr_int32(msg, RADIUS_ATTR_NAS_PORT, sta->aid)) {
-		wpa_printf(MSG_ERROR, "Could not add NAS-Port");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
+			"Could not add NAS-Port");
 		return -1;
 	}
 
@@ -523,7 +526,8 @@ static int add_common_radius_sta_attr(struct hostapd_data *hapd,
 	buf[sizeof(buf) - 1] = '\0';
 	if (!radius_msg_add_attr(msg, RADIUS_ATTR_CALLING_STATION_ID,
 				 (u8 *) buf, os_strlen(buf))) {
-		wpa_printf(MSG_ERROR, "Could not add Calling-Station-Id");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
+			"Could not add Calling-Station-Id");
 		return -1;
 	}
 
@@ -541,7 +545,8 @@ static int add_common_radius_sta_attr(struct hostapd_data *hapd,
 					    RADIUS_ATTR_CONNECT_INFO) &&
 	    !radius_msg_add_attr(msg, RADIUS_ATTR_CONNECT_INFO,
 				 (u8 *) buf, os_strlen(buf))) {
-		wpa_printf(MSG_ERROR, "Could not add Connect-Info");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
+			"Could not add Connect-Info");
 		return -1;
 	}
 
@@ -550,7 +555,8 @@ static int add_common_radius_sta_attr(struct hostapd_data *hapd,
 			    (unsigned long long) sta->acct_session_id);
 		if (!radius_msg_add_attr(msg, RADIUS_ATTR_ACCT_SESSION_ID,
 					 (u8 *) buf, os_strlen(buf))) {
-			wpa_printf(MSG_ERROR, "Could not add Acct-Session-Id");
+			hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
+				"Could not add Acct-Session-Id");
 			return -1;
 		}
 	}
@@ -564,7 +570,7 @@ static int add_common_radius_sta_attr(struct hostapd_data *hapd,
 		if (!radius_msg_add_attr(
 			    msg, RADIUS_ATTR_ACCT_MULTI_SESSION_ID,
 			    (u8 *) buf, os_strlen(buf))) {
-			wpa_printf(MSG_INFO,
+			hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_INFO,
 				   "Could not add Acct-Multi-Session-Id");
 			return -1;
 		}
@@ -580,7 +586,8 @@ static int add_common_radius_sta_attr(struct hostapd_data *hapd,
 	    !radius_msg_add_attr_int32(msg, RADIUS_ATTR_MOBILITY_DOMAIN_ID,
 				       WPA_GET_BE16(
 					       hapd->conf->mobility_domain))) {
-		wpa_printf(MSG_ERROR, "Could not add Mobility-Domain-Id");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
+			"Could not add Mobility-Domain-Id");
 		return -1;
 	}
 #endif /* CONFIG_IEEE80211R_AP */
@@ -611,7 +618,8 @@ int add_common_radius_attr(struct hostapd_data *hapd,
 	    hapd->conf->own_ip_addr.af == AF_INET &&
 	    !radius_msg_add_attr(msg, RADIUS_ATTR_NAS_IP_ADDRESS,
 				 (u8 *) &hapd->conf->own_ip_addr.u.v4, 4)) {
-		wpa_printf(MSG_ERROR, "Could not add NAS-IP-Address");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
+			"Could not add NAS-IP-Address");
 		return -1;
 	}
 
@@ -621,7 +629,8 @@ int add_common_radius_attr(struct hostapd_data *hapd,
 	    hapd->conf->own_ip_addr.af == AF_INET6 &&
 	    !radius_msg_add_attr(msg, RADIUS_ATTR_NAS_IPV6_ADDRESS,
 				 (u8 *) &hapd->conf->own_ip_addr.u.v6, 16)) {
-		wpa_printf(MSG_ERROR, "Could not add NAS-IPv6-Address");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
+			"Could not add NAS-IPv6-Address");
 		return -1;
 	}
 #endif /* CONFIG_IPV6 */
@@ -632,7 +641,8 @@ int add_common_radius_attr(struct hostapd_data *hapd,
 	    !radius_msg_add_attr(msg, RADIUS_ATTR_NAS_IDENTIFIER,
 				 (u8 *) hapd->conf->nas_identifier,
 				 os_strlen(hapd->conf->nas_identifier))) {
-		wpa_printf(MSG_ERROR, "Could not add NAS-Identifier");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
+			"Could not add NAS-Identifier");
 		return -1;
 	}
 
@@ -645,7 +655,8 @@ int add_common_radius_attr(struct hostapd_data *hapd,
 					    RADIUS_ATTR_CALLED_STATION_ID) &&
 	    !radius_msg_add_attr(msg, RADIUS_ATTR_CALLED_STATION_ID,
 				 (u8 *) buf, len)) {
-		wpa_printf(MSG_ERROR, "Could not add Called-Station-Id");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
+			"Could not add Called-Station-Id");
 		return -1;
 	}
 
@@ -653,7 +664,8 @@ int add_common_radius_attr(struct hostapd_data *hapd,
 					    RADIUS_ATTR_NAS_PORT_TYPE) &&
 	    !radius_msg_add_attr_int32(msg, RADIUS_ATTR_NAS_PORT_TYPE,
 				       RADIUS_NAS_PORT_TYPE_IEEE_802_11)) {
-		wpa_printf(MSG_ERROR, "Could not add NAS-Port-Type");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
+			"Could not add NAS-Port-Type");
 		return -1;
 	}
 
@@ -667,7 +679,8 @@ int add_common_radius_attr(struct hostapd_data *hapd,
 						    RADIUS_ATTR_WLAN_HESSID) &&
 		    !radius_msg_add_attr(msg, RADIUS_ATTR_WLAN_HESSID,
 					 (u8 *) buf, os_strlen(buf))) {
-			wpa_printf(MSG_ERROR, "Could not add WLAN-HESSID");
+			hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
+				"Could not add WLAN-HESSID");
 			return -1;
 		}
 	}
@@ -680,7 +693,8 @@ int add_common_radius_attr(struct hostapd_data *hapd,
 		if (!radius_msg_add_attr(msg, attr->type,
 					 wpabuf_head(attr->val),
 					 wpabuf_len(attr->val))) {
-			wpa_printf(MSG_ERROR, "Could not add RADIUS attribute");
+			hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
+				"Could not add RADIUS attribute");
 			return -1;
 		}
 	}
@@ -706,8 +720,8 @@ int add_sqlite_radius_attr(struct hostapd_data *hapd, struct sta_info *sta,
 	sql = "SELECT attr FROM radius_attributes WHERE sta=? AND (reqtype=? OR reqtype IS NULL);";
 	if (sqlite3_prepare_v2(hapd->rad_attr_db, sql, os_strlen(sql), &stmt,
 			       NULL) != SQLITE_OK) {
-		wpa_printf(MSG_ERROR, "DB: Failed to prepare SQL statement: %s",
-			   sqlite3_errmsg(hapd->rad_attr_db));
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
+			"DB: Failed to prepare SQL statement: %s", sqlite3_errmsg(hapd->rad_attr_db));
 		return -1;
 	}
 	sqlite3_bind_text(stmt, 1, addrtxt, os_strlen(addrtxt), SQLITE_STATIC);
@@ -719,20 +733,20 @@ int add_sqlite_radius_attr(struct hostapd_data *hapd, struct sta_info *sta,
 		attrtxt = (const char *) sqlite3_column_text(stmt, 0);
 		attr = hostapd_parse_radius_attr(attrtxt);
 		if (!attr) {
-			wpa_printf(MSG_ERROR,
+			hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
 				   "Skipping invalid attribute from SQL: %s",
 				   attrtxt);
 			continue;
 		}
-		wpa_printf(MSG_DEBUG, "Adding RADIUS attribute from SQL: %s",
-			   attrtxt);
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
+			"Adding RADIUS attribute from SQL: %s", attrtxt);
 		hdr = radius_msg_add_attr(msg, attr->type,
 					  wpabuf_head(attr->val),
 					  wpabuf_len(attr->val));
 		hostapd_config_free_radius_attr(attr);
 		if (!hdr) {
-			wpa_printf(MSG_ERROR,
-				   "Could not add RADIUS attribute from SQL");
+			hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
+				"Could not add RADIUS attribute from SQL");
 			continue;
 		}
 	}
@@ -758,18 +772,21 @@ void ieee802_1x_encapsulate_radius(struct hostapd_data *hapd,
 
 	ieee802_1x_learn_identity(hapd, sm, eap, len);
 
-	wpa_printf(MSG_DEBUG, "Encapsulating EAP message into a RADIUS packet");
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
+		"Encapsulating EAP message into a RADIUS packet");
 
 	sm->radius_identifier = radius_client_get_id(hapd->radius);
 	msg = radius_msg_new(RADIUS_CODE_ACCESS_REQUEST,
 			     sm->radius_identifier);
 	if (!msg) {
-		wpa_printf(MSG_INFO, "Could not create new RADIUS packet");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_INFO,
+			"Could not create new RADIUS packet");
 		return;
 	}
 
 	if (radius_msg_make_authenticator(msg) < 0) {
-		wpa_printf(MSG_INFO, "Could not make Request Authenticator");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_INFO,
+			"Could not make Request Authenticator");
 		goto fail;
 	}
 
@@ -779,7 +796,8 @@ void ieee802_1x_encapsulate_radius(struct hostapd_data *hapd,
 	if (sm->identity &&
 	    !radius_msg_add_attr(msg, RADIUS_ATTR_USER_NAME,
 				 sm->identity, sm->identity_len)) {
-		wpa_printf(MSG_INFO, "Could not add User-Name");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_INFO,
+			"Could not add User-Name");
 		goto fail;
 	}
 
@@ -796,12 +814,14 @@ void ieee802_1x_encapsulate_radius(struct hostapd_data *hapd,
 	if (!hostapd_config_get_radius_attr(hapd->conf->radius_auth_req_attr,
 					    RADIUS_ATTR_FRAMED_MTU) &&
 	    !radius_msg_add_attr_int32(msg, RADIUS_ATTR_FRAMED_MTU, 1400)) {
-		wpa_printf(MSG_INFO, "Could not add Framed-MTU");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_INFO,
+			"Could not add Framed-MTU");
 		goto fail;
 	}
 
 	if (!radius_msg_add_eap(msg, eap, len)) {
-		wpa_printf(MSG_INFO, "Could not add EAP-Message");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_INFO,
+			"Could not add EAP-Message");
 		goto fail;
 	}
 
@@ -813,12 +833,13 @@ void ieee802_1x_encapsulate_radius(struct hostapd_data *hapd,
 		int res = radius_msg_copy_attr(msg, sm->last_recv_radius,
 					       RADIUS_ATTR_STATE);
 		if (res < 0) {
-			wpa_printf(MSG_INFO,
+			hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_INFO,
 				   "Could not copy State attribute from previous Access-Challenge");
 			goto fail;
 		}
 		if (res > 0)
-			wpa_printf(MSG_DEBUG, "Copied RADIUS State Attribute");
+			hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X,
+				MSG_DEBUG, "Copied RADIUS State Attribute");
 	}
 
 	if (hapd->conf->radius_request_cui) {
@@ -835,7 +856,8 @@ void ieee802_1x_encapsulate_radius(struct hostapd_data *hapd,
 		if (!radius_msg_add_attr(msg,
 					 RADIUS_ATTR_CHARGEABLE_USER_IDENTITY,
 					 cui, cui_len)) {
-			wpa_printf(MSG_ERROR, "Could not add CUI");
+			hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X,
+				MSG_ERROR, "Could not add CUI");
 			goto fail;
 		}
 	}
@@ -847,7 +869,7 @@ void ieee802_1x_encapsulate_radius(struct hostapd_data *hapd,
 		if (!radius_msg_add_wfa(
 			    msg, RADIUS_VENDOR_ATTR_WFA_HS20_AP_VERSION,
 			    &ver, 1)) {
-			wpa_printf(MSG_ERROR,
+			hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
 				   "Could not add HS 2.0 AP version");
 			goto fail;
 		}
@@ -869,7 +891,7 @@ void ieee802_1x_encapsulate_radius(struct hostapd_data *hapd,
 				    msg,
 				    RADIUS_VENDOR_ATTR_WFA_HS20_STA_VERSION,
 				    buf, sizeof(buf))) {
-				wpa_printf(MSG_ERROR,
+				hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
 					   "Could not add HS 2.0 STA version");
 				goto fail;
 			}
@@ -880,7 +902,7 @@ void ieee802_1x_encapsulate_radius(struct hostapd_data *hapd,
 			    msg, RADIUS_VENDOR_ATTR_WFA_HS20_ROAMING_CONSORTIUM,
 			    wpabuf_head(sta->roaming_consortium),
 			    wpabuf_len(sta->roaming_consortium))) {
-			wpa_printf(MSG_ERROR,
+			hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
 				   "Could not add HS 2.0 Roaming Consortium");
 			goto fail;
 		}
@@ -893,7 +915,7 @@ void ieee802_1x_encapsulate_radius(struct hostapd_data *hapd,
 				    RADIUS_VENDOR_ATTR_WFA_HS20_T_C_FILENAME,
 				    (const u8 *) hapd->conf->t_c_filename,
 				    os_strlen(hapd->conf->t_c_filename))) {
-				wpa_printf(MSG_ERROR,
+				hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
 					   "Could not add HS 2.0 T&C Filename");
 				goto fail;
 			}
@@ -904,7 +926,7 @@ void ieee802_1x_encapsulate_radius(struct hostapd_data *hapd,
 				    RADIUS_VENDOR_ATTR_WFA_HS20_TIMESTAMP,
 				    (const u8 *) &timestamp,
 				    sizeof(timestamp))) {
-				wpa_printf(MSG_ERROR,
+				hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_ERROR,
 					   "Could not add HS 2.0 Timestamp");
 				goto fail;
 			}
@@ -936,14 +958,15 @@ static void handle_eap_response(struct hostapd_data *hapd,
 	data = (u8 *) (eap + 1);
 
 	if (len < sizeof(*eap) + 1) {
-		wpa_printf(MSG_INFO, "%s: too short response data", __func__);
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_INFO,
+			"%s: too short response data", __func__);
 		return;
 	}
 
 	sm->eap_type_supp = type = data[0];
 
 	hostapd_logger(hapd, sm->addr, HOSTAPD_MODULE_IEEE8021X,
-		       HOSTAPD_LEVEL_DEBUG, "received EAP packet (code=%d "
+		       MSG_DEBUG, "received EAP packet (code=%d "
 		       "id=%d len=%d) from STA: EAP Response-%s (%d)",
 		       eap->code, eap->identifier, be_to_host16(eap->length),
 		       eap_server_get_name(0, type), type);
@@ -968,7 +991,8 @@ static void handle_eap_initiate(struct hostapd_data *hapd,
 		return;
 
 	if (len < sizeof(*eap) + 1) {
-		wpa_printf(MSG_INFO, "%s: too short response data", __func__);
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_INFO,
+			"%s: too short response data", __func__);
 		return;
 	}
 
@@ -976,7 +1000,7 @@ static void handle_eap_initiate(struct hostapd_data *hapd,
 	type = data[0];
 
 	hostapd_logger(hapd, sm->addr, HOSTAPD_MODULE_IEEE8021X,
-		       HOSTAPD_LEVEL_DEBUG,
+		       MSG_DEBUG,
 		       "received EAP packet (code=%d id=%d len=%d) from STA: EAP Initiate type %u",
 		       eap->code, eap->identifier, be_to_host16(eap->length),
 		       type);
@@ -1019,26 +1043,28 @@ static void handle_eap(struct hostapd_data *hapd, struct sta_info *sta,
 	u16 eap_len;
 
 	if (len < sizeof(*eap)) {
-		wpa_printf(MSG_INFO, "   too short EAP packet");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_INFO,
+			"too short EAP packet");
 		return;
 	}
 
 	eap = (struct eap_hdr *) buf;
 
 	eap_len = be_to_host16(eap->length);
-	wpa_printf(MSG_DEBUG, "EAP: code=%d (%s) identifier=%d length=%d",
-		   eap->code, eap_code_str(eap->code), eap->identifier,
-		   eap_len);
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
+			"EAP: code=%d (%s) identifier=%d length=%d",
+			eap->code, eap_code_str(eap->code), eap->identifier, eap_len);
 	if (eap_len < sizeof(*eap)) {
-		wpa_printf(MSG_DEBUG, "   Invalid EAP length");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
+			"Invalid EAP length");
 		return;
 	} else if (eap_len > len) {
-		wpa_printf(MSG_DEBUG,
-			   "   Too short frame to contain this EAP packet");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
+			   "Too short frame to contain this EAP packet");
 		return;
 	} else if (eap_len < len) {
-		wpa_printf(MSG_DEBUG,
-			   "   Ignoring %lu extra bytes after EAP packet",
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
+			   "Ignoring %lu extra bytes after EAP packet",
 			   (unsigned long) len - eap_len);
 	}
 
@@ -1135,18 +1161,17 @@ void ieee802_1x_receive(struct hostapd_data *hapd, const u8 *sa, const u8 *buf,
 	    !hapd->conf->wps_state)
 		return;
 
-	wpa_printf(MSG_DEBUG, "IEEE 802.1X: %lu bytes from " MACSTR
-		   " (encrypted=%d)",
-		   (unsigned long) len, MAC2STR(sa), encrypted);
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
+		"Received %lu bytes from (encrypted=%d)", (unsigned long) len, encrypted);
 	sta = ap_get_sta(hapd, sa);
 	if (!sta || (!(sta->flags & (WLAN_STA_ASSOC | WLAN_STA_PREAUTH)) &&
 		     !(hapd->iface->drv_flags & WPA_DRIVER_FLAGS_WIRED))) {
-		wpa_printf(MSG_DEBUG,
-			   "IEEE 802.1X data frame from not associated/Pre-authenticating STA");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
+			   "data frame from not associated/Pre-authenticating STA");
 
 		if (sta && (sta->flags & WLAN_STA_AUTH)) {
-			wpa_printf(MSG_DEBUG, "Saving EAPOL frame from " MACSTR
-				   " for later use", MAC2STR(sta->addr));
+			hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG, 
+				"Saving EAPOL frame for later use");
 			ieee802_1x_save_eapol(sta, buf, len, encrypted);
 		}
 
@@ -1154,25 +1179,26 @@ void ieee802_1x_receive(struct hostapd_data *hapd, const u8 *sa, const u8 *buf,
 	}
 
 	if (len < sizeof(*hdr)) {
-		wpa_printf(MSG_INFO, "   too short IEEE 802.1X packet");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, 
+			MSG_WARNING, "too short packet");
 		return;
 	}
 
 	hdr = (struct ieee802_1x_hdr *) buf;
 	datalen = be_to_host16(hdr->length);
-	wpa_printf(MSG_DEBUG, "   IEEE 802.1X: version=%d type=%d length=%d",
-		   hdr->version, hdr->type, datalen);
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
+		"version=%d type=%d length=%d", hdr->version, hdr->type, datalen);
 
 	if (len - sizeof(*hdr) < datalen) {
-		wpa_printf(MSG_INFO,
-			   "   frame too short for this IEEE 802.1X packet");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_WARNING,
+			   "frame too short for this packet");
 		if (sta->eapol_sm)
 			sta->eapol_sm->dot1xAuthEapLengthErrorFramesRx++;
 		return;
 	}
 	if (len - sizeof(*hdr) > datalen) {
-		wpa_printf(MSG_DEBUG,
-			   "   ignoring %lu extra octets after IEEE 802.1X packet",
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_WARNING,
+			   "ignoring %lu extra octets after packet",
 			   (unsigned long) len - sizeof(*hdr) - datalen);
 	}
 
@@ -1193,8 +1219,8 @@ void ieee802_1x_receive(struct hostapd_data *hapd, const u8 *sa, const u8 *buf,
 
 	if (!hapd->conf->ieee802_1x &&
 	    !(sta->flags & (WLAN_STA_WPS | WLAN_STA_MAYBE_WPS))) {
-		wpa_printf(MSG_DEBUG,
-			   "IEEE 802.1X: Ignore EAPOL message - 802.1X not enabled and WPS not used");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_WARNING,
+			   "Ignore EAPOL message - 802.1X not enabled and WPS not used");
 		return;
 	}
 
@@ -1202,14 +1228,14 @@ void ieee802_1x_receive(struct hostapd_data *hapd, const u8 *sa, const u8 *buf,
 	if (key_mgmt != -1 &&
 	    (wpa_key_mgmt_wpa_psk(key_mgmt) || key_mgmt == WPA_KEY_MGMT_OWE ||
 	     key_mgmt == WPA_KEY_MGMT_DPP)) {
-		wpa_printf(MSG_DEBUG,
-			   "IEEE 802.1X: Ignore EAPOL message - STA is using PSK");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_WARNING,
+			   "Ignore EAPOL message - STA is using PSK");
 		return;
 	}
 
 	if (!ieee802_1x_check_encryption(sta, encrypted, hdr->type)) {
-		wpa_printf(MSG_DEBUG,
-			   "IEEE 802.1X: Discard unencrypted EAPOL message - encryption was expected");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_WARNING,
+			   "Discard unencrypted EAPOL message - encryption was expected");
 		return;
 	}
 
@@ -1232,7 +1258,7 @@ void ieee802_1x_receive(struct hostapd_data *hapd, const u8 *sa, const u8 *buf,
 				 * skipped if the STA is known to support WPS
 				 * 2.0.
 				 */
-				wpa_printf(MSG_DEBUG,
+				hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_WARNING,
 					   "WPS: Do not start EAPOL until EAPOL-Start is received");
 				sta->eapol_sm->flags |= EAPOL_SM_WAIT_START;
 			}
@@ -1255,9 +1281,8 @@ void ieee802_1x_receive(struct hostapd_data *hapd, const u8 *sa, const u8 *buf,
 		break;
 
 	case IEEE802_1X_TYPE_EAPOL_START:
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE8021X,
-			       HOSTAPD_LEVEL_DEBUG,
-			       "received EAPOL-Start from STA");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
+			"received EAPOL-Start from STA");
 #ifdef CONFIG_IEEE80211R_AP
 		if (hapd->conf->wpa &&
 		    wpa_key_mgmt_ft(hapd->conf->wpa_key_mgmt) && sta->wpa_sm &&
@@ -1274,9 +1299,9 @@ void ieee802_1x_receive(struct hostapd_data *hapd, const u8 *sa, const u8 *buf,
 			 * trigger sending of an EAPOL-Start frame. As such,
 			 * this EAPOL-Start frame should not have been sent.
 			 * Discard it to avoid unexpected behavior. */
-			hostapd_logger(hapd, sta->addr,
+			hostapd_logger(hapd, ap_sta_get_addr(sta),
 				       HOSTAPD_MODULE_IEEE8021X,
-				       HOSTAPD_LEVEL_DEBUG,
+				       MSG_DEBUG,
 				       "discard unexpected EAPOL-Start from STA that uses FT");
 			break;
 		}
@@ -1284,8 +1309,8 @@ void ieee802_1x_receive(struct hostapd_data *hapd, const u8 *sa, const u8 *buf,
 		sta->eapol_sm->flags &= ~EAPOL_SM_WAIT_START;
 		pmksa = wpa_auth_sta_get_pmksa(sta->wpa_sm);
 		if (pmksa) {
-			hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_WPA,
-				       HOSTAPD_LEVEL_DEBUG,
+			hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_WPA,
+				       MSG_DEBUG,
 				       "cached PMKSA available - ignore it since STA sent EAPOL-Start");
 			wpa_auth_sta_clear_pmksa(sta->wpa_sm, pmksa);
 		}
@@ -1296,9 +1321,8 @@ void ieee802_1x_receive(struct hostapd_data *hapd, const u8 *sa, const u8 *buf,
 		break;
 
 	case IEEE802_1X_TYPE_EAPOL_LOGOFF:
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE8021X,
-			       HOSTAPD_LEVEL_DEBUG,
-			       "received EAPOL-Logoff from STA");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
+			"received EAPOL-Logoff from STA");
 		sta->acct_terminate_cause =
 			RADIUS_ACCT_TERMINATE_CAUSE_USER_REQUEST;
 		accounting_sta_stop(hapd, sta);
@@ -1308,28 +1332,31 @@ void ieee802_1x_receive(struct hostapd_data *hapd, const u8 *sa, const u8 *buf,
 		break;
 
 	case IEEE802_1X_TYPE_EAPOL_KEY:
-		wpa_printf(MSG_DEBUG, "   EAPOL-Key");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X,
+			MSG_DEBUG, "EAPOL-Key");
 		if (!ap_sta_is_authorized(sta)) {
-			wpa_printf(MSG_DEBUG,
-				   "   Dropped key data from unauthorized Supplicant");
+			hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
+				"Dropped key data from unauthorized Supplicant");
 			break;
 		}
 		break;
 
 	case IEEE802_1X_TYPE_EAPOL_ENCAPSULATED_ASF_ALERT:
-		wpa_printf(MSG_DEBUG, "   EAPOL-Encapsulated-ASF-Alert");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X,
+			MSG_DEBUG, "EAPOL-Encapsulated-ASF-Alert");
 		/* TODO: implement support for this; show data */
 		break;
 
 #ifdef CONFIG_MACSEC
 	case IEEE802_1X_TYPE_EAPOL_MKA:
-		wpa_printf(MSG_EXCESSIVE,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_EXCESSIVE,
 			   "EAPOL type %d will be handled by MKA", hdr->type);
 		break;
 #endif /* CONFIG_MACSEC */
 
 	default:
-		wpa_printf(MSG_DEBUG, "   unknown IEEE 802.1X packet type");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
+			"unknown IEEE 802.1X packet type");
 		sta->eapol_sm->dot1xAuthInvalidEapolFramesRx++;
 		break;
 	}
@@ -1367,8 +1394,8 @@ void ieee802_1x_new_station(struct hostapd_data *hapd, struct sta_info *sta)
 #endif /* CONFIG_WPS */
 
 	if (!force_1x && !hapd->conf->ieee802_1x) {
-		wpa_printf(MSG_DEBUG,
-			   "IEEE 802.1X: Ignore STA - 802.1X not enabled or forced for WPS");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
+			   "Ignore STA - 802.1X not enabled or forced for WPS");
 		/*
 		 * Clear any possible EAPOL authenticator state to support
 		 * reassociation change from WPS to PSK.
@@ -1381,7 +1408,8 @@ void ieee802_1x_new_station(struct hostapd_data *hapd, struct sta_info *sta)
 	if (key_mgmt != -1 &&
 	    (wpa_key_mgmt_wpa_psk(key_mgmt) || key_mgmt == WPA_KEY_MGMT_OWE ||
 	     key_mgmt == WPA_KEY_MGMT_DPP)) {
-		wpa_printf(MSG_DEBUG, "IEEE 802.1X: Ignore STA - using PSK");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
+			"Ignore STA - using PSK");
 		/*
 		 * Clear any possible EAPOL authenticator state to support
 		 * reassociation change from WPA-EAP to PSK.
@@ -1391,13 +1419,13 @@ void ieee802_1x_new_station(struct hostapd_data *hapd, struct sta_info *sta)
 	}
 
 	if (!sta->eapol_sm) {
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE8021X,
-			       HOSTAPD_LEVEL_DEBUG, "start authentication");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X,
+			       MSG_DEBUG, "start authentication");
 		sta->eapol_sm = ieee802_1x_alloc_eapol_sm(hapd, sta);
 		if (!sta->eapol_sm) {
-			hostapd_logger(hapd, sta->addr,
+			hostapd_logger(hapd, ap_sta_get_addr(sta),
 				       HOSTAPD_MODULE_IEEE8021X,
-				       HOSTAPD_LEVEL_INFO,
+				       MSG_INFO,
 				       "failed to allocate state machine");
 			return;
 		}
@@ -1413,7 +1441,7 @@ void ieee802_1x_new_station(struct hostapd_data *hapd, struct sta_info *sta)
 		 * initiates the handshake with EAPOL-Start. Only allow the
 		 * wait to be skipped if the STA is known to support WPS 2.0.
 		 */
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
 			   "WPS: Do not start EAPOL until EAPOL-Start is received");
 		sta->eapol_sm->flags |= EAPOL_SM_WAIT_START;
 	}
@@ -1423,8 +1451,8 @@ void ieee802_1x_new_station(struct hostapd_data *hapd, struct sta_info *sta)
 
 #ifdef CONFIG_IEEE80211R_AP
 	if (sta->auth_alg == WLAN_AUTH_FT) {
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE8021X,
-			       HOSTAPD_LEVEL_DEBUG,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X,
+			       MSG_DEBUG,
 			       "PMK from FT - skip IEEE 802.1X/EAP");
 		/* Setup EAPOL state machines to already authenticated state
 		 * because of existing FT information from R0KH. */
@@ -1446,8 +1474,8 @@ void ieee802_1x_new_station(struct hostapd_data *hapd, struct sta_info *sta)
 	if (sta->auth_alg == WLAN_AUTH_FILS_SK ||
 	    sta->auth_alg == WLAN_AUTH_FILS_SK_PFS ||
 	    sta->auth_alg == WLAN_AUTH_FILS_PK) {
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE8021X,
-			       HOSTAPD_LEVEL_DEBUG,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X,
+			       MSG_DEBUG,
 			       "PMK from FILS - skip IEEE 802.1X/EAP");
 		/* Setup EAPOL state machines to already authenticated state
 		 * because of existing FILS information. */
@@ -1467,8 +1495,8 @@ void ieee802_1x_new_station(struct hostapd_data *hapd, struct sta_info *sta)
 
 	pmksa = wpa_auth_sta_get_pmksa(sta->wpa_sm);
 	if (pmksa) {
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE8021X,
-			       HOSTAPD_LEVEL_DEBUG,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X,
+			       MSG_DEBUG,
 			       "PMK from PMKSA cache - skip IEEE 802.1X/EAP");
 		/* Setup EAPOL state machines to already authenticated state
 		 * because of existing PMKSA information in the cache. */
@@ -1544,16 +1572,16 @@ static void ieee802_1x_decapsulate_radius(struct hostapd_data *hapd,
 		/* RFC 3579, Chap. 2.6.3:
 		 * RADIUS server SHOULD NOT send Access-Reject/no EAP-Message
 		 * attribute */
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE8021X,
-			       HOSTAPD_LEVEL_WARNING,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X,
+			       MSG_WARNING,
 			       "could not extract EAP-Message from RADIUS message");
 		sm->eap_if->aaaEapNoReq = true;
 		return;
 	}
 
 	if (wpabuf_len(eap) < sizeof(*hdr)) {
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE8021X,
-			       HOSTAPD_LEVEL_WARNING,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X,
+			       MSG_WARNING,
 			       "too short EAP packet received from authentication server");
 		wpabuf_free(eap);
 		sm->eap_if->aaaEapNoReq = true;
@@ -1586,8 +1614,8 @@ static void ieee802_1x_decapsulate_radius(struct hostapd_data *hapd,
 		break;
 	}
 	buf[sizeof(buf) - 1] = '\0';
-	hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE8021X,
-		       HOSTAPD_LEVEL_DEBUG,
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X,
+		       MSG_DEBUG,
 		       "decapsulated EAP packet (code=%d id=%d len=%d) from RADIUS server: %s",
 		       hdr->code, hdr->identifier, be_to_host16(hdr->length),
 		       buf);
@@ -1617,9 +1645,9 @@ static void ieee802_1x_get_keys(struct hostapd_data *hapd,
 
 	if (keys && keys->send && keys->recv) {
 		len = keys->send_len + keys->recv_len;
-		wpa_hexdump_key(MSG_DEBUG, "MS-MPPE-Send-Key",
+		wpa_hexdump_key("MS-MPPE-Send-Key",
 				keys->send, keys->send_len);
-		wpa_hexdump_key(MSG_DEBUG, "MS-MPPE-Recv-Key",
+		wpa_hexdump_key("MS-MPPE-Recv-Key",
 				keys->recv, keys->recv_len);
 
 		os_free(sm->eap_if->aaaEapKeyData);
@@ -1633,7 +1661,7 @@ static void ieee802_1x_get_keys(struct hostapd_data *hapd,
 			sm->eap_if->aaaEapKeyAvailable = true;
 		}
 	} else {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
 			   "MS-MPPE: 1x_get_keys, could not get keys: %p  send: %p  recv: %p",
 			   keys, keys ? keys->send : NULL,
 			   keys ? keys->recv : NULL);
@@ -1651,7 +1679,7 @@ static void ieee802_1x_get_keys(struct hostapd_data *hapd,
 		sm->eap_if->eapSessionId = os_memdup(buf, len);
 		if (sm->eap_if->eapSessionId) {
 			sm->eap_if->eapSessionIdLen = len;
-			wpa_hexdump(MSG_DEBUG, "EAP-Key Name",
+			wpa_hexdump("EAP-Key Name",
 				    sm->eap_if->eapSessionId,
 				    sm->eap_if->eapSessionIdLen);
 		}
@@ -1707,7 +1735,7 @@ static void ieee802_1x_store_radius_class(struct hostapd_data *hapd,
 
 	sm->radius_class.attr = nclass;
 	sm->radius_class.count = nclass_count;
-	wpa_printf(MSG_DEBUG,
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
 		   "IEEE 802.1X: Stored %lu RADIUS Class attributes for "
 		   MACSTR,
 		   (unsigned long) sm->radius_class.count,
@@ -1735,8 +1763,8 @@ static void ieee802_1x_update_sta_identity(struct hostapd_data *hapd,
 	if (!identity)
 		return;
 
-	hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE8021X,
-		       HOSTAPD_LEVEL_DEBUG,
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X,
+		       MSG_DEBUG,
 		       "old identity '%s' updated with User-Name from Access-Accept '%s'",
 		       sm->identity ? (char *) sm->identity : "N/A",
 		       (char *) identity);
@@ -1787,7 +1815,7 @@ static void ieee802_1x_hs20_deauth_req(struct hostapd_data *hapd,
 	url_len = len - 3;
 	sta->hs20_deauth_requested = 1;
 	sta->hs20_deauth_on_ack = url_len == 0;
-	wpa_printf(MSG_DEBUG,
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
 		   "HS 2.0: Deauthentication request - Code %u  Re-auth Delay %u  URL length %zu",
 		   *pos, WPA_GET_LE16(pos + 1), url_len);
 	wpabuf_free(sta->hs20_deauth_req);
@@ -1824,11 +1852,11 @@ static void ieee802_1x_hs20_session_info(struct hostapd_data *hapd,
 	swt = pos[0];
 	os_memcpy(sta->hs20_session_info_url, pos + 1, len - 1);
 	sta->hs20_session_info_url[len - 1] = '\0';
-	wpa_printf(MSG_DEBUG,
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
 		   "HS 2.0: Session Information URL='%s' SWT=%u (session_timeout=%d)",
 		   sta->hs20_session_info_url, swt, session_timeout);
 	if (session_timeout < 0) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
 			   "HS 2.0: No Session-Timeout set - ignore session info URL");
 		return;
 	}
@@ -1857,7 +1885,7 @@ static void ieee802_1x_hs20_t_c_filtering(struct hostapd_data *hapd,
 {
 	if (len < 4)
 		return; /* Malformed information */
-	wpa_printf(MSG_DEBUG,
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
 		   "HS 2.0: Terms and Conditions filtering %02x %02x %02x %02x",
 		   pos[0], pos[1], pos[2], pos[3]);
 	hs20_t_c_filtering(hapd, sta, pos[0] & BIT(0));
@@ -1873,7 +1901,7 @@ static void ieee802_1x_hs20_t_c_url(struct hostapd_data *hapd,
 		return;
 	os_memcpy(sta->t_c_url, pos, len);
 	sta->t_c_url[len] = '\0';
-	wpa_printf(MSG_DEBUG,
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
 		   "HS 2.0: Terms and Conditions URL %s", sta->t_c_url);
 }
 
@@ -1982,8 +2010,8 @@ static int ieee802_1x_update_vlan(struct radius_msg *msg,
 	if (vlan_desc.notempty &&
 	    !hostapd_vlan_valid(hapd->conf->vlan, &vlan_desc)) {
 		sta->eapol_sm->authFail = true;
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_RADIUS,
-			       HOSTAPD_LEVEL_INFO,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_RADIUS,
+			       MSG_INFO,
 			       "Invalid VLAN %d%s received from RADIUS server",
 			       vlan_desc.untagged,
 			       vlan_desc.tagged[0] ? "+" : "");
@@ -1995,8 +2023,8 @@ static int ieee802_1x_update_vlan(struct radius_msg *msg,
 	if (hapd->conf->ssid.dynamic_vlan == DYNAMIC_VLAN_REQUIRED &&
 	    !vlan_desc.notempty) {
 		sta->eapol_sm->authFail = true;
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE8021X,
-			       HOSTAPD_LEVEL_INFO,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X,
+			       MSG_INFO,
 			       "authentication server did not include required VLAN ID in Access-Accept");
 		return -1;
 	}
@@ -2017,8 +2045,8 @@ static int ieee802_1x_update_wispr(struct hostapd_data *hapd,
 	if (!sta->bandwidth[0] && !sta->bandwidth[1])
 		return 0;
 
-	hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE8021X,
-		       HOSTAPD_LEVEL_INFO,
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X,
+		       MSG_INFO,
 		       "received wispr bandwidth from RADIUS server %d/%d",
 		       sta->bandwidth[0], sta->bandwidth[1]);
 
@@ -2050,14 +2078,14 @@ ieee802_1x_receive_auth(struct radius_msg *msg, struct radius_msg *req,
 
 	sm = ieee802_1x_search_radius_identifier(hapd, hdr->identifier);
 	if (!sm) {
-		wpa_printf(MSG_DEBUG,
-			   "IEEE 802.1X: Could not find matching station for this RADIUS message");
+		hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
+			   "Could not find matching station for this RADIUS message");
 		return RADIUS_RX_UNKNOWN;
 	}
 	sta = sm->sta;
 
 	if (radius_msg_verify(msg, shared_secret, shared_secret_len, req, 1)) {
-		wpa_printf(MSG_INFO,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_INFO,
 			   "Incoming RADIUS packet did not have correct Message-Authenticator - dropped");
 		return RADIUS_RX_INVALID_AUTHENTICATOR;
 	}
@@ -2065,13 +2093,14 @@ ieee802_1x_receive_auth(struct radius_msg *msg, struct radius_msg *req,
 	if (hdr->code != RADIUS_CODE_ACCESS_ACCEPT &&
 	    hdr->code != RADIUS_CODE_ACCESS_REJECT &&
 	    hdr->code != RADIUS_CODE_ACCESS_CHALLENGE) {
-		wpa_printf(MSG_INFO, "Unknown RADIUS message code");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X,
+			MSG_INFO, "Unknown RADIUS message code");
 		return RADIUS_RX_UNKNOWN;
 	}
 
 	sm->radius_identifier = -1;
-	wpa_printf(MSG_DEBUG, "RADIUS packet matching with station " MACSTR,
-		   MAC2STR(sta->addr));
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
+		"RADIUS packet matching with station");
 
 	radius_msg_free(sm->last_recv_radius);
 	sm->last_recv_radius = msg;
@@ -2088,9 +2117,9 @@ ieee802_1x_receive_auth(struct radius_msg *msg, struct radius_msg *req,
 	    radius_msg_get_attr_int32(msg, RADIUS_ATTR_ACCT_INTERIM_INTERVAL,
 				      &acct_interim_interval) == 0) {
 		if (acct_interim_interval < 60) {
-			hostapd_logger(hapd, sta->addr,
+			hostapd_logger(hapd, ap_sta_get_addr(sta),
 				       HOSTAPD_MODULE_IEEE8021X,
-				       HOSTAPD_LEVEL_INFO,
+				       MSG_INFO,
 				       "ignored too small Acct-Interim-Interval %d",
 				       acct_interim_interval);
 		} else
@@ -2106,9 +2135,9 @@ ieee802_1x_receive_auth(struct radius_msg *msg, struct radius_msg *req,
 			break;
 
 		if (sta->vlan_id > 0) {
-			hostapd_logger(hapd, sta->addr,
+			hostapd_logger(hapd, ap_sta_get_addr(sta),
 				       HOSTAPD_MODULE_RADIUS,
-				       HOSTAPD_LEVEL_INFO,
+				       MSG_INFO,
 				       "VLAN ID %d", sta->vlan_id);
 		}
 
@@ -2147,9 +2176,8 @@ ieee802_1x_receive_auth(struct radius_msg *msg, struct radius_msg *req,
 		override_eapReq = 1;
 		if (radius_msg_get_attr_int32(msg, RADIUS_ATTR_WLAN_REASON_CODE,
 					      &reason_code) == 0) {
-			wpa_printf(MSG_DEBUG,
-				   "RADIUS server indicated WLAN-Reason-Code %u in Access-Reject for "
-				   MACSTR, reason_code, MAC2STR(sta->addr));
+			hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
+				"RADIUS server indicated WLAN-Reason-Code %u in Access-Reject", reason_code);
 			sta->disconnect_reason_code = reason_code;
 		}
 		break;
@@ -2160,7 +2188,7 @@ ieee802_1x_receive_auth(struct radius_msg *msg, struct radius_msg *req,
 			sm->eap_if->aaaMethodTimeout = session_timeout;
 			hostapd_logger(hapd, sm->addr,
 				       HOSTAPD_MODULE_IEEE8021X,
-				       HOSTAPD_LEVEL_DEBUG,
+				       MSG_DEBUG,
 				       "using EAP timeout of %d seconds (from RADIUS)",
 				       sm->eap_if->aaaMethodTimeout);
 		} else {
@@ -2205,8 +2233,8 @@ void ieee802_1x_abort_auth(struct hostapd_data *hapd, struct sta_info *sta)
 	if (!sm)
 		return;
 
-	hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE8021X,
-		       HOSTAPD_LEVEL_DEBUG, "aborting authentication");
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X,
+		       MSG_DEBUG, "aborting authentication");
 
 #ifndef CONFIG_NO_RADIUS
 	radius_msg_free(sm->last_recv_radius);
@@ -2243,13 +2271,14 @@ static int ieee802_1x_rekey_broadcast(struct hostapd_data *hapd)
 	if (!eapol->default_wep_key ||
 	    random_get_bytes(eapol->default_wep_key,
 			     hapd->conf->default_wep_key_len)) {
-		wpa_printf(MSG_INFO, "Could not generate random WEP key");
+		hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE8021X, MSG_INFO,
+			"Could not generate random WEP key");
 		os_free(eapol->default_wep_key);
 		eapol->default_wep_key = NULL;
 		return -1;
 	}
 
-	wpa_hexdump_key(MSG_DEBUG, "IEEE 802.1X: New default WEP key",
+	wpa_hexdump_key("IEEE 802.1X: New default WEP key",
 			eapol->default_wep_key,
 			hapd->conf->default_wep_key_len);
 
@@ -2279,14 +2308,15 @@ static void ieee802_1x_rekey(void *eloop_ctx, void *timeout_ctx)
 	else
 		eapol->default_wep_key_idx++;
 
-	wpa_printf(MSG_DEBUG, "IEEE 802.1X: New default WEP key index %d",
-		   eapol->default_wep_key_idx);
+	hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
+		"New default WEP key index %d", eapol->default_wep_key_idx);
 
 	if (ieee802_1x_rekey_broadcast(hapd)) {
 		hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE8021X,
-			       HOSTAPD_LEVEL_WARNING,
+			       MSG_WARNING,
 			       "failed to generate a new broadcast key");
 		os_free(eapol->default_wep_key);
+		   
 		eapol->default_wep_key = NULL;
 		return;
 	}
@@ -2300,7 +2330,7 @@ static void ieee802_1x_rekey(void *eloop_ctx, void *timeout_ctx)
 				hapd->conf->default_wep_key_len,
 				KEY_FLAG_GROUP_RX_TX_DEFAULT)) {
 		hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE8021X,
-			       HOSTAPD_LEVEL_WARNING,
+			       MSG_WARNING,
 			       "failed to configure a new broadcast key");
 		os_free(eapol->default_wep_key);
 		eapol->default_wep_key = NULL;
@@ -2418,7 +2448,8 @@ static int ieee802_1x_get_eap_user(void *ctx, const u8 *identity,
 
 out:
 	if (rv)
-		wpa_printf(MSG_DEBUG, "%s: Failed to find user", __func__);
+		hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE8021X,
+			MSG_DEBUG, "%s: Failed to find user", __func__);
 
 	return rv;
 }
@@ -2445,14 +2476,14 @@ static void ieee802_1x_logger(void *ctx, const u8 *addr,
 
 	switch (level) {
 	case EAPOL_LOGGER_WARNING:
-		hlevel = HOSTAPD_LEVEL_WARNING;
+		hlevel = MSG_WARNING;
 		break;
 	case EAPOL_LOGGER_INFO:
-		hlevel = HOSTAPD_LEVEL_INFO;
+		hlevel = MSG_INFO;
 		break;
 	case EAPOL_LOGGER_DEBUG:
 	default:
-		hlevel = HOSTAPD_LEVEL_DEBUG;
+		hlevel = MSG_DEBUG;
 		break;
 	}
 
@@ -2556,14 +2587,14 @@ int ieee802_1x_init(struct hostapd_data *hapd)
 			return -1;
 
 		if (!first->eapol_auth) {
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
 				   "MLD: First BSS IEEE 802.1X state machine does not exist. Init on its behalf");
 
 			if (ieee802_1x_init(first))
 				return -1;
 		}
 
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
 			   "MLD: Using IEEE 802.1X state machine of the first BSS");
 
 		hapd->eapol_auth = first->eapol_auth;
@@ -2655,7 +2686,7 @@ void ieee802_1x_deinit(struct hostapd_data *hapd)
 {
 #ifdef CONFIG_IEEE80211BE
 	if (!hostapd_mld_is_first_bss(hapd)) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
 			   "MLD: Deinit IEEE 802.1X state machine of a non-first BSS");
 
 		hapd->eapol_auth = NULL;
@@ -2715,16 +2746,15 @@ int ieee802_1x_eapol_tx_status(struct hostapd_data *hapd, struct sta_info *sta,
 
 	if (len < (int) sizeof(*xhdr))
 		return 0;
-	wpa_printf(MSG_DEBUG, "IEEE 802.1X: " MACSTR
-		   " TX status - version=%d type=%d length=%d - ack=%d",
-		   MAC2STR(sta->addr), xhdr->version, xhdr->type,
-		   be_to_host16(xhdr->length), ack);
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
+		"TX status - version=%d type=%d length=%d - ack=%d",
+		xhdr->version, xhdr->type, be_to_host16(xhdr->length), ack);
 
 #ifdef CONFIG_WPS
 	if (xhdr->type == IEEE802_1X_TYPE_EAP_PACKET && ack &&
 	    (sta->flags & WLAN_STA_WPS) &&
 	    ap_sta_pending_delayed_1x_auth_fail_disconnect(hapd, sta)) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
 			   "WPS: Indicate EAP completion on ACK for EAP-Failure");
 		hostapd_wps_eap_completed(hapd);
 	}
@@ -2750,8 +2780,8 @@ int ieee802_1x_eapol_tx_status(struct hostapd_data *hapd, struct sta_info *sta,
 	 * unsynchronized with AP. */
 	if (!ack && pos + sizeof(*key) <= buf + len) {
 		key = (struct ieee802_1x_eapol_key *) pos;
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE8021X,
-			       HOSTAPD_LEVEL_DEBUG,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X,
+			       MSG_DEBUG,
 			       "did not Ack EAPOL-Key frame (%scast index=%d)",
 			       key->key_index & BIT(7) ? "uni" : "broad",
 			       key->key_index & ~BIT(7));
@@ -3056,17 +3086,15 @@ static void ieee802_1x_wnm_notif_send(void *eloop_ctx, void *timeout_ctx)
 	struct sta_info *sta = timeout_ctx;
 
 	if (sta->hs20_deauth_req) {
-		wpa_printf(MSG_DEBUG, "HS 2.0: Send WNM-Notification to "
-			   MACSTR " to indicate imminent deauthentication",
-			   MAC2STR(sta->addr));
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
+			"HS 2.0: Send WNM-Notification to indicate imminent deauthentication");
 		hs20_send_wnm_notification_deauth_req(hapd, sta->addr,
 						      sta->hs20_deauth_req);
 	}
 
 	if (sta->hs20_t_c_filtering) {
-		wpa_printf(MSG_DEBUG, "HS 2.0: Send WNM-Notification to "
-			   MACSTR " to indicate Terms and Conditions filtering",
-			   MAC2STR(sta->addr));
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
+			"HS 2.0: Send WNM-Notification to indicate Terms and Conditions filtering");
 		hs20_send_wnm_notification_t_c(hapd, sta->addr, sta->t_c_url);
 		os_free(sta->t_c_url);
 		sta->t_c_url = NULL;
@@ -3088,8 +3116,8 @@ static bool ieee802_1x_finished(struct hostapd_data *hapd,
 
 #ifdef CONFIG_HS20
 	if (success && (sta->hs20_deauth_req || sta->hs20_t_c_filtering)) {
-		wpa_printf(MSG_DEBUG, "HS 2.0: Schedule WNM-Notification to "
-			   MACSTR " in 100 ms", MAC2STR(sta->addr));
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE8021X, MSG_DEBUG,
+			"HS 2.0: Schedule WNM-Notification in 100 ms");
 		eloop_cancel_timeout(ieee802_1x_wnm_notif_send, hapd, sta);
 		eloop_register_timeout(0, 100000, ieee802_1x_wnm_notif_send,
 				       hapd, sta);
@@ -3112,8 +3140,8 @@ static bool ieee802_1x_finished(struct hostapd_data *hapd,
 	    !sta->hs20_deauth_requested &&
 	    wpa_auth_pmksa_add(sta->wpa_sm, key, len, session_timeout,
 			       sta->eapol_sm) == 0) {
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_WPA,
-			       HOSTAPD_LEVEL_DEBUG,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_WPA,
+			       MSG_DEBUG,
 			       "Added PMKSA cache entry (IEEE 802.1X)");
 	}
 

@@ -93,17 +93,17 @@ static int asn1_parse(const u8 *buf, size_t len, int level)
 				   prefix, tmp ? "TRUE" : "FALSE");
 			break;
 		case ASN1_TAG_INTEGER:
-			wpa_hexdump(MSG_MSGDUMP, "ASN.1: INTEGER",
+			wpa_hexdump("ASN.1: INTEGER",
 				    pos, hdr.length);
 			pos += hdr.length;
 			break;
 		case ASN1_TAG_BITSTRING:
-			wpa_hexdump(MSG_MSGDUMP, "ASN.1: BitString",
+			wpa_hexdump("ASN.1: BitString",
 				    pos, hdr.length);
 			pos += hdr.length;
 			break;
 		case ASN1_TAG_OCTETSTRING:
-			wpa_hexdump(MSG_MSGDUMP, "ASN.1: OctetString",
+			wpa_hexdump("ASN.1: OctetString",
 				    pos, hdr.length);
 			pos += hdr.length;
 			break;
@@ -125,7 +125,7 @@ static int asn1_parse(const u8 *buf, size_t len, int level)
 			pos += hdr.length;
 			break;
 		case ANS1_TAG_RELATIVE_OID:
-			wpa_hexdump(MSG_MSGDUMP, "ASN.1: Relative OID",
+			wpa_hexdump("ASN.1: Relative OID",
 				    pos, hdr.length);
 			pos += hdr.length;
 			break;
@@ -142,23 +142,23 @@ static int asn1_parse(const u8 *buf, size_t len, int level)
 			pos += hdr.length;
 			break;
 		case ASN1_TAG_PRINTABLESTRING:
-			wpa_hexdump_ascii(MSG_MSGDUMP,
+			wpa_hexdump_ascii(
 					  "ASN.1: PrintableString",
 					  pos, hdr.length);
 			pos += hdr.length;
 			break;
 		case ASN1_TAG_IA5STRING:
-			wpa_hexdump_ascii(MSG_MSGDUMP, "ASN.1: IA5String",
+			wpa_hexdump_ascii("ASN.1: IA5String",
 					  pos, hdr.length);
 			pos += hdr.length;
 			break;
 		case ASN1_TAG_UTCTIME:
-			wpa_hexdump_ascii(MSG_MSGDUMP, "ASN.1: UTCTIME",
+			wpa_hexdump_ascii("ASN.1: UTCTIME",
 					  pos, hdr.length);
 			pos += hdr.length;
 			break;
 		case ASN1_TAG_VISIBLESTRING:
-			wpa_hexdump_ascii(MSG_MSGDUMP, "ASN.1: VisibleString",
+			wpa_hexdump_ascii("ASN.1: VisibleString",
 					  pos, hdr.length);
 			pos += hdr.length;
 			break;

@@ -962,10 +962,10 @@ static int macsec_drv_create_receive_sa(void *priv, struct receive_sa *sa)
 		   drv->ifname, sa->an,
 		   SCI2STR(sa->sc->sci.addr, sa->sc->sci.port),
 		   sa->enable_receive, sa->next_pn);
-	wpa_hexdump(MSG_DEBUG, DRV_PREFIX "SA keyid",
+	wpa_hexdump(DRV_PREFIX "SA keyid",
 		    &sa->pkey->key_identifier,
 		    sizeof(sa->pkey->key_identifier));
-	wpa_hexdump_key(MSG_DEBUG, DRV_PREFIX "SA key",
+	wpa_hexdump_key(DRV_PREFIX "SA key",
 			sa->pkey->key, sa->pkey->key_len);
 
 	msg = msg_prepare(MACSEC_CMD_ADD_RXSA, ctx, drv->ifi);
@@ -1288,10 +1288,10 @@ static int macsec_drv_create_transmit_sa(void *priv, struct transmit_sa *sa)
 		   drv->ifname, sa->an,
 		   SCI2STR(sa->sc->sci.addr, sa->sc->sci.port),
 		   sa->enable_transmit, sa->next_pn);
-	wpa_hexdump(MSG_DEBUG, DRV_PREFIX "SA keyid",
+	wpa_hexdump(DRV_PREFIX "SA keyid",
 		    &sa->pkey->key_identifier,
 		    sizeof(sa->pkey->key_identifier));
-	wpa_hexdump_key(MSG_DEBUG, DRV_PREFIX "SA key",
+	wpa_hexdump_key(DRV_PREFIX "SA key",
 			sa->pkey->key, sa->pkey->key_len);
 
 	msg = msg_prepare(MACSEC_CMD_ADD_TXSA, ctx, drv->ifi);

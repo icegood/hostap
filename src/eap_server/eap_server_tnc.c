@@ -164,7 +164,7 @@ static struct wpabuf * eap_tnc_build(struct eap_sm *sm,
 	wpabuf_put_data(req, end_buf, end_len);
 	os_free(end_buf);
 
-	wpa_hexdump_ascii(MSG_MSGDUMP, "EAP-TNC: Request",
+	wpa_hexdump_ascii("EAP-TNC: Request",
 			  wpabuf_head(req), wpabuf_len(req));
 
 	return req;
@@ -527,7 +527,7 @@ static void eap_tnc_process(struct eap_sm *sm, void *priv,
 		data->in_buf = &tmpbuf;
 	}
 
-	wpa_hexdump_ascii(MSG_MSGDUMP, "EAP-TNC: Received payload",
+	wpa_hexdump_ascii("EAP-TNC: Received payload",
 			  wpabuf_head(data->in_buf), wpabuf_len(data->in_buf));
 	tncs_process(data, data->in_buf);
 

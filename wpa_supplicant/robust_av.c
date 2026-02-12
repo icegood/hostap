@@ -352,7 +352,7 @@ int wpas_send_mscs_req(struct wpa_supplicant *wpa_s)
 	/* MSCS descriptor element */
 	wpas_populate_mscs_descriptor_ie(&wpa_s->robust_av, buf);
 
-	wpa_hexdump_buf(MSG_MSGDUMP, "MSCS Request", buf);
+	wpa_hexdump_buf("MSCS Request", buf);
 	ret = wpa_drv_send_action(wpa_s, wpa_s->assoc_freq, 0, wpa_s->bssid,
 				  wpa_s->own_addr, wpa_s->bssid,
 				  wpabuf_head(buf), wpabuf_len(buf), 0);
@@ -620,7 +620,7 @@ static int _wpa_send_scs_req(struct wpa_supplicant *wpa_s,
 			goto end;
 	}
 
-	wpa_hexdump_buf(MSG_DEBUG, "SCS Request", buf);
+	wpa_hexdump_buf("SCS Request", buf);
 	ret = wpa_drv_send_action(wpa_s, wpa_s->assoc_freq, 0, wpa_s->bssid,
 				  wpa_s->own_addr, wpa_s->bssid,
 				  wpabuf_head(buf), wpabuf_len(buf), 0);
@@ -1806,7 +1806,7 @@ int wpas_send_dscp_response(struct wpa_supplicant *wpa_s,
 		wpabuf_put_u8(buf, resp_data->policy[i].status);
 	}
 
-	wpa_hexdump_buf(MSG_MSGDUMP, "DSCP response frame: ", buf);
+	wpa_hexdump_buf("DSCP response frame: ", buf);
 	ret = wpa_drv_send_action(wpa_s, wpa_s->assoc_freq, 0, wpa_s->bssid,
 				  wpa_s->own_addr, wpa_s->bssid,
 				  wpabuf_head(buf), wpabuf_len(buf), 0);

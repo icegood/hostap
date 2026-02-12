@@ -204,7 +204,7 @@ static void rx_frame(struct wlantest *wt, const u8 *data, size_t len)
 	struct wlantest_sta *sta;
 	int to_ap;
 
-	wpa_hexdump(MSG_EXCESSIVE, "RX frame", data, len);
+	wpa_hexdump("RX frame", data, len);
 	if (len < 2)
 		return;
 
@@ -258,7 +258,7 @@ static void rx_frame(struct wlantest *wt, const u8 *data, size_t len)
 static void tx_status(struct wlantest *wt, const u8 *data, size_t len, int ack)
 {
 	wpa_printf(MSG_DEBUG, "TX status: ack=%d", ack);
-	wpa_hexdump(MSG_EXCESSIVE, "TX status frame", data, len);
+	wpa_hexdump("TX status frame", data, len);
 }
 
 
@@ -281,7 +281,7 @@ void wlantest_process(struct wlantest *wt, const u8 *data, size_t len)
 	if (wt->ethernet)
 		return;
 
-	wpa_hexdump(MSG_EXCESSIVE, "Process data", data, len);
+	wpa_hexdump("Process data", data, len);
 
 	if (ieee80211_radiotap_iterator_init(&iter, (void *) data, len, NULL)) {
 		add_note(wt, MSG_INFO, "Invalid radiotap frame");
@@ -357,7 +357,7 @@ void wlantest_process_prism(struct wlantest *wt, const u8 *data, size_t len)
 	size_t frame_len;
 	u32 hdrlen;
 
-	wpa_hexdump(MSG_EXCESSIVE, "Process data", data, len);
+	wpa_hexdump("Process data", data, len);
 
 	if (len < 8)
 		return;
@@ -390,7 +390,7 @@ void wlantest_process_prism(struct wlantest *wt, const u8 *data, size_t len)
 
 void wlantest_process_80211(struct wlantest *wt, const u8 *data, size_t len)
 {
-	wpa_hexdump(MSG_EXCESSIVE, "Process data", data, len);
+	wpa_hexdump("Process data", data, len);
 
 	if (wt->assume_fcs && len >= 4) {
 		const u8 *fcspos;

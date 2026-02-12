@@ -161,7 +161,7 @@ void sta_update_assoc(struct wlantest_sta *sta, struct ieee802_11_elems *elems)
 	}
 
 	if (elems->rsn_ie) {
-		wpa_hexdump(MSG_DEBUG, "RSN IE", elems->rsn_ie - 2,
+		wpa_hexdump("RSN IE", elems->rsn_ie - 2,
 			    elems->rsn_ie_len + 2);
 		os_memcpy(sta->rsnie, elems->rsn_ie - 2,
 			  elems->rsn_ie_len + 2);
@@ -171,7 +171,7 @@ void sta_update_assoc(struct wlantest_sta *sta, struct ieee802_11_elems *elems)
 				   MACSTR, MAC2STR(sta->addr));
 		}
 	} else if (elems->wpa_ie) {
-		wpa_hexdump(MSG_DEBUG, "WPA IE", elems->wpa_ie - 2,
+		wpa_hexdump("WPA IE", elems->wpa_ie - 2,
 			    elems->wpa_ie_len + 2);
 		os_memcpy(sta->rsnie, elems->wpa_ie - 2,
 			  elems->wpa_ie_len + 2);
@@ -319,9 +319,9 @@ void sta_new_ptk(struct wlantest *wt, struct wlantest_sta *sta,
 
 	add_note(wt, MSG_DEBUG, "Derived new PTK");
 	sta_copy_ptk(sta, ptk);
-	wpa_hexdump(MSG_DEBUG, "PTK:KCK", sta->ptk.kck, sta->ptk.kck_len);
-	wpa_hexdump(MSG_DEBUG, "PTK:KEK", sta->ptk.kek, sta->ptk.kek_len);
-	wpa_hexdump(MSG_DEBUG, "PTK:TK", sta->ptk.tk, sta->ptk.tk_len);
+	wpa_hexdump("PTK:KCK", sta->ptk.kck, sta->ptk.kck_len);
+	wpa_hexdump("PTK:KEK", sta->ptk.kek, sta->ptk.kek_len);
+	wpa_hexdump("PTK:TK", sta->ptk.tk, sta->ptk.tk_len);
 
 	dl_list_for_each(bss, &wt->bss, struct wlantest_bss, list) {
 		dl_list_for_each(osta, &bss->sta, struct wlantest_sta, list) {

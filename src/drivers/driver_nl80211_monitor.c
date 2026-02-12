@@ -36,12 +36,12 @@ static const struct sock_fprog msock_filter = {
 };
 
 
-static int add_monitor_filter(int s)
+static int add_monitor_filter(int s, void* log_ctx)
 {
 	if (setsockopt(s, SOL_SOCKET, SO_ATTACH_FILTER,
 		       &msock_filter, sizeof(msock_filter))) {
-		wpa_printf(MSG_ERROR, "nl80211: setsockopt(SO_ATTACH_FILTER) failed: %s",
-			   strerror(errno));
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			"setsockopt(SO_ATTACH_FILTER) failed: %s", strerror(errno));
 		return -1;
 	}
 
@@ -53,7 +53,7 @@ static void
 nl80211_remove_monitor_interface(struct wpa_driver_nl80211_data *drv,
 				 int ifidx, int sock)
 {
-	wpa_printf(MSG_DEBUG, "nl80211: Remove monitor interface");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Remove monitor interface");
 
 	if (ifidx >= 0)
 		nl80211_remove_iface(drv, ifidx);
@@ -88,7 +88,7 @@ static int nl80211_create_monitor_interface(struct wpa_driver_nl80211_data *drv,
 		ret = os_snprintf(buf, IFNAMSIZ, "mon.%s",
 				  drv->first_bss->ifname);
 		if (ret >= (int) sizeof(buf))
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
 				   "nl80211: Monitor interface name has been truncated to %s",
 				   buf);
 		else if (ret < 0)
@@ -111,19 +111,19 @@ static int nl80211_create_monitor_interface(struct wpa_driver_nl80211_data *drv,
 	ll.sll_ifindex = *ifidx;
 	*sock = socket(PF_PACKET, SOCK_RAW, htons(ETH_P_ALL));
 	if (*sock < 0) {
-		wpa_printf(MSG_ERROR, "nl80211: socket[PF_PACKET,SOCK_RAW] failed: %s",
+		hostapd_logger(get_log_context(drv), null, HOSTAPD_MODULE_NL80211, MSG_ERROR, "nl80211: socket[PF_PACKET,SOCK_RAW] failed: %s",
 			   strerror(errno));
 		goto error;
-	}
+	}`
 
-	if (add_monitor_filter(*sock)) {
-		wpa_printf(MSG_INFO, "Failed to set socket filter for monitor "
+	if (add_monitor_filter(*sock, drv->ctx)) {
+		hostapd_logger(get_log_context(drv), null, HOSTAPD_MODULE_NL80211, MSG_INFO, "Failed to set socket filter for monitor "
 			   "interface; do filtering in user space");
 		/* This works, but will cost in performance. */
 	}
 
 	if (bind(*sock, (struct sockaddr *) &ll, sizeof(ll)) < 0) {
-		wpa_printf(MSG_ERROR, "nl80211: monitor socket bind failed: %s",
+		hostapd_logger(get_log_context(drv), null, HOSTAPD_MODULE_NL80211, MSG_ERROR, "nl80211: monitor socket bind failed: %s",
 			   strerror(errno));
 		goto error;
 	}
@@ -131,7 +131,7 @@ static int nl80211_create_monitor_interface(struct wpa_driver_nl80211_data *drv,
 	optlen = sizeof(optval);
 	optval = 20;
 	if (setsockopt(*sock, SOL_SOCKET, SO_PRIORITY, &optval, optlen)) {
-		wpa_printf(MSG_ERROR, "nl80211: Failed to set socket priority: %s",
+		hostapd_logger(get_log_context(drv), null, HOSTAPD_MODULE_NL80211, MSG_ERROR, "nl80211: Failed to set socket priority: %s",
 			   strerror(errno));
 		goto error;
 	}
@@ -145,7 +145,7 @@ static int nl80211_create_monitor_interface(struct wpa_driver_nl80211_data *drv,
 
 static int _nl80211_send_monitor(int monitor_sock,
 				 const void *data, size_t len,
-				 int encrypt, int noack)
+				 int encrypt, int noack, void log_ctx)
 {
 	__u8 rtap_hdr[] = {
 		0x00, 0x00, /* radiotap version */
@@ -187,7 +187,7 @@ static int _nl80211_send_monitor(int monitor_sock,
 
 	res = sendmsg(monitor_sock, &msg, 0);
 	if (res < 0) {
-		wpa_printf(MSG_INFO, "nl80211: sendmsg: %s", strerror(errno));
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_INFO, "sendmsg: %s", strerror(errno));
 		return -1;
 	}
 	return 0;
@@ -205,7 +205,7 @@ int nl80211_send_monitor(struct wpa_driver_nl80211_data *drv,
 		return res;
 
 	res = _nl80211_send_monitor(sock, data, len, encrypt, noack);
-	nl80211_remove_monitor_interface(drv, ifidx, sock);
+	nl80211_remove_monitor_interface(drv, ifidx, sock, drv->ctx);
 	return res;
 }
 

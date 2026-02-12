@@ -190,9 +190,7 @@ static int ieee802_11_parse_vendor_specific(const u8 *pos, size_t elen,
 				return -1;
 			break;
 		default:
-			wpa_printf(MSG_EXCESSIVE, "Unknown Broadcom "
-				   "information element ignored "
-				   "(type=%d len=%lu)",
+			wpa_printf(MSG_MSGDUMP, "Unknown information element ignored (type=%d len=%lu)",
 				   pos[3], (unsigned long) elen);
 			return -1;
 		}
@@ -213,7 +211,7 @@ static int ieee802_11_parse_vendor_specific(const u8 *pos, size_t elen,
 		break;
 
 	default:
-		wpa_printf(MSG_EXCESSIVE, "unknown vendor specific "
+		wpa_printf(MSG_MSGDUMP, "unknown vendor specific "
 			   "information element ignored (vendor OUI "
 			   "%02x:%02x:%02x len=%lu)",
 			   pos[0], pos[1], pos[2], (unsigned long) elen);
@@ -700,7 +698,7 @@ static ParseRes __ieee802_11_parse_elems(const u8 *start, size_t len,
 			wpa_printf(MSG_DEBUG,
 				   "IEEE 802.11 element parse failed @%d",
 				   (int) (start + len - (const u8 *) elem));
-			wpa_hexdump(MSG_MSGDUMP, "IEs", start, len);
+			wpa_hexdump("IEs", start, len);
 		}
 		return ParseFailed;
 	}
@@ -2388,7 +2386,7 @@ int mb_ies_info_by_ies(struct mb_ies_info *info, const u8 *ies_buf,
 	}
 
 	if (!for_each_element_completed(elem, ies_buf, ies_len)) {
-		wpa_hexdump(MSG_DEBUG, "Truncated IEs", ies_buf, ies_len);
+		wpa_hexdump("Truncated IEs", ies_buf, ies_len);
 		return -1;
 	}
 
@@ -2694,7 +2692,7 @@ u16 check_multi_ap_ie(const u8 *multi_ap_ie, size_t multi_ap_len,
 		wpa_printf(MSG_DEBUG, "Multi AP IE parse failed @%d",
 			   (int) (multi_ap_ie + multi_ap_len -
 				  (const u8 *) elem));
-		wpa_hexdump(MSG_MSGDUMP, "IEs", multi_ap_ie, multi_ap_len);
+		wpa_hexdump("IEs", multi_ap_ie, multi_ap_len);
 	}
 
 	if (!ext_present) {

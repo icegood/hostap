@@ -49,7 +49,7 @@ void eap_sim_derive_mk(const u8 *identity, size_t identity_len,
 
 	/* MK = SHA1(Identity|n*Kc|NONCE_MT|Version List|Selected Version) */
 	sha1_vector(5, addr, len, mk);
-	wpa_hexdump_key(MSG_DEBUG, "EAP-SIM: MK", mk, EAP_SIM_MK_LEN);
+	wpa_hexdump_key("EAP-SIM: MK", mk, EAP_SIM_MK_LEN);
 }
 
 
@@ -68,9 +68,9 @@ void eap_aka_derive_mk(const u8 *identity, size_t identity_len,
 
 	/* MK = SHA1(Identity|IK|CK) */
 	sha1_vector(3, addr, len, mk);
-	wpa_hexdump_key(MSG_DEBUG, "EAP-AKA: IK", ik, EAP_AKA_IK_LEN);
-	wpa_hexdump_key(MSG_DEBUG, "EAP-AKA: CK", ck, EAP_AKA_CK_LEN);
-	wpa_hexdump_key(MSG_DEBUG, "EAP-AKA: MK", mk, EAP_SIM_MK_LEN);
+	wpa_hexdump_key("EAP-AKA: IK", ik, EAP_AKA_IK_LEN);
+	wpa_hexdump_key("EAP-AKA: CK", ck, EAP_AKA_CK_LEN);
+	wpa_hexdump_key("EAP-AKA: MK", mk, EAP_SIM_MK_LEN);
 }
 
 
@@ -91,13 +91,13 @@ int eap_sim_derive_keys(const u8 *mk, u8 *k_encr, u8 *k_aut, u8 *msk, u8 *emsk)
 	pos += EAP_SIM_KEYING_DATA_LEN;
 	os_memcpy(emsk, pos, EAP_EMSK_LEN);
 
-	wpa_hexdump_key(MSG_DEBUG, "EAP-SIM: K_encr",
+	wpa_hexdump_key("EAP-SIM: K_encr",
 			k_encr, EAP_SIM_K_ENCR_LEN);
-	wpa_hexdump_key(MSG_DEBUG, "EAP-SIM: K_aut",
+	wpa_hexdump_key("EAP-SIM: K_aut",
 			k_aut, EAP_SIM_K_AUT_LEN);
-	wpa_hexdump_key(MSG_DEBUG, "EAP-SIM: keying material (MSK)",
+	wpa_hexdump_key("EAP-SIM: keying material (MSK)",
 			msk, EAP_SIM_KEYING_DATA_LEN);
-	wpa_hexdump_key(MSG_DEBUG, "EAP-SIM: EMSK", emsk, EAP_EMSK_LEN);
+	wpa_hexdump_key("EAP-SIM: EMSK", emsk, EAP_EMSK_LEN);
 	os_memset(buf, 0, sizeof(buf));
 
 	return 0;
@@ -132,16 +132,16 @@ int eap_sim_derive_keys_reauth(u16 _counter,
 	WPA_PUT_BE16(counter, _counter);
 
 	wpa_printf(MSG_DEBUG, "EAP-SIM: Deriving keying data from reauth");
-	wpa_hexdump_ascii(MSG_DEBUG, "EAP-SIM: Identity",
+	wpa_hexdump_ascii("EAP-SIM: Identity",
 			  identity, identity_len);
-	wpa_hexdump(MSG_DEBUG, "EAP-SIM: counter", counter, 2);
-	wpa_hexdump(MSG_DEBUG, "EAP-SIM: NONCE_S", nonce_s,
+	wpa_hexdump("EAP-SIM: counter", counter, 2);
+	wpa_hexdump("EAP-SIM: NONCE_S", nonce_s,
 		    EAP_SIM_NONCE_S_LEN);
-	wpa_hexdump_key(MSG_DEBUG, "EAP-SIM: MK", mk, EAP_SIM_MK_LEN);
+	wpa_hexdump_key("EAP-SIM: MK", mk, EAP_SIM_MK_LEN);
 
 	/* XKEY' = SHA1(Identity|counter|NONCE_S|MK) */
 	sha1_vector(4, addr, len, xkey);
-	wpa_hexdump(MSG_DEBUG, "EAP-SIM: XKEY'", xkey, SHA1_MAC_LEN);
+	wpa_hexdump("EAP-SIM: XKEY'", xkey, SHA1_MAC_LEN);
 
 	if (eap_sim_prf(xkey, buf, sizeof(buf)) < 0) {
 		wpa_printf(MSG_ERROR, "EAP-SIM: Failed to derive keys");
@@ -149,12 +149,12 @@ int eap_sim_derive_keys_reauth(u16 _counter,
 	}
 	if (msk) {
 		os_memcpy(msk, buf, EAP_SIM_KEYING_DATA_LEN);
-		wpa_hexdump(MSG_DEBUG, "EAP-SIM: keying material (MSK)",
+		wpa_hexdump("EAP-SIM: keying material (MSK)",
 			    msk, EAP_SIM_KEYING_DATA_LEN);
 	}
 	if (emsk) {
 		os_memcpy(emsk, buf + EAP_SIM_KEYING_DATA_LEN, EAP_EMSK_LEN);
-		wpa_hexdump(MSG_DEBUG, "EAP-SIM: EMSK", emsk, EAP_EMSK_LEN);
+		wpa_hexdump("EAP-SIM: EMSK", emsk, EAP_EMSK_LEN);
 	}
 	os_memset(buf, 0, sizeof(buf));
 
@@ -186,14 +186,14 @@ int eap_sim_verify_mac(const u8 *k_aut, const struct wpabuf *req,
 
 	/* HMAC-SHA1-128 */
 	os_memset(tmp + (mac - wpabuf_head_u8(req)), 0, EAP_SIM_MAC_LEN);
-	wpa_hexdump(MSG_MSGDUMP, "EAP-SIM: Verify MAC - msg",
+	wpa_hexdump("EAP-SIM: Verify MAC - msg",
 		    tmp, wpabuf_len(req));
-	wpa_hexdump(MSG_MSGDUMP, "EAP-SIM: Verify MAC - extra data",
+	wpa_hexdump("EAP-SIM: Verify MAC - extra data",
 		    extra, extra_len);
-	wpa_hexdump_key(MSG_MSGDUMP, "EAP-SIM: Verify MAC - K_aut",
+	wpa_hexdump_key("EAP-SIM: Verify MAC - K_aut",
 			k_aut, EAP_SIM_K_AUT_LEN);
 	hmac_sha1_vector(k_aut, EAP_SIM_K_AUT_LEN, 2, addr, len, hmac);
-	wpa_hexdump(MSG_MSGDUMP, "EAP-SIM: Verify MAC: MAC",
+	wpa_hexdump("EAP-SIM: Verify MAC: MAC",
 		    hmac, EAP_SIM_MAC_LEN);
 	os_free(tmp);
 
@@ -215,14 +215,14 @@ void eap_sim_add_mac(const u8 *k_aut, const u8 *msg, size_t msg_len, u8 *mac,
 
 	/* HMAC-SHA1-128 */
 	os_memset(mac, 0, EAP_SIM_MAC_LEN);
-	wpa_hexdump(MSG_MSGDUMP, "EAP-SIM: Add MAC - msg", msg, msg_len);
-	wpa_hexdump(MSG_MSGDUMP, "EAP-SIM: Add MAC - extra data",
+	wpa_hexdump("EAP-SIM: Add MAC - msg", msg, msg_len);
+	wpa_hexdump("EAP-SIM: Add MAC - extra data",
 		    extra, extra_len);
-	wpa_hexdump_key(MSG_MSGDUMP, "EAP-SIM: Add MAC - K_aut",
+	wpa_hexdump_key("EAP-SIM: Add MAC - K_aut",
 			k_aut, EAP_SIM_K_AUT_LEN);
 	hmac_sha1_vector(k_aut, EAP_SIM_K_AUT_LEN, 2, addr, len, hmac);
 	os_memcpy(mac, hmac, EAP_SIM_MAC_LEN);
-	wpa_hexdump(MSG_MSGDUMP, "EAP-SIM: Add MAC: MAC",
+	wpa_hexdump("EAP-SIM: Add MAC: MAC",
 		    mac, EAP_SIM_MAC_LEN);
 }
 
@@ -298,26 +298,26 @@ void eap_aka_prime_derive_keys(const u8 *identity, size_t identity_len,
 
 	pos = keys;
 	os_memcpy(k_encr, pos, EAP_SIM_K_ENCR_LEN);
-	wpa_hexdump_key(MSG_DEBUG, "EAP-AKA': K_encr",
+	wpa_hexdump_key("EAP-AKA': K_encr",
 			k_encr, EAP_SIM_K_ENCR_LEN);
 	pos += EAP_SIM_K_ENCR_LEN;
 
 	os_memcpy(k_aut, pos, EAP_AKA_PRIME_K_AUT_LEN);
-	wpa_hexdump_key(MSG_DEBUG, "EAP-AKA': K_aut",
+	wpa_hexdump_key("EAP-AKA': K_aut",
 			k_aut, EAP_AKA_PRIME_K_AUT_LEN);
 	pos += EAP_AKA_PRIME_K_AUT_LEN;
 
 	os_memcpy(k_re, pos, EAP_AKA_PRIME_K_RE_LEN);
-	wpa_hexdump_key(MSG_DEBUG, "EAP-AKA': K_re",
+	wpa_hexdump_key("EAP-AKA': K_re",
 			k_re, EAP_AKA_PRIME_K_RE_LEN);
 	pos += EAP_AKA_PRIME_K_RE_LEN;
 
 	os_memcpy(msk, pos, EAP_MSK_LEN);
-	wpa_hexdump_key(MSG_DEBUG, "EAP-AKA': MSK", msk, EAP_MSK_LEN);
+	wpa_hexdump_key("EAP-AKA': MSK", msk, EAP_MSK_LEN);
 	pos += EAP_MSK_LEN;
 
 	os_memcpy(emsk, pos, EAP_EMSK_LEN);
-	wpa_hexdump_key(MSG_DEBUG, "EAP-AKA': EMSK", emsk, EAP_EMSK_LEN);
+	wpa_hexdump_key("EAP-AKA': EMSK", emsk, EAP_EMSK_LEN);
 }
 
 
@@ -344,11 +344,11 @@ int eap_aka_prime_derive_keys_reauth(const u8 *k_re, u16 counter,
 
 	pos = keys;
 	os_memcpy(msk, pos, EAP_MSK_LEN);
-	wpa_hexdump_key(MSG_DEBUG, "EAP-AKA': MSK", msk, EAP_MSK_LEN);
+	wpa_hexdump_key("EAP-AKA': MSK", msk, EAP_MSK_LEN);
 	pos += EAP_MSK_LEN;
 
 	os_memcpy(emsk, pos, EAP_EMSK_LEN);
-	wpa_hexdump_key(MSG_DEBUG, "EAP-AKA': EMSK", emsk, EAP_EMSK_LEN);
+	wpa_hexdump_key("EAP-AKA': EMSK", emsk, EAP_EMSK_LEN);
 
 	os_memset(keys, 0, sizeof(keys));
 
@@ -380,14 +380,14 @@ int eap_sim_verify_mac_sha256(const u8 *k_aut, const struct wpabuf *req,
 
 	/* HMAC-SHA-256-128 */
 	os_memset(tmp + (mac - wpabuf_head_u8(req)), 0, EAP_SIM_MAC_LEN);
-	wpa_hexdump(MSG_MSGDUMP, "EAP-AKA': Verify MAC - msg",
+	wpa_hexdump("EAP-AKA': Verify MAC - msg",
 		    tmp, wpabuf_len(req));
-	wpa_hexdump(MSG_MSGDUMP, "EAP-AKA': Verify MAC - extra data",
+	wpa_hexdump("EAP-AKA': Verify MAC - extra data",
 		    extra, extra_len);
-	wpa_hexdump_key(MSG_MSGDUMP, "EAP-AKA': Verify MAC - K_aut",
+	wpa_hexdump_key("EAP-AKA': Verify MAC - K_aut",
 			k_aut, EAP_AKA_PRIME_K_AUT_LEN);
 	hmac_sha256_vector(k_aut, EAP_AKA_PRIME_K_AUT_LEN, 2, addr, len, hmac);
-	wpa_hexdump(MSG_MSGDUMP, "EAP-AKA': Verify MAC: MAC",
+	wpa_hexdump("EAP-AKA': Verify MAC: MAC",
 		    hmac, EAP_SIM_MAC_LEN);
 	os_free(tmp);
 
@@ -409,14 +409,14 @@ void eap_sim_add_mac_sha256(const u8 *k_aut, const u8 *msg, size_t msg_len,
 
 	/* HMAC-SHA-256-128 */
 	os_memset(mac, 0, EAP_SIM_MAC_LEN);
-	wpa_hexdump(MSG_MSGDUMP, "EAP-AKA': Add MAC - msg", msg, msg_len);
-	wpa_hexdump(MSG_MSGDUMP, "EAP-AKA': Add MAC - extra data",
+	wpa_hexdump("EAP-AKA': Add MAC - msg", msg, msg_len);
+	wpa_hexdump("EAP-AKA': Add MAC - extra data",
 		    extra, extra_len);
-	wpa_hexdump_key(MSG_MSGDUMP, "EAP-AKA': Add MAC - K_aut",
+	wpa_hexdump_key("EAP-AKA': Add MAC - K_aut",
 			k_aut, EAP_AKA_PRIME_K_AUT_LEN);
 	hmac_sha256_vector(k_aut, EAP_AKA_PRIME_K_AUT_LEN, 2, addr, len, hmac);
 	os_memcpy(mac, hmac, EAP_SIM_MAC_LEN);
-	wpa_hexdump(MSG_MSGDUMP, "EAP-AKA': Add MAC: MAC",
+	wpa_hexdump("EAP-AKA': Add MAC: MAC",
 		    mac, EAP_SIM_MAC_LEN);
 }
 
@@ -455,16 +455,16 @@ void eap_aka_prime_derive_ck_ik_prime(u8 *ck, u8 *ik, const u8 *sqn_ak,
 	fc = 0x20;
 
 	wpa_printf(MSG_DEBUG, "EAP-AKA': Derive (CK',IK') from (CK,IK)");
-	wpa_hexdump_key(MSG_DEBUG, "EAP-AKA': CK", ck, EAP_AKA_CK_LEN);
-	wpa_hexdump_key(MSG_DEBUG, "EAP-AKA': IK", ik, EAP_AKA_IK_LEN);
+	wpa_hexdump_key("EAP-AKA': CK", ck, EAP_AKA_CK_LEN);
+	wpa_hexdump_key("EAP-AKA': IK", ik, EAP_AKA_IK_LEN);
 	wpa_printf(MSG_DEBUG, "EAP-AKA': FC = 0x%x", fc);
-	wpa_hexdump_ascii(MSG_DEBUG, "EAP-AKA': P0 = Access network identity",
+	wpa_hexdump_ascii("EAP-AKA': P0 = Access network identity",
 			  network_name, network_name_len);
-	wpa_hexdump(MSG_DEBUG, "EAP-AKA': P1 = SQN xor AK", sqn_ak, 6);
+	wpa_hexdump("EAP-AKA': P1 = SQN xor AK", sqn_ak, 6);
 
 	os_memcpy(key, ck, EAP_AKA_CK_LEN);
 	os_memcpy(key + EAP_AKA_CK_LEN, ik, EAP_AKA_IK_LEN);
-	wpa_hexdump_key(MSG_DEBUG, "EAP-AKA': Key = CK || IK",
+	wpa_hexdump_key("EAP-AKA': Key = CK || IK",
 			key, sizeof(key));
 
 	addr[0] = &fc;
@@ -481,13 +481,13 @@ void eap_aka_prime_derive_ck_ik_prime(u8 *ck, u8 *ik, const u8 *sqn_ak,
 	len[4] = 2;
 
 	hmac_sha256_vector(key, sizeof(key), 5, addr, len, hash);
-	wpa_hexdump_key(MSG_DEBUG, "EAP-AKA': KDF output (CK' || IK')",
+	wpa_hexdump_key("EAP-AKA': KDF output (CK' || IK')",
 			hash, sizeof(hash));
 
 	os_memcpy(ck, hash, EAP_AKA_CK_LEN);
 	os_memcpy(ik, hash + EAP_AKA_CK_LEN, EAP_AKA_IK_LEN);
-	wpa_hexdump_key(MSG_DEBUG, "EAP-AKA': CK'", ck, EAP_AKA_CK_LEN);
-	wpa_hexdump_key(MSG_DEBUG, "EAP-AKA': IK'", ik, EAP_AKA_IK_LEN);
+	wpa_hexdump_key("EAP-AKA': CK'", ck, EAP_AKA_CK_LEN);
+	wpa_hexdump_key("EAP-AKA': IK'", ik, EAP_AKA_IK_LEN);
 }
 #endif /* EAP_AKA_PRIME || EAP_SERVER_AKA_PRIME */
 
@@ -524,7 +524,7 @@ int eap_sim_parse_attr(const u8 *start, const u8 *end,
 		}
 		apos = pos + 2;
 		alen = pos[1] * 4 - 2;
-		wpa_hexdump(MSG_MSGDUMP, "EAP-SIM: Attribute data",
+		wpa_hexdump("EAP-SIM: Attribute data",
 			    apos, alen);
 
 		switch (pos[0]) {
@@ -571,7 +571,7 @@ int eap_sim_parse_attr(const u8 *start, const u8 *end,
 					wpa_printf(MSG_INFO, "EAP-SIM: (encr) "
 						   "AT_PADDING used a non-zero"
 						   " padding byte");
-					wpa_hexdump(MSG_DEBUG, "EAP-SIM: "
+					wpa_hexdump("EAP-SIM: "
 						    "(encr) padding bytes",
 						    apos + 2, alen - 2);
 					return -1;
@@ -954,7 +954,7 @@ u8 * eap_sim_parse_encr(const u8 *k_encr, const u8 *encr_data,
 		return NULL;
 	}
 #endif /* TEST_FUZZ */
-	wpa_hexdump(MSG_MSGDUMP, "EAP-SIM: Decrypted AT_ENCR_DATA",
+	wpa_hexdump("EAP-SIM: Decrypted AT_ENCR_DATA",
 		    decrypted, encr_data_len);
 
 	if (eap_sim_parse_attr(decrypted, decrypted + encr_data_len, attr,

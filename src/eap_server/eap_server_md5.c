@@ -64,7 +64,7 @@ static struct wpabuf * eap_md5_buildReq(struct eap_sm *sm, void *priv, u8 id)
 
 	wpabuf_put_u8(req, CHALLENGE_LEN);
 	wpabuf_put_data(req, data->challenge, CHALLENGE_LEN);
-	wpa_hexdump(MSG_MSGDUMP, "EAP-MD5: Challenge", data->challenge,
+	wpa_hexdump("EAP-MD5: Challenge", data->challenge,
 		    CHALLENGE_LEN);
 
 	data->state = CONTINUE;
@@ -116,7 +116,7 @@ static void eap_md5_process(struct eap_sm *sm, void *priv,
 		return; /* Should not happen - frame already validated */
 
 	pos++; /* Skip response len */
-	wpa_hexdump(MSG_MSGDUMP, "EAP-MD5: Response", pos, CHAP_MD5_LEN);
+	wpa_hexdump("EAP-MD5: Response", pos, CHAP_MD5_LEN);
 
 	id = eap_get_id(respData);
 	if (chap_md5(id, sm->user->password, sm->user->password_len,

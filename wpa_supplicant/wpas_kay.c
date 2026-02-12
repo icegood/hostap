@@ -344,7 +344,7 @@ void * ieee802_1x_notify_create_actor(struct wpa_supplicant *wpa_s,
 			   "IEEE 802.1X: Deriving CAK failed");
 		goto fail;
 	}
-	wpa_hexdump_key(MSG_DEBUG, "Derived CAK", cak->key, cak->len);
+	wpa_hexdump_key("Derived CAK", cak->key, cak->len);
 
 	/* Derive CKN from MSK */
 	ckn->len = DEFAULT_CKN_LEN;
@@ -354,7 +354,7 @@ void * ieee802_1x_notify_create_actor(struct wpa_supplicant *wpa_s,
 			   "IEEE 802.1X: Deriving CKN failed");
 		goto fail;
 	}
-	wpa_hexdump(MSG_DEBUG, "Derived CKN", ckn->name, ckn->len);
+	wpa_hexdump("Derived CKN", ckn->name, ckn->len);
 
 	res = ieee802_1x_kay_create_mka(wpa_s->kay, ckn, cak, 0,
 					EAP_EXCHANGE, false);

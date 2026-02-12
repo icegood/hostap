@@ -213,21 +213,21 @@ static struct wpabuf * eap_sake_process_challenge(struct eap_sm *sm,
 	}
 
 	os_memcpy(data->rand_s, attr.rand_s, EAP_SAKE_RAND_LEN);
-	wpa_hexdump(MSG_MSGDUMP, "EAP-SAKE: RAND_S (server rand)",
+	wpa_hexdump("EAP-SAKE: RAND_S (server rand)",
 		    data->rand_s, EAP_SAKE_RAND_LEN);
 
 	if (random_get_bytes(data->rand_p, EAP_SAKE_RAND_LEN)) {
 		wpa_printf(MSG_ERROR, "EAP-SAKE: Failed to get random data");
 		return NULL;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "EAP-SAKE: RAND_P (peer rand)",
+	wpa_hexdump("EAP-SAKE: RAND_P (peer rand)",
 		    data->rand_p, EAP_SAKE_RAND_LEN);
 
 	os_free(data->serverid);
 	data->serverid = NULL;
 	data->serverid_len = 0;
 	if (attr.serverid) {
-		wpa_hexdump_ascii(MSG_MSGDUMP, "EAP-SAKE: SERVERID",
+		wpa_hexdump_ascii("EAP-SAKE: SERVERID",
 				  attr.serverid, attr.serverid_len);
 		data->serverid = os_memdup(attr.serverid, attr.serverid_len);
 		if (data->serverid == NULL)
@@ -393,7 +393,7 @@ static struct wpabuf * eap_sake_process(struct eap_sm *sm, void *priv,
 
 	wpa_printf(MSG_DEBUG, "EAP-SAKE: Received frame: subtype %d "
 		   "session_id %d", subtype, session_id);
-	wpa_hexdump(MSG_DEBUG, "EAP-SAKE: Received attributes",
+	wpa_hexdump("EAP-SAKE: Received attributes",
 		    pos, end - pos);
 
 	if (data->session_id_set && data->session_id != session_id) {
@@ -477,7 +477,7 @@ static u8 * eap_sake_get_session_id(struct eap_sm *sm, void *priv, size_t *len)
 	id[0] = EAP_TYPE_SAKE;
 	os_memcpy(id + 1, data->rand_s, EAP_SAKE_RAND_LEN);
 	os_memcpy(id + 1 + EAP_SAKE_RAND_LEN, data->rand_s, EAP_SAKE_RAND_LEN);
-	wpa_hexdump(MSG_DEBUG, "EAP-SAKE: Derived Session-Id", id, *len);
+	wpa_hexdump("EAP-SAKE: Derived Session-Id", id, *len);
 
 	return id;
 }

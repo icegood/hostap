@@ -2962,8 +2962,8 @@ void crypto_ec_point_debug_print(const struct crypto_ec *e,
 	if (crypto_ec_point_to_bin(ee, p, x, y) == 0) {
 		if (title)
 			wpa_printf(MSG_DEBUG, "%s", title);
-		wpa_hexdump(MSG_DEBUG, "x:", x, len);
-		wpa_hexdump(MSG_DEBUG, "y:", y, len);
+		wpa_hexdump("x:", x, len);
+		wpa_hexdump("y:", y, len);
 	}
 }
 #endif

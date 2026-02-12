@@ -153,7 +153,7 @@ static int eap_teap_derive_msk(struct eap_teap_data *data)
 {
 	wpa_printf(MSG_DEBUG, "EAP-TEAP: Derive MSK/EMSK (n=%d)",
 		   data->simck_idx);
-	wpa_hexdump(MSG_DEBUG, "EAP-TEAP: S-IMCK[n]", data->simck,
+	wpa_hexdump("EAP-TEAP: S-IMCK[n]", data->simck,
 		    EAP_TEAP_SIMCK_LEN);
 
 	if (eap_teap_derive_eap_msk(data->tls_cs, data->simck,
@@ -177,7 +177,7 @@ static int eap_teap_derive_key_auth(struct eap_sm *sm,
 					data->simck, EAP_TEAP_SIMCK_LEN);
 	if (res)
 		return res;
-	wpa_hexdump_key(MSG_DEBUG,
+	wpa_hexdump_key(
 			"EAP-TEAP: session_key_seed (S-IMCK[0])",
 			data->simck, EAP_TEAP_SIMCK_LEN);
 	os_memcpy(data->simck_msk, data->simck, EAP_TEAP_SIMCK_LEN);
@@ -451,7 +451,7 @@ static struct wpabuf * eap_teap_process_basic_auth_req(
 	size_t identity_len, password_len, plen;
 	struct wpabuf *resp;
 
-	wpa_hexdump_ascii(MSG_DEBUG, "EAP-TEAP: Basic-Password-Auth-Req prompt",
+	wpa_hexdump_ascii("EAP-TEAP: Basic-Password-Auth-Req prompt",
 			  basic_auth_req, basic_auth_req_len);
 	/* TODO: send over control interface */
 
@@ -473,7 +473,7 @@ static struct wpabuf * eap_teap_process_basic_auth_req(
 	wpabuf_put_data(resp, identity, identity_len);
 	wpabuf_put_u8(resp, password_len);
 	wpabuf_put_data(resp, password, password_len);
-	wpa_hexdump_buf_key(MSG_DEBUG, "EAP-TEAP: Basic-Password-Auth-Resp",
+	wpa_hexdump_buf_key("EAP-TEAP: Basic-Password-Auth-Resp",
 			    resp);
 	if (req_id_type)
 		resp = eap_teap_add_identity_type(sm, resp);
@@ -498,11 +498,11 @@ eap_teap_validate_crypto_binding(struct eap_teap_data *data,
 	wpa_printf(MSG_DEBUG,
 		   "EAP-TEAP: Crypto-Binding TLV: Version %u Received Version %u Flags %u Sub-Type %u",
 		   cb->version, cb->received_version, flags, subtype);
-	wpa_hexdump(MSG_MSGDUMP, "EAP-TEAP: Nonce",
+	wpa_hexdump("EAP-TEAP: Nonce",
 		    cb->nonce, sizeof(cb->nonce));
-	wpa_hexdump(MSG_MSGDUMP, "EAP-TEAP: EMSK Compound MAC",
+	wpa_hexdump("EAP-TEAP: EMSK Compound MAC",
 		    cb->emsk_compound_mac, sizeof(cb->emsk_compound_mac));
-	wpa_hexdump(MSG_MSGDUMP, "EAP-TEAP: MSK Compound MAC",
+	wpa_hexdump("EAP-TEAP: MSK Compound MAC",
 		    cb->msk_compound_mac, sizeof(cb->msk_compound_mac));
 
 	if (cb->version != EAP_TEAP_VERSION ||
@@ -566,11 +566,11 @@ static int eap_teap_write_crypto_binding(
 	wpa_printf(MSG_DEBUG,
 		   "EAP-TEAP: Reply Crypto-Binding TLV: Version %u Received Version %u Flags %u SubType %u",
 		   rbind->version, rbind->received_version, flags, subtype);
-	wpa_hexdump(MSG_MSGDUMP, "EAP-TEAP: Nonce",
+	wpa_hexdump("EAP-TEAP: Nonce",
 		    rbind->nonce, sizeof(rbind->nonce));
-	wpa_hexdump(MSG_MSGDUMP, "EAP-TEAP: EMSK Compound MAC",
+	wpa_hexdump("EAP-TEAP: EMSK Compound MAC",
 		    rbind->emsk_compound_mac, sizeof(rbind->emsk_compound_mac));
-	wpa_hexdump(MSG_MSGDUMP, "EAP-TEAP: MSK Compound MAC",
+	wpa_hexdump("EAP-TEAP: MSK Compound MAC",
 		    rbind->msk_compound_mac, sizeof(rbind->msk_compound_mac));
 
 	return 0;
@@ -674,7 +674,7 @@ static int eap_teap_session_id(struct eap_teap_data *data)
 	}
 
 	data->id_len = 1 + res;
-	wpa_hexdump(MSG_DEBUG, "EAP-TEAP: Derived Session-Id",
+	wpa_hexdump("EAP-TEAP: Derived Session-Id",
 		    data->session_id, data->id_len);
 	return 0;
 }
@@ -717,9 +717,9 @@ static struct wpabuf * eap_teap_process_crypto_binding(
 			return NULL;
 		res = os_memcmp_const(msk_compound_mac, cb->msk_compound_mac,
 				      EAP_TEAP_COMPOUND_MAC_LEN);
-		wpa_hexdump(MSG_MSGDUMP, "EAP-TEAP: Received MSK Compound MAC",
+		wpa_hexdump("EAP-TEAP: Received MSK Compound MAC",
 			    cb->msk_compound_mac, EAP_TEAP_COMPOUND_MAC_LEN);
-		wpa_hexdump(MSG_MSGDUMP,
+		wpa_hexdump(
 			    "EAP-TEAP: Calculated MSK Compound MAC",
 			    msk_compound_mac, EAP_TEAP_COMPOUND_MAC_LEN);
 		if (res != 0) {
@@ -739,9 +739,9 @@ static struct wpabuf * eap_teap_process_crypto_binding(
 			return NULL;
 		res = os_memcmp_const(emsk_compound_mac, cb->emsk_compound_mac,
 				      EAP_TEAP_COMPOUND_MAC_LEN);
-		wpa_hexdump(MSG_MSGDUMP, "EAP-TEAP: Received EMSK Compound MAC",
+		wpa_hexdump("EAP-TEAP: Received EMSK Compound MAC",
 			    cb->emsk_compound_mac, EAP_TEAP_COMPOUND_MAC_LEN);
-		wpa_hexdump(MSG_MSGDUMP,
+		wpa_hexdump(
 			    "EAP-TEAP: Calculated EMSK Compound MAC",
 			    emsk_compound_mac, EAP_TEAP_COMPOUND_MAC_LEN);
 		if (res != 0) {
@@ -774,7 +774,7 @@ static struct wpabuf * eap_teap_process_crypto_binding(
 	} else {
 		return NULL;
 	}
-	wpa_hexdump_key(MSG_DEBUG, "EAP-TEAP: Selected S-IMCK[j]",
+	wpa_hexdump_key("EAP-TEAP: Selected S-IMCK[j]",
 			data->simck, EAP_TEAP_SIMCK_LEN);
 
 	len = sizeof(struct teap_tlv_crypto_binding);
@@ -1065,7 +1065,7 @@ send_resp:
 	if (!resp)
 		return 0;
 
-	wpa_hexdump_buf(MSG_DEBUG, "EAP-TEAP: Encrypting Phase 2 data", resp);
+	wpa_hexdump_buf("EAP-TEAP: Encrypting Phase 2 data", resp);
 	if (eap_peer_tls_encrypt(sm, &data->ssl, EAP_TYPE_TEAP,
 				 data->teap_version, identifier,
 				 resp, out_data)) {
@@ -1122,7 +1122,7 @@ static int eap_teap_decrypt(struct eap_sm *sm, struct eap_teap_data *data,
 		return res;
 
 continue_req:
-	wpa_hexdump_buf(MSG_MSGDUMP, "EAP-TEAP: Decrypted Phase 2 TLV(s)",
+	wpa_hexdump_buf("EAP-TEAP: Decrypted Phase 2 TLV(s)",
 			in_decrypted);
 
 	if (wpabuf_len(in_decrypted) < 4) {
@@ -1166,7 +1166,7 @@ static int eap_teap_process_start(struct eap_sm *sm,
 		data->teap_version = data->received_version;
 	wpa_printf(MSG_DEBUG, "EAP-TEAP: Using TEAP version %d",
 		   data->teap_version);
-	wpa_hexdump(MSG_MSGDUMP, "EAP-TEAP: Start message payload", pos, left);
+	wpa_hexdump("EAP-TEAP: Start message payload", pos, left);
 
 	/* Parse Authority-ID TLV from Outer TLVs, if present */
 	if (flags & EAP_TEAP_FLAGS_OUTER_TLV_LEN) {
@@ -1192,7 +1192,7 @@ static int eap_teap_process_start(struct eap_sm *sm,
 
 		outer_pos = pos + left - outer_tlv_len;
 		outer_end = outer_pos + outer_tlv_len;
-		wpa_hexdump(MSG_MSGDUMP, "EAP-TEAP: Start message Outer TLVs",
+		wpa_hexdump("EAP-TEAP: Start message Outer TLVs",
 			    outer_pos, outer_tlv_len);
 		wpabuf_free(data->server_outer_tlvs);
 		data->server_outer_tlvs = wpabuf_alloc_copy(outer_pos,
@@ -1201,7 +1201,7 @@ static int eap_teap_process_start(struct eap_sm *sm,
 			return -1;
 		left -= outer_tlv_len;
 		if (left > 0) {
-			wpa_hexdump(MSG_INFO,
+			wpa_hexdump(
 				    "EAP-TEAP: Unexpected TLS Data in Start message",
 				    pos, left);
 			return -1;
@@ -1232,7 +1232,7 @@ static int eap_teap_process_start(struct eap_sm *sm,
 				return -1;
 			}
 			if (tlv_type == TEAP_TLV_AUTHORITY_ID) {
-				wpa_hexdump(MSG_DEBUG, "EAP-TEAP: Authority-ID",
+				wpa_hexdump("EAP-TEAP: Authority-ID",
 					    outer_pos, tlv_len);
 				if (a_id) {
 					wpa_printf(MSG_INFO,
@@ -1248,7 +1248,7 @@ static int eap_teap_process_start(struct eap_sm *sm,
 			outer_pos += tlv_len;
 		}
 	} else if (left > 0) {
-		wpa_hexdump(MSG_INFO,
+		wpa_hexdump(
 			    "EAP-TEAP: Unexpected TLS Data in Start message",
 			    pos, left);
 		return -1;
@@ -1278,10 +1278,10 @@ static struct wpabuf * eap_teap_add_stub_outer_tlvs(struct eap_teap_data *data,
 	wpabuf_put_be16(data->peer_outer_tlvs, TEAP_TLV_VENDOR_SPECIFIC);
 	wpabuf_put_be16(data->peer_outer_tlvs, 4);
 	wpabuf_put_be32(data->peer_outer_tlvs, EAP_VENDOR_HOSTAP);
-	wpa_hexdump_buf(MSG_DEBUG, "EAP-TEAP: TESTING - Add stub Outer TLVs",
+	wpa_hexdump_buf("EAP-TEAP: TESTING - Add stub Outer TLVs",
 			data->peer_outer_tlvs);
 
-	wpa_hexdump_buf(MSG_DEBUG,
+	wpa_hexdump_buf(
 			"EAP-TEAP: TEAP/Start response before modification",
 			resp);
 	resp2 = wpabuf_alloc(wpabuf_len(resp) + 4 +
@@ -1317,7 +1317,7 @@ static struct wpabuf * eap_teap_add_stub_outer_tlvs(struct eap_teap_data *data,
 	wpabuf_put_buf(resp2, data->peer_outer_tlvs); /* Outer TLVs */
 
 	wpabuf_free(resp);
-	wpa_hexdump_buf(MSG_DEBUG,
+	wpa_hexdump_buf(
 			"EAP-TEAP: TEAP/Start response after modification",
 			resp2);
 	return resp2;

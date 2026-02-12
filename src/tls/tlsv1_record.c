@@ -228,7 +228,7 @@ int tlsv1_record_send(struct tlsv1_record_layer *rl, u8 content_type, u8 *buf,
 				   "to calculate HMAC");
 			return -1;
 		}
-		wpa_hexdump(MSG_MSGDUMP, "TLSv1: Record Layer - Write HMAC",
+		wpa_hexdump("TLSv1: Record Layer - Write HMAC",
 			    pos, clen);
 		pos += clen;
 		if (rl->iv_size) {
@@ -290,7 +290,7 @@ int tlsv1_record_receive(struct tlsv1_record_layer *rl,
 		wpa_printf(MSG_DEBUG, "TLSv1: Too short record (in_len=%lu) - "
 			   "need more data",
 			   (unsigned long) in_len);
-		wpa_hexdump(MSG_MSGDUMP, "TLSv1: Record Layer - Received",
+		wpa_hexdump("TLSv1: Record Layer - Received",
 			    in_data, in_len);
 		return 0;
 	}
@@ -330,7 +330,7 @@ int tlsv1_record_receive(struct tlsv1_record_layer *rl,
 		return 0;
 	}
 
-	wpa_hexdump(MSG_MSGDUMP, "TLSv1: Record Layer - Received",
+	wpa_hexdump("TLSv1: Record Layer - Received",
 		    in_data, rlen);
 
 	if (ct != TLS_CONTENT_TYPE_HANDSHAKE &&
@@ -360,7 +360,7 @@ int tlsv1_record_receive(struct tlsv1_record_layer *rl,
 			return -1;
 		}
 		plen = in_len;
-		wpa_hexdump_key(MSG_MSGDUMP, "TLSv1: Record Layer - Decrypted "
+		wpa_hexdump_key("TLSv1: Record Layer - Decrypted "
 				"data", out_data, plen);
 
 		if (rl->iv_size) {
@@ -406,7 +406,7 @@ int tlsv1_record_receive(struct tlsv1_record_layer *rl,
 			}
 			for (i = plen - padlen - 1; i < plen - 1; i++) {
 				if (out_data[i] != padlen) {
-					wpa_hexdump(MSG_DEBUG,
+					wpa_hexdump(
 						    "TLSv1: Invalid pad in "
 						    "received record",
 						    out_data + plen - padlen -
@@ -418,7 +418,7 @@ int tlsv1_record_receive(struct tlsv1_record_layer *rl,
 
 			plen -= padlen + 1;
 
-			wpa_hexdump_key(MSG_MSGDUMP, "TLSv1: Record Layer - "
+			wpa_hexdump_key("TLSv1: Record Layer - "
 					"Decrypted data with IV and padding "
 					"removed", out_data, plen);
 		}

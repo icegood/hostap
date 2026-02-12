@@ -146,7 +146,7 @@ static void rx_data_process(struct wlantest *wt, struct wlantest_bss *bss,
 		return;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "Unrecognized LLC", data, len > 8 ? 8 : len);
+	wpa_hexdump("Unrecognized LLC", data, len > 8 ? 8 : len);
 }
 
 

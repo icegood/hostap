@@ -2676,7 +2676,7 @@ static int hostapd_setup_interface_complete_sync(struct hostapd_iface *iface,
 			wpa_printf(MSG_ERROR, "Failed to prepare rates "
 				   "table.");
 			hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE80211,
-				       HOSTAPD_LEVEL_WARNING,
+				       MSG_WARNING,
 				       "Failed to prepare rates table.");
 			goto fail;
 		}
@@ -3510,9 +3510,13 @@ hostapd_interface_init_bss(struct hapd_interfaces *interfaces, const char *phy,
 		bss_idx = 0;
 	}
 
-	for (k = 0; k < debug; k++) {
-		if (iface->bss[bss_idx]->conf->logger_stdout_level > 0)
-			iface->bss[bss_idx]->conf->logger_stdout_level--;
+	if (bss_idx > 0) {
+			struct hostapd_bss_config *cnfg = iface->bss[bss_idx]->conf;
+			if (cnfg->logger_level > debug) {
+			cnfg->logger_level -= debug;
+		} else {
+			cnfg->logger_level = 0;
+		}
 	}
 
 	if (iface->conf->bss[bss_idx]->iface[0] == '\0' &&
@@ -4737,7 +4741,7 @@ void hostapd_chan_switch_config(struct hostapd_data *hapd,
 		hapd->iconf->ch_switch_vht_config |= CH_SWITCH_VHT_DISABLED;
 
 	hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE80211,
-		       HOSTAPD_LEVEL_INFO,
+		       MSG_INFO,
 		       "CHAN_SWITCH EHT config 0x%x HE config 0x%x VHT config 0x%x",
 		       hapd->iconf->ch_switch_eht_config,
 		       hapd->iconf->ch_switch_he_config,

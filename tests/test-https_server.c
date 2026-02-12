@@ -147,7 +147,7 @@ static int https_server(int s)
 
 	wpa_printf(MSG_INFO, "TLS connection established");
 	if (appl)
-		wpa_hexdump_buf(MSG_DEBUG, "Received application data", appl);
+		wpa_hexdump_buf("Received application data", appl);
 
 	wpa_printf(MSG_INFO, "Reading HTTP request");
 	for (;;) {
@@ -169,7 +169,7 @@ static int https_server(int s)
 		}
 		if (!out)
 			goto done;
-		wpa_hexdump_ascii(MSG_INFO, "Request",
+		wpa_hexdump_ascii("Request",
 				  wpabuf_head(out), wpabuf_len(out));
 		wpabuf_free(out);
 		out = NULL;
@@ -183,12 +183,12 @@ static int https_server(int s)
 		       "Server: test-https_server\r\n"
 		       "\r\n"
 		       "<HTML><BODY>HELLO</BODY></HTML>\n");
-	wpa_hexdump_ascii(MSG_DEBUG, "Response",
+	wpa_hexdump_ascii("Response",
 			  wpabuf_head(in), wpabuf_len(in));
 	out = tls_connection_encrypt(tls, conn, in);
 	wpabuf_free(in);
 	in = NULL;
-	wpa_hexdump_buf(MSG_DEBUG, "Encrypted response", out);
+	wpa_hexdump_buf("Encrypted response", out);
 	if (!out)
 		goto done;
 

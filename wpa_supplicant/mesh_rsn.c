@@ -116,7 +116,7 @@ static int auth_set_key(void *ctx, int vlan_id, enum wpa_alg alg,
 		wpa_printf(MSG_DEBUG, "AUTH: %s(alg=%d key_idx=%d)",
 			   __func__, alg, idx);
 	}
-	wpa_hexdump_key(MSG_DEBUG, "AUTH: set_key - key", key, key_len);
+	wpa_hexdump_key("AUTH: set_key - key", key, key_len);
 
 	return wpa_drv_set_key(mesh_rsn->wpa_s, -1, alg, addr, idx,
 			       1, seq, 6, key, key_len, key_flag);
@@ -210,7 +210,7 @@ static int __mesh_rsn_auth_init(struct mesh_rsn *rsn, const u8 *addr,
 		rsn->igtk_key_id = 4;
 
 		/* group mgmt */
-		wpa_hexdump_key(MSG_DEBUG, "mesh: Own TX IGTK",
+		wpa_hexdump_key("mesh: Own TX IGTK",
 				rsn->igtk, rsn->igtk_len);
 		wpa_drv_set_key(rsn->wpa_s, -1,
 				wpa_cipher_to_alg(rsn->mgmt_group_cipher),
@@ -221,7 +221,7 @@ static int __mesh_rsn_auth_init(struct mesh_rsn *rsn, const u8 *addr,
 	}
 
 	/* group privacy / data frames */
-	wpa_hexdump_key(MSG_DEBUG, "mesh: Own TX MGTK",
+	wpa_hexdump_key("mesh: Own TX MGTK",
 			rsn->mgtk, rsn->mgtk_len);
 	wpa_drv_set_key(rsn->wpa_s, -1, wpa_cipher_to_alg(rsn->group_cipher),
 			broadcast_ether_addr,
@@ -620,7 +620,7 @@ int mesh_rsn_protect_frame(struct mesh_rsn *rsn, struct sta_info *sta,
 	}
 
 skip_keys:
-	wpa_hexdump_key(MSG_DEBUG, "mesh: Plaintext AMPE element",
+	wpa_hexdump_key("mesh: Plaintext AMPE element",
 			ampe_ie, 2 + len);
 
 	/* IE: MIC */
@@ -712,7 +712,7 @@ int mesh_rsn_process_ampe(struct wpa_supplicant *wpa_s, struct sta_info *sta,
 	}
 
 	crypt_len -= AES_BLOCK_SIZE;
-	wpa_hexdump_key(MSG_DEBUG, "mesh: Decrypted AMPE element",
+	wpa_hexdump_key("mesh: Decrypted AMPE element",
 			ampe_buf, crypt_len);
 
 	ampe_eid = *ampe_buf++;
@@ -756,7 +756,7 @@ int mesh_rsn_process_ampe(struct wpa_supplicant *wpa_s, struct sta_info *sta,
 	 */
 	if (cat[1] != PLINK_OPEN) {
 		if (end > pos) {
-			wpa_hexdump_key(MSG_DEBUG,
+			wpa_hexdump_key(
 					"mesh: Ignore unexpected GTKdata(etc.) fields in the end of AMPE element in Mesh Peering Confirm/Close",
 					pos, end - pos);
 		}
@@ -776,10 +776,10 @@ int mesh_rsn_process_ampe(struct wpa_supplicant *wpa_s, struct sta_info *sta,
 	}
 	sta->mgtk_len = key_len;
 	os_memcpy(sta->mgtk, pos, sta->mgtk_len);
-	wpa_hexdump_key(MSG_DEBUG, "mesh: GTKdata - MGTK",
+	wpa_hexdump_key("mesh: GTKdata - MGTK",
 			sta->mgtk, sta->mgtk_len);
 	pos += sta->mgtk_len;
-	wpa_hexdump(MSG_DEBUG, "mesh: GTKdata - MGTK - Key RSC",
+	wpa_hexdump("mesh: GTKdata - MGTK - Key RSC",
 		    pos, WPA_KEY_RSC_LEN);
 	os_memcpy(sta->mgtk_rsc, pos, sizeof(sta->mgtk_rsc));
 	pos += WPA_KEY_RSC_LEN;
@@ -799,12 +799,12 @@ int mesh_rsn_process_ampe(struct wpa_supplicant *wpa_s, struct sta_info *sta,
 			   sta->igtk_key_id);
 		pos += 2;
 		os_memcpy(sta->igtk_rsc, pos, sizeof(sta->igtk_rsc));
-		wpa_hexdump(MSG_DEBUG, "mesh: IGTKdata - IPN",
+		wpa_hexdump("mesh: IGTKdata - IPN",
 			    sta->igtk_rsc, sizeof(sta->igtk_rsc));
 		pos += 6;
 		os_memcpy(sta->igtk, pos, key_len);
 		sta->igtk_len = key_len;
-		wpa_hexdump_key(MSG_DEBUG, "mesh: IGTKdata - IGTK",
+		wpa_hexdump_key("mesh: IGTKdata - IGTK",
 				sta->igtk, sta->igtk_len);
 	}
 

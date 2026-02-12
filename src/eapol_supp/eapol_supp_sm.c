@@ -763,10 +763,10 @@ static void eapol_sm_processKey(struct eapol_sm *sm)
 		      IEEE8021X_REPLAY_COUNTER_LEN) >= 0) {
 		wpa_printf(MSG_WARNING, "EAPOL: EAPOL-Key replay counter did "
 			   "not increase - ignoring key");
-		wpa_hexdump(MSG_DEBUG, "EAPOL: last replay counter",
+		wpa_hexdump("EAPOL: last replay counter",
 			    sm->last_replay_counter,
 			    IEEE8021X_REPLAY_COUNTER_LEN);
-		wpa_hexdump(MSG_DEBUG, "EAPOL: received replay counter",
+		wpa_hexdump("EAPOL: received replay counter",
 			    key->replay_counter, IEEE8021X_REPLAY_COUNTER_LEN);
 		return;
 	}
@@ -807,7 +807,7 @@ static void eapol_sm_processKey(struct eapol_sm *sm)
 		os_memcpy(datakey, key + 1, key_len);
 		rc4_skip(ekey, IEEE8021X_KEY_IV_LEN + encr_key_len, 0,
 			 datakey, key_len);
-		wpa_hexdump_key(MSG_DEBUG, "EAPOL: Decrypted(RC4) key",
+		wpa_hexdump_key("EAPOL: Decrypted(RC4) key",
 				datakey, key_len);
 #endif /* CONFIG_NO_RC4 */
 	} else if (key_len == 0) {
@@ -822,7 +822,7 @@ static void eapol_sm_processKey(struct eapol_sm *sm)
 		 */
 		key_len = rx_key_length;
 		os_memcpy(datakey, keydata.encr_key, key_len);
-		wpa_hexdump_key(MSG_DEBUG, "EAPOL: using part of EAP keying "
+		wpa_hexdump_key("EAPOL: using part of EAP keying "
 				"material data encryption key",
 				datakey, key_len);
 	} else {

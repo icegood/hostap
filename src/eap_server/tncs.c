@@ -185,7 +185,7 @@ static TNC_Result TNC_TNCS_SendMessage(
 	wpa_printf(MSG_DEBUG, "TNC: TNC_TNCS_SendMessage(imvID=%lu "
 		   "connectionID=%lu messageType=%lu)",
 		   imvID, connectionID, messageType);
-	wpa_hexdump_ascii(MSG_DEBUG, "TNC: TNC_TNCS_SendMessage",
+	wpa_hexdump_ascii("TNC: TNC_TNCS_SendMessage",
 			  message, messageLength);
 
 	if (tncs_get_imv(imvID) == NULL)
@@ -514,7 +514,7 @@ static void tncs_send_to_imvs(struct tncs_data *tncs, unsigned int type,
 	struct tnc_if_imv *imv;
 	TNC_Result res;
 
-	wpa_hexdump_ascii(MSG_MSGDUMP, "TNC: Message to IMV(s)", msg, len);
+	wpa_hexdump_ascii("TNC: Message to IMV(s)", msg, len);
 
 	for (imv = tncs->imv; imv; imv = imv->next) {
 		if (imv->ReceiveMessage == NULL ||
@@ -928,14 +928,14 @@ enum tncs_process_res tncs_process_if_tnccs(struct tncs_data *tncs,
 		}
 
 		if (decoded) {
-			wpa_hexdump_ascii(MSG_MSGDUMP,
+			wpa_hexdump_ascii(
 					  "TNC: TNCC-TNCS-Message Base64",
 					  decoded, decoded_len);
 			os_free(decoded);
 		}
 
 		if (xml) {
-			wpa_hexdump_ascii(MSG_MSGDUMP,
+			wpa_hexdump_ascii(
 					  "TNC: TNCC-TNCS-Message XML",
 					  (unsigned char *) xml,
 					  xmlend - xml);
@@ -1190,7 +1190,7 @@ struct wpabuf * tncs_build_soh_request(void)
 struct wpabuf * tncs_process_soh(const u8 *soh_tlv, size_t soh_tlv_len,
 				 int *failure)
 {
-	wpa_hexdump(MSG_DEBUG, "TNC: SoH TLV", soh_tlv, soh_tlv_len);
+	wpa_hexdump("TNC: SoH TLV", soh_tlv, soh_tlv_len);
 	*failure = 0;
 
 	/* TODO: return MS-SoH Response TLV */

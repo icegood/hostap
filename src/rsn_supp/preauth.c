@@ -65,7 +65,7 @@ static void rsn_preauth_receive(void *ctx, const u8 *src_addr,
 	struct wpa_sm *sm = ctx;
 
 	wpa_printf(MSG_DEBUG, "RX pre-auth from " MACSTR, MAC2STR(src_addr));
-	wpa_hexdump(MSG_MSGDUMP, "RX pre-auth", buf, len);
+	wpa_hexdump("RX pre-auth", buf, len);
 
 	if (sm->preauth_eapol == NULL ||
 	    is_zero_ether_addr(sm->preauth_bssid) ||
@@ -101,7 +101,7 @@ static void rsn_preauth_eapol_cb(struct eapol_sm *eapol,
 			pmk_len = 16;
 		}
 		if (res == 0) {
-			wpa_hexdump_key(MSG_DEBUG, "RSN: PMK from pre-auth",
+			wpa_hexdump_key("RSN: PMK from pre-auth",
 					pmk, pmk_len);
 			sm->pmk_len = pmk_len;
 			pmksa_cache_add(sm->pmksa, pmk, pmk_len, NULL,
@@ -156,7 +156,7 @@ static int rsn_preauth_eapol_send(void *ctx, int type, const u8 *buf,
 	if (msg == NULL)
 		return -1;
 
-	wpa_hexdump(MSG_MSGDUMP, "TX EAPOL (preauth)", msg, msglen);
+	wpa_hexdump("TX EAPOL (preauth)", msg, msglen);
 	res = l2_packet_send(sm->l2_preauth, sm->preauth_bssid,
 			     ETH_P_RSN_PREAUTH, msg, msglen);
 	os_free(msg);

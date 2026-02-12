@@ -171,8 +171,8 @@ u8 * ccmp_decrypt(const u8 *tk, const struct ieee80211_hdr *hdr,
 
 	os_memset(aad, 0, sizeof(aad));
 	ccmp_aad_nonce(hdr, data, a1, a2, a3, aad, &aad_len, nonce);
-	wpa_hexdump(MSG_EXCESSIVE, "CCMP AAD", aad, aad_len);
-	wpa_hexdump(MSG_EXCESSIVE, "CCM Nonce", nonce, 13);
+	wpa_hexdump("CCMP AAD", aad, aad_len);
+	wpa_hexdump("CCM Nonce", nonce, 13);
 
 	if (aes_ccm_ad(tk, 16, nonce, 8, data + 8, mlen, aad, aad_len,
 		       data + 8 + mlen, plain) < 0) {
@@ -186,7 +186,7 @@ u8 * ccmp_decrypt(const u8 *tk, const struct ieee80211_hdr *hdr,
 		os_free(plain);
 		return NULL;
 	}
-	wpa_hexdump(MSG_EXCESSIVE, "CCMP decrypted", plain, mlen);
+	wpa_hexdump("CCMP decrypted", plain, mlen);
 
 	*decrypted_len = mlen;
 	return plain;
@@ -236,8 +236,8 @@ u8 * ccmp_encrypt(const u8 *tk, u8 *frame, size_t len, size_t hdrlen,
 
 	os_memset(aad, 0, sizeof(aad));
 	ccmp_aad_nonce(hdr, crypt + hdrlen, a1, a2, a3, aad, &aad_len, nonce);
-	wpa_hexdump(MSG_EXCESSIVE, "CCMP AAD", aad, aad_len);
-	wpa_hexdump(MSG_EXCESSIVE, "CCM Nonce", nonce, 13);
+	wpa_hexdump("CCMP AAD", aad, aad_len);
+	wpa_hexdump("CCM Nonce", nonce, 13);
 
 	if (aes_ccm_ae(tk, 16, nonce, 8, frame + hdrlen, plen, aad, aad_len,
 		       pos, pos + plen) < 0) {
@@ -245,7 +245,7 @@ u8 * ccmp_encrypt(const u8 *tk, u8 *frame, size_t len, size_t hdrlen,
 		return NULL;
 	}
 
-	wpa_hexdump(MSG_EXCESSIVE, "CCMP encrypted", crypt + hdrlen + 8, plen);
+	wpa_hexdump("CCMP encrypted", crypt + hdrlen + 8, plen);
 
 	*encrypted_len = hdrlen + 8 + plen + 8;
 
@@ -278,8 +278,8 @@ u8 * ccmp_encrypt_pv1(const u8 *tk, const u8 *a1, const u8 *a2, const u8 *a3,
 
 	os_memset(aad, 0, sizeof(aad));
 	ccmp_aad_nonce_pv1(crypt, a1, a2, a3, pn, aad, &aad_len, nonce);
-	wpa_hexdump(MSG_EXCESSIVE, "CCMP AAD", aad, aad_len);
-	wpa_hexdump(MSG_EXCESSIVE, "CCM Nonce", nonce, sizeof(nonce));
+	wpa_hexdump("CCMP AAD", aad, aad_len);
+	wpa_hexdump("CCM Nonce", nonce, sizeof(nonce));
 
 	if (aes_ccm_ae(tk, 16, nonce, 8, frame + hdrlen, plen, aad, aad_len,
 		       pos, pos + plen) < 0) {
@@ -287,7 +287,7 @@ u8 * ccmp_encrypt_pv1(const u8 *tk, const u8 *a1, const u8 *a2, const u8 *a3,
 		return NULL;
 	}
 
-	wpa_hexdump(MSG_EXCESSIVE, "CCMP encrypted", crypt + hdrlen, plen);
+	wpa_hexdump("CCMP encrypted", crypt + hdrlen, plen);
 
 	*encrypted_len = hdrlen + plen + 8;
 
@@ -315,8 +315,8 @@ u8 * ccmp_256_decrypt(const u8 *tk, const struct ieee80211_hdr *hdr,
 
 	os_memset(aad, 0, sizeof(aad));
 	ccmp_aad_nonce(hdr, data, a1, a2, a3, aad, &aad_len, nonce);
-	wpa_hexdump(MSG_EXCESSIVE, "CCMP-256 AAD", aad, aad_len);
-	wpa_hexdump(MSG_EXCESSIVE, "CCMP-256 nonce", nonce, 13);
+	wpa_hexdump("CCMP-256 AAD", aad, aad_len);
+	wpa_hexdump("CCMP-256 nonce", nonce, 13);
 
 	if (aes_ccm_ad(tk, 32, nonce, 16, data + 8, mlen, aad, aad_len,
 		       data + 8 + mlen, plain) < 0) {
@@ -330,7 +330,7 @@ u8 * ccmp_256_decrypt(const u8 *tk, const struct ieee80211_hdr *hdr,
 		os_free(plain);
 		return NULL;
 	}
-	wpa_hexdump(MSG_EXCESSIVE, "CCMP-256 decrypted", plain, mlen);
+	wpa_hexdump("CCMP-256 decrypted", plain, mlen);
 
 	*decrypted_len = mlen;
 	return plain;
@@ -369,8 +369,8 @@ u8 * ccmp_256_encrypt(const u8 *tk, u8 *frame, size_t len, size_t hdrlen,
 
 	os_memset(aad, 0, sizeof(aad));
 	ccmp_aad_nonce(hdr, crypt + hdrlen, a1, a2, a3, aad, &aad_len, nonce);
-	wpa_hexdump(MSG_EXCESSIVE, "CCMP-256 AAD", aad, aad_len);
-	wpa_hexdump(MSG_EXCESSIVE, "CCMP-256 nonce", nonce, 13);
+	wpa_hexdump("CCMP-256 AAD", aad, aad_len);
+	wpa_hexdump("CCMP-256 nonce", nonce, 13);
 
 	if (aes_ccm_ae(tk, 32, nonce, 16, frame + hdrlen, plen, aad, aad_len,
 		       pos, pos + plen) < 0) {
@@ -378,7 +378,7 @@ u8 * ccmp_256_encrypt(const u8 *tk, u8 *frame, size_t len, size_t hdrlen,
 		return NULL;
 	}
 
-	wpa_hexdump(MSG_EXCESSIVE, "CCMP-256 encrypted", crypt + hdrlen + 8,
+	wpa_hexdump("CCMP-256 encrypted", crypt + hdrlen + 8,
 		    plen);
 
 	*encrypted_len = hdrlen + 8 + plen + 16;

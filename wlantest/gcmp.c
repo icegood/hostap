@@ -98,8 +98,8 @@ u8 * gcmp_decrypt(const u8 *tk, size_t tk_len, const struct ieee80211_hdr *hdr,
 
 	os_memset(aad, 0, sizeof(aad));
 	gcmp_aad_nonce(hdr, data, a1, a2, a3, aad, &aad_len, nonce);
-	wpa_hexdump(MSG_EXCESSIVE, "GCMP AAD", aad, aad_len);
-	wpa_hexdump(MSG_EXCESSIVE, "GCMP nonce", nonce, sizeof(nonce));
+	wpa_hexdump("GCMP AAD", aad, aad_len);
+	wpa_hexdump("GCMP nonce", nonce, sizeof(nonce));
 
 	if (aes_gcm_ad(tk, tk_len, nonce, sizeof(nonce), m, mlen, aad, aad_len,
 		       m + mlen, plain) < 0) {
@@ -149,8 +149,8 @@ u8 * gcmp_encrypt(const u8 *tk, size_t tk_len, const u8 *frame, size_t len,
 
 	os_memset(aad, 0, sizeof(aad));
 	gcmp_aad_nonce(hdr, crypt + hdrlen, a1, a2, a3, aad, &aad_len, nonce);
-	wpa_hexdump(MSG_EXCESSIVE, "GCMP AAD", aad, aad_len);
-	wpa_hexdump(MSG_EXCESSIVE, "GCMP nonce", nonce, sizeof(nonce));
+	wpa_hexdump("GCMP AAD", aad, aad_len);
+	wpa_hexdump("GCMP nonce", nonce, sizeof(nonce));
 
 	if (aes_gcm_ae(tk, tk_len, nonce, sizeof(nonce), frame + hdrlen, plen,
 		       aad, aad_len, pos, pos + plen) < 0) {
@@ -158,8 +158,8 @@ u8 * gcmp_encrypt(const u8 *tk, size_t tk_len, const u8 *frame, size_t len,
 		return NULL;
 	}
 
-	wpa_hexdump(MSG_EXCESSIVE, "GCMP MIC", pos + plen, 16);
-	wpa_hexdump(MSG_EXCESSIVE, "GCMP encrypted", pos, plen);
+	wpa_hexdump("GCMP MIC", pos + plen, 16);
+	wpa_hexdump("GCMP encrypted", pos, plen);
 
 	*encrypted_len = hdrlen + 8 + plen + 16;
 

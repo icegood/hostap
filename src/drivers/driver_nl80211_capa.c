@@ -397,9 +397,8 @@ static void get_iface_akm_suites_info(struct wiphy_info_data *info,
 			info->drv->capa.key_mgmt_iftype[WPA_IF_NAN] = key_mgmt;
 			break;
 		}
-		wpa_printf(MSG_DEBUG, "nl80211: %s supported key_mgmt 0x%x",
-			   nl80211_iftype_str(nla_type(nl_iftype)),
-			   key_mgmt);
+		hostapd_logger(get_log_context(info->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+			"%s supported key_mgmt 0x%x", nl80211_iftype_str(nla_type(nl_iftype)), key_mgmt);
 	}
 }
 
@@ -426,7 +425,7 @@ static void wiphy_info_akm_suites(struct wiphy_info_data *info,
 
 	info->has_key_mgmt = 1;
 	info->capa->key_mgmt = get_akm_suites_info(tb);
-	wpa_printf(MSG_DEBUG, "nl80211: wiphy supported key_mgmt 0x%x",
+	hostapd_logger(get_log_context(info->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "wiphy supported key_mgmt 0x%x",
 		   info->capa->key_mgmt);
 }
 
@@ -445,9 +444,8 @@ static void wiphy_info_cipher_suites(struct wiphy_info_data *info,
 	for (i = 0; i < num; i++) {
 		u32 c = ciphers[i];
 
-		wpa_printf(MSG_DEBUG, "nl80211: Supported cipher %02x-%02x-%02x:%d",
-			   c >> 24, (c >> 16) & 0xff,
-			   (c >> 8) & 0xff, c & 0xff);
+		hostapd_logger(get_log_context(info->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Supported cipher %02x-%02x-%02x:%d",
+			c >> 24, (c >> 16) & 0xff, (c >> 8) & 0xff, c & 0xff);
 		switch (c) {
 		case RSN_CIPHER_SUITE_CCMP_256:
 			info->capa->enc |= WPA_DRIVER_CAPA_ENC_CCMP_256;
@@ -499,16 +497,16 @@ static void wiphy_info_max_roc(struct wpa_driver_capa *capa,
 
 
 static void wiphy_info_tdls(struct wpa_driver_capa *capa, struct nlattr *tdls,
-			    struct nlattr *ext_setup)
+			    struct nlattr *ext_setup, void* log_ctx)
 {
 	if (tdls == NULL)
 		return;
 
-	wpa_printf(MSG_DEBUG, "nl80211: TDLS supported");
+	hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "TDLS supported");
 	capa->flags |= WPA_DRIVER_FLAGS_TDLS_SUPPORT;
 
 	if (ext_setup) {
-		wpa_printf(MSG_DEBUG, "nl80211: TDLS external setup");
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "TDLS external setup");
 		capa->flags |= WPA_DRIVER_FLAGS_TDLS_EXTERNAL_SETUP;
 	}
 }
@@ -751,7 +749,7 @@ static void wiphy_info_feature_flags(struct wiphy_info_data *info,
 		capa->flags |= WPA_DRIVER_FLAGS_HT_2040_COEX;
 
 	if (flags & NL80211_FEATURE_TDLS_CHANNEL_SWITCH) {
-		wpa_printf(MSG_DEBUG, "nl80211: TDLS channel switch");
+		hostapd_logger(get_log_context(info->drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "TDLS channel switch");
 		capa->flags |= WPA_DRIVER_FLAGS_TDLS_CHANNEL_SWITCH;
 	}
 
@@ -791,7 +789,7 @@ static void wiphy_info_feature_flags(struct wiphy_info_data *info,
 
 
 static void wiphy_info_probe_resp_offload(struct wpa_driver_capa *capa,
-					  struct nlattr *tb)
+					  struct nlattr *tb, void* log_ctx)
 {
 	u32 protocols;
 
@@ -799,8 +797,7 @@ static void wiphy_info_probe_resp_offload(struct wpa_driver_capa *capa,
 		return;
 
 	protocols = nla_get_u32(tb);
-	wpa_printf(MSG_DEBUG, "nl80211: Supports Probe Response offload in AP "
-		   "mode");
+	hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Supports Probe Response offload in AP mode");
 	capa->flags |= WPA_DRIVER_FLAGS_PROBE_RESP_OFFLOAD;
 	capa->probe_resp_offloads = probe_resp_offload_support(protocols);
 }
@@ -858,8 +855,8 @@ static void wiphy_info_extended_capab(struct wpa_driver_nl80211_data *drv,
 
 		capa = &drv->iface_capa[drv->num_iface_capa];
 		capa->iftype = nla_get_u32(tb1[NL80211_ATTR_IFTYPE]);
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Driver-advertised extended capabilities for interface type %s",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+			   "Driver-advertised extended capabilities for interface type %s",
 			   nl80211_iftype_str(capa->iftype));
 
 		len = nla_len(tb1[NL80211_ATTR_EXT_CAPA]);
@@ -869,7 +866,7 @@ static void wiphy_info_extended_capab(struct wpa_driver_nl80211_data *drv,
 			goto err;
 
 		capa->ext_capa_len = len;
-		wpa_hexdump(MSG_DEBUG, "nl80211: Extended capabilities",
+		wpa_hexdump("nl80211: Extended capabilities",
 			    capa->ext_capa, capa->ext_capa_len);
 
 		len = nla_len(tb1[NL80211_ATTR_EXT_CAPA_MASK]);
@@ -879,7 +876,7 @@ static void wiphy_info_extended_capab(struct wpa_driver_nl80211_data *drv,
 		if (!capa->ext_capa_mask)
 			goto err;
 
-		wpa_hexdump(MSG_DEBUG, "nl80211: Extended capabilities mask",
+		wpa_hexdump("nl80211: Extended capabilities mask",
 			    capa->ext_capa_mask, capa->ext_capa_len);
 
 		if (tb1[NL80211_ATTR_EML_CAPABILITY] &&
@@ -890,8 +887,8 @@ static void wiphy_info_extended_capab(struct wpa_driver_nl80211_data *drv,
 				nla_get_u16(tb1[NL80211_ATTR_MLD_CAPA_AND_OPS]);
 		}
 
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: EML Capability: 0x%x MLD Capability: 0x%x",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+			   "EML Capability: 0x%x MLD Capability: 0x%x",
 			   capa->eml_capa, capa->mld_capa_and_ops);
 
 		drv->num_iface_capa++;
@@ -914,7 +911,7 @@ err:
 }
 
 
-static void wiphy_info_mbssid(struct wpa_driver_capa *cap, struct nlattr *attr)
+static void wiphy_info_mbssid(struct wpa_driver_capa *cap, struct nlattr *attr, void* log_ctx)
 {
 	struct nlattr *config[NL80211_MBSSID_CONFIG_ATTR_MAX + 1];
 
@@ -932,7 +929,7 @@ static void wiphy_info_mbssid(struct wpa_driver_capa *cap, struct nlattr *attr)
 		cap->ema_max_periodicity =
 			nla_get_u8(config[NL80211_MBSSID_CONFIG_ATTR_MAX_EMA_PROFILE_PERIODICITY]);
 
-	wpa_printf(MSG_DEBUG,
+	hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
 		   "mbssid: max interfaces %u, max profile periodicity %u",
 		   cap->mbssid_max_interfaces, cap->ema_max_periodicity);
 }
@@ -1001,13 +998,12 @@ static int wiphy_info_handler(struct nl_msg *msg, void *arg)
 	wiphy_info_iftype_akm_suites(info, tb[NL80211_ATTR_IFTYPE_AKM_SUITES]);
 
 	if (tb[NL80211_ATTR_OFFCHANNEL_TX_OK]) {
-		wpa_printf(MSG_DEBUG, "nl80211: Using driver-based "
-			   "off-channel TX");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Using driver-based off-channel TX");
 		capa->flags |= WPA_DRIVER_FLAGS_OFFCHANNEL_TX;
 	}
 
 	if (tb[NL80211_ATTR_ROAM_SUPPORT]) {
-		wpa_printf(MSG_DEBUG, "nl80211: Using driver-based roaming");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Using driver-based roaming");
 		capa->flags |= WPA_DRIVER_FLAGS_BSS_SELECTION;
 	}
 
@@ -1018,7 +1014,7 @@ static int wiphy_info_handler(struct nl_msg *msg, void *arg)
 		capa->flags |= WPA_DRIVER_FLAGS_AP_UAPSD;
 
 	wiphy_info_tdls(capa, tb[NL80211_ATTR_TDLS_SUPPORT],
-			tb[NL80211_ATTR_TDLS_EXTERNAL_SETUP]);
+			tb[NL80211_ATTR_TDLS_EXTERNAL_SETUP], get_log_context(drv));
 
 	if (tb[NL80211_ATTR_DEVICE_AP_SME]) {
 		u32 ap_sme_features_flags =
@@ -1033,7 +1029,7 @@ static int wiphy_info_handler(struct nl_msg *msg, void *arg)
 	wiphy_info_feature_flags(info, tb[NL80211_ATTR_FEATURE_FLAGS]);
 	wiphy_info_ext_feature_flags(info, tb[NL80211_ATTR_EXT_FEATURES]);
 	wiphy_info_probe_resp_offload(capa,
-				      tb[NL80211_ATTR_PROBE_RESP_OFFLOAD]);
+				      tb[NL80211_ATTR_PROBE_RESP_OFFLOAD], get_log_context(drv));
 
 	if (tb[NL80211_ATTR_EXT_CAPA] && tb[NL80211_ATTR_EXT_CAPA_MASK] &&
 	    drv->extended_capa == NULL) {
@@ -1045,7 +1041,7 @@ static int wiphy_info_handler(struct nl_msg *msg, void *arg)
 				  nla_len(tb[NL80211_ATTR_EXT_CAPA]));
 			drv->extended_capa_len =
 				nla_len(tb[NL80211_ATTR_EXT_CAPA]);
-			wpa_hexdump(MSG_DEBUG,
+			wpa_hexdump(
 				    "nl80211: Driver-advertised extended capabilities (default)",
 				    drv->extended_capa, drv->extended_capa_len);
 		}
@@ -1055,7 +1051,7 @@ static int wiphy_info_handler(struct nl_msg *msg, void *arg)
 			os_memcpy(drv->extended_capa_mask,
 				  nla_data(tb[NL80211_ATTR_EXT_CAPA_MASK]),
 				  nla_len(tb[NL80211_ATTR_EXT_CAPA_MASK]));
-			wpa_hexdump(MSG_DEBUG,
+			wpa_hexdump(
 				    "nl80211: Driver-advertised extended capabilities mask (default)",
 				    drv->extended_capa_mask,
 				    drv->extended_capa_len);
@@ -1075,7 +1071,7 @@ static int wiphy_info_handler(struct nl_msg *msg, void *arg)
 		nla_for_each_nested(nl, tb[NL80211_ATTR_VENDOR_DATA], rem) {
 			struct nl80211_vendor_cmd_info *vinfo;
 			if (nla_len(nl) != sizeof(*vinfo)) {
-				wpa_printf(MSG_DEBUG, "nl80211: Unexpected vendor data info");
+				hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Unexpected vendor data info");
 				continue;
 			}
 			vinfo = nla_data(nl);
@@ -1140,15 +1136,14 @@ static int wiphy_info_handler(struct nl_msg *msg, void *arg)
 				case BRCM_VENDOR_SCMD_ACS:
 					drv->capa.flags |=
 						WPA_DRIVER_FLAGS_ACS_OFFLOAD;
-					wpa_printf(MSG_DEBUG,
-						   "Enabled BRCM ACS");
+					hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Enabled BRCM ACS");
 					drv->brcm_do_acs = 1;
 					break;
 				}
 #endif /* CONFIG_DRIVER_NL80211_BRCM */
 			}
 
-			wpa_printf(MSG_DEBUG, "nl80211: Supported vendor command: vendor_id=0x%x subcmd=%u",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Supported vendor command: vendor_id=0x%x subcmd=%u",
 				   vinfo->vendor_id, vinfo->subcmd);
 		}
 	}
@@ -1160,11 +1155,11 @@ static int wiphy_info_handler(struct nl_msg *msg, void *arg)
 		nla_for_each_nested(nl, tb[NL80211_ATTR_VENDOR_EVENTS], rem) {
 			struct nl80211_vendor_cmd_info *vinfo;
 			if (nla_len(nl) != sizeof(*vinfo)) {
-				wpa_printf(MSG_DEBUG, "nl80211: Unexpected vendor data info");
+				hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Unexpected vendor data info");
 				continue;
 			}
 			vinfo = nla_data(nl);
-			wpa_printf(MSG_DEBUG, "nl80211: Supported vendor event: vendor_id=0x%x subcmd=%u",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Supported vendor event: vendor_id=0x%x subcmd=%u",
 				   vinfo->vendor_id, vinfo->subcmd);
 		}
 	}
@@ -1188,7 +1183,7 @@ static int wiphy_info_handler(struct nl_msg *msg, void *arg)
 			nla_get_u16(tb[NL80211_ATTR_MAX_NUM_AKM_SUITES]);
 
 	if (tb[NL80211_ATTR_MBSSID_CONFIG])
-		wiphy_info_mbssid(capa, tb[NL80211_ATTR_MBSSID_CONFIG]);
+		wiphy_info_mbssid(capa, tb[NL80211_ATTR_MBSSID_CONFIG], get_log_context(drv));
 
 	if (tb[NL80211_ATTR_MLO_SUPPORT])
 		capa->flags2 |= WPA_DRIVER_FLAGS2_MLO;
@@ -1227,7 +1222,7 @@ static int wpa_driver_nl80211_get_info(struct wpa_driver_nl80211_data *drv,
 	if (info->auth_supported)
 		drv->capa.flags |= WPA_DRIVER_FLAGS_SME;
 	else if (!info->connect_supported) {
-		wpa_printf(MSG_INFO, "nl80211: Driver does not support "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO, "Driver does not support "
 			   "authentication/association or connect commands");
 		info->error = 1;
 	}
@@ -1235,19 +1230,19 @@ static int wpa_driver_nl80211_get_info(struct wpa_driver_nl80211_data *drv,
 	if (info->p2p_go_supported && info->p2p_client_supported)
 		drv->capa.flags |= WPA_DRIVER_FLAGS_P2P_CAPABLE;
 	if (info->p2p_concurrent) {
-		wpa_printf(MSG_DEBUG, "nl80211: Use separate P2P group "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Use separate P2P group "
 			   "interface (driver advertised support)");
 		drv->capa.flags |= WPA_DRIVER_FLAGS_P2P_CONCURRENT;
 		drv->capa.flags |= WPA_DRIVER_FLAGS_P2P_MGMT_AND_NON_P2P;
 	}
 	if (info->num_multichan_concurrent > 1) {
-		wpa_printf(MSG_DEBUG, "nl80211: Enable multi-channel "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Enable multi-channel "
 			   "concurrent (driver advertised support)");
 		drv->capa.num_multichan_concurrent =
 			info->num_multichan_concurrent;
 	}
 	if (drv->capa.flags & WPA_DRIVER_FLAGS_DEDICATED_P2P_DEVICE)
-		wpa_printf(MSG_DEBUG, "nl80211: use P2P_DEVICE support");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "use P2P_DEVICE support");
 
 	/* default to 5000 since early versions of mac80211 don't set it */
 	if (!drv->capa.max_remain_on_chan)
@@ -1303,8 +1298,7 @@ static int dfs_info_handler(struct nl_msg *msg, void *arg)
 		if (tb_vendor[QCA_WLAN_VENDOR_ATTR_DFS]) {
 			u32 val;
 			val = nla_get_u32(tb_vendor[QCA_WLAN_VENDOR_ATTR_DFS]);
-			wpa_printf(MSG_DEBUG, "nl80211: DFS offload capability: %u",
-				   val);
+			wpa_printf(MSG_DEBUG, "nl80211: DFS offload capability: %u", val);
 			*dfs_capability_ptr = val;
 		}
 	}
@@ -1460,7 +1454,7 @@ static void qca_nl80211_get_features(struct wpa_driver_nl80211_data *drv)
 	if (check_feature(QCA_WLAN_VENDOR_FEATURE_HT_VHT_TWT_RESPONDER, &info))
 		drv->capa.flags2 |= WPA_DRIVER_FLAGS2_HT_VHT_TWT_RESPONDER;
 	if (check_feature(QCA_WLAN_VENDOR_FEATURE_RSN_OVERRIDE_STA, &info)) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
 			   "The driver supports RSN overriding in STA mode");
 		drv->capa.flags2 |= WPA_DRIVER_FLAGS2_RSN_OVERRIDE_STA;
 	}
@@ -1617,8 +1611,8 @@ int wpa_driver_nl80211_capa(struct wpa_driver_nl80211_data *drv)
 		drv->capa.flags &= ~WPA_DRIVER_FLAGS_OFFCHANNEL_SIMULTANEOUS;
 #endif /* CONFIG_DRIVER_NL80211_QCA */
 
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: key_mgmt=0x%x enc=0x%x auth=0x%x flags=0x%llx flags2=0x%llx rrm_flags=0x%x probe_resp_offloads=0x%x max_stations=%u max_remain_on_chan=%u max_scan_ssids=%d",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+		   "key_mgmt=0x%x enc=0x%x auth=0x%x flags=0x%llx flags2=0x%llx rrm_flags=0x%x probe_resp_offloads=0x%x max_stations=%u max_remain_on_chan=%u max_scan_ssids=%d",
 		   drv->capa.key_mgmt, drv->capa.enc, drv->capa.auth,
 		   (unsigned long long) drv->capa.flags,
 		   (unsigned long long) drv->capa.flags2, drv->capa.rrm_flags,
@@ -1634,6 +1628,7 @@ struct phy_info_arg {
 	int last_mode, last_chan_idx;
 	int failed;
 	u8 dfs_domain;
+	void *log_ctx;
 };
 
 static void phy_info_ht_capa(struct hostapd_hw_modes *mode, struct nlattr *capa,
@@ -1706,7 +1701,7 @@ static int cw2ecw(unsigned int cw)
 
 static void phy_info_freq(struct hostapd_hw_modes *mode,
 			  struct hostapd_channel_data *chan,
-			  struct nlattr *tb_freq[])
+			  struct nlattr *tb_freq[], void* log_ctx)
 {
 	u8 channel;
 
@@ -1718,9 +1713,8 @@ static void phy_info_freq(struct hostapd_hw_modes *mode,
 	if (ieee80211_freq_to_chan(chan->freq, &channel) != NUM_HOSTAPD_MODES)
 		chan->chan = channel;
 	else
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: No channel number found for frequency %u MHz",
-			   chan->freq);
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+			   "No channel number found for frequency %u MHz", chan->freq);
 
 	if (tb_freq[NL80211_FREQUENCY_ATTR_DISABLED])
 		chan->flag |= HOSTAPD_CHAN_DISABLED;
@@ -1792,22 +1786,22 @@ static void phy_info_freq(struct hostapd_hw_modes *mode,
 				    rem_wmm) {
 			if (nla_parse_nested(tb_wmm, NL80211_WMMR_MAX, nl_wmm,
 					     wmm_policy)) {
-				wpa_printf(MSG_DEBUG,
-					   "nl80211: Failed to parse WMM rules attribute");
+				hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+					   "Failed to parse WMM rules attribute");
 				return;
 			}
 			if (!tb_wmm[NL80211_WMMR_CW_MIN] ||
 			    !tb_wmm[NL80211_WMMR_CW_MAX] ||
 			    !tb_wmm[NL80211_WMMR_AIFSN] ||
 			    !tb_wmm[NL80211_WMMR_TXOP]) {
-				wpa_printf(MSG_DEBUG,
-					   "nl80211: Channel is missing WMM rule attribute");
+				hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+					   "Channel is missing WMM rule attribute");
 				return;
 			}
 			ac = nl_wmm->nla_type;
 			if ((unsigned int) ac >= ARRAY_SIZE(wmm_map)) {
-				wpa_printf(MSG_DEBUG,
-					   "nl80211: Invalid AC value %d", ac);
+				hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+					   "Invalid AC value %d", ac);
 				return;
 			}
 
@@ -1884,7 +1878,7 @@ static int phy_info_freqs(struct phy_info_arg *phy_info,
 			  nla_data(nl_freq), nla_len(nl_freq), freq_policy);
 		if (!tb_freq[NL80211_FREQUENCY_ATTR_FREQ])
 			continue;
-		phy_info_freq(mode, &mode->channels[idx], tb_freq);
+		phy_info_freq(mode, &mode->channels[idx], tb_freq, phy_info->log_ctx);
 		idx++;
 	}
 	phy_info->last_chan_idx = idx;
@@ -2185,7 +2179,7 @@ static int phy_info_handler(struct nl_msg *msg, void *arg)
 
 static struct hostapd_hw_modes *
 wpa_driver_nl80211_postprocess_modes(struct hostapd_hw_modes *modes,
-				     u16 *num_modes)
+				     u16 *num_modes, void* log_ctx)
 {
 	u16 m;
 	struct hostapd_hw_modes *mode11g = NULL, *nmodes, *mode;
@@ -2223,8 +2217,8 @@ wpa_driver_nl80211_postprocess_modes(struct hostapd_hw_modes *modes,
 	m = 0;
 	while (m < *num_modes) {
 		if (modes[m].mode == NUM_HOSTAPD_MODES) {
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: Remove unsupported mode");
+			hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+				   "Remove unsupported mode");
 			os_free(modes[m].channels);
 			os_free(modes[m].rates);
 			if (m + 1 < *num_modes)
@@ -2296,8 +2290,8 @@ wpa_driver_nl80211_postprocess_modes(struct hostapd_hw_modes *modes,
 		return modes; /* No 802.11b rates */
 	}
 
-	wpa_printf(MSG_DEBUG, "nl80211: Added 802.11b mode based on 802.11g "
-		   "information");
+	hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, 
+		"Added 802.11b mode based on 802.11g information");
 
 	return modes;
 }
@@ -2554,8 +2548,8 @@ static int nl80211_get_reg(struct nl_msg *msg, void *arg)
 		  genlmsg_attrlen(gnlh, 0), NULL);
 	if (!tb_msg[NL80211_ATTR_REG_ALPHA2] ||
 	    !tb_msg[NL80211_ATTR_REG_RULES]) {
-		wpa_printf(MSG_DEBUG, "nl80211: No regulatory information "
-			   "available");
+		hostapd_logger(results->log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+			"No regulatory information available");
 		return NL_SKIP;
 	}
 
@@ -2563,12 +2557,14 @@ static int nl80211_get_reg(struct nl_msg *msg, void *arg)
 		enum nl80211_dfs_regions dfs_domain;
 		dfs_domain = nla_get_u8(tb_msg[NL80211_ATTR_DFS_REGION]);
 		nl80211_set_dfs_domain(dfs_domain, &results->dfs_domain);
-		wpa_printf(MSG_DEBUG, "nl80211: Regulatory information - country=%s (%s)",
-			   (char *) nla_data(tb_msg[NL80211_ATTR_REG_ALPHA2]),
-			   dfs_domain_name(dfs_domain));
+		hostapd_logger(results->log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+			"Regulatory information - country=%s (%s)",
+			(char *) nla_data(tb_msg[NL80211_ATTR_REG_ALPHA2]),
+			dfs_domain_name(dfs_domain));
 	} else {
-		wpa_printf(MSG_DEBUG, "nl80211: Regulatory information - country=%s",
-			   (char *) nla_data(tb_msg[NL80211_ATTR_REG_ALPHA2]));
+		hostapd_logger(results->log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+			"Regulatory information - country=%s",
+			(char *) nla_data(tb_msg[NL80211_ATTR_REG_ALPHA2]));
 	}
 
 	nla_for_each_nested(nl_rule, tb_msg[NL80211_ATTR_REG_RULES], rem_rule)
@@ -2588,17 +2584,18 @@ static int nl80211_get_reg(struct nl_msg *msg, void *arg)
 		if (tb_rule[NL80211_ATTR_REG_RULE_FLAGS])
 			flags = nla_get_u32(tb_rule[NL80211_ATTR_REG_RULE_FLAGS]);
 
-		wpa_printf(MSG_DEBUG, "nl80211: %u-%u @ %u MHz %u mBm%s%s%s%s%s%s%s%s",
-			   start, end, max_bw, max_eirp,
-			   flags & NL80211_RRF_NO_OFDM ? " (no OFDM)" : "",
-			   flags & NL80211_RRF_NO_CCK ? " (no CCK)" : "",
-			   flags & NL80211_RRF_NO_INDOOR ? " (no indoor)" : "",
-			   flags & NL80211_RRF_NO_OUTDOOR ? " (no outdoor)" :
-			   "",
-			   flags & NL80211_RRF_DFS ? " (DFS)" : "",
-			   flags & NL80211_RRF_PTP_ONLY ? " (PTP only)" : "",
-			   flags & NL80211_RRF_PTMP_ONLY ? " (PTMP only)" : "",
-			   flags & NL80211_RRF_NO_IR ? " (no IR)" : "");
+		hostapd_logger(results->log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+			"%u-%u @ %u MHz %u mBm%s%s%s%s%s%s%s%s",
+			start, end, max_bw, max_eirp,
+			flags & NL80211_RRF_NO_OFDM ? " (no OFDM)" : "",
+			flags & NL80211_RRF_NO_CCK ? " (no CCK)" : "",
+			flags & NL80211_RRF_NO_INDOOR ? " (no indoor)" : "",
+			flags & NL80211_RRF_NO_OUTDOOR ? " (no outdoor)" :
+			"",
+			flags & NL80211_RRF_DFS ? " (DFS)" : "",
+			flags & NL80211_RRF_PTP_ONLY ? " (PTP only)" : "",
+			flags & NL80211_RRF_PTMP_ONLY ? " (PTMP only)" : "",
+			flags & NL80211_RRF_NO_IR ? " (no IR)" : "");
 		if (max_bw >= 40)
 			nl80211_reg_rule_ht40(start, end, results);
 		if (tb_rule[NL80211_ATTR_POWER_RULE_MAX_EIRP])
@@ -2706,8 +2703,8 @@ static void nl80211_dump_chan_list(struct wpa_driver_nl80211_data *drv,
 		}
 
 		*pos = '\0';
-		wpa_printf(MSG_DEBUG, "nl80211: Mode IEEE %s:%s",
-			   modestr(mode->mode), str);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+			"Mode2 IEEE %s:%s", modestr(mode->mode), str);
 	}
 }
 
@@ -2727,6 +2724,7 @@ nl80211_get_hw_feature_data(void *priv, u16 *num_modes, u16 *flags,
 		.last_mode = -1,
 		.failed = 0,
 		.dfs_domain = 0,
+		.log_ctx = get_log_context(drv),
 	};
 
 	*num_modes = 0;
@@ -2761,7 +2759,7 @@ nl80211_get_hw_feature_data(void *priv, u16 *num_modes, u16 *flags,
 		*dfs_domain = result.dfs_domain;
 
 		modes = wpa_driver_nl80211_postprocess_modes(result.modes,
-							     num_modes);
+							     num_modes, get_log_context(drv));
 		nl80211_dump_chan_list(drv, modes, *num_modes);
 		return modes;
 	}

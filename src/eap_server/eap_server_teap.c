@@ -134,7 +134,7 @@ static int eap_teap_derive_key_auth(struct eap_sm *sm,
 					data->simck, EAP_TEAP_SIMCK_LEN);
 	if (res)
 		return res;
-	wpa_hexdump_key(MSG_DEBUG,
+	wpa_hexdump_key(
 			"EAP-TEAP: session_key_seed (S-IMCK[0])",
 			data->simck, EAP_TEAP_SIMCK_LEN);
 	os_memcpy(data->simck_msk, data->simck, EAP_TEAP_SIMCK_LEN);
@@ -393,7 +393,7 @@ static struct wpabuf * eap_teap_build_phase2_req(struct eap_sm *sm,
 		return NULL;
 	}
 
-	wpa_hexdump_buf_key(MSG_MSGDUMP, "EAP-TEAP: Phase 2 EAP-Request", req);
+	wpa_hexdump_buf_key("EAP-TEAP: Phase 2 EAP-Request", req);
 
 	return wpabuf_concat(eap_teap_tlv_eap_payload(req), id_tlv);
 }
@@ -483,11 +483,11 @@ static struct wpabuf * eap_teap_build_crypto_binding(
 	wpa_printf(MSG_DEBUG,
 		   "EAP-TEAP: Add Crypto-Binding TLV: Version %u Received Version %u Flags %u Sub-Type %u",
 		   cb->version, cb->received_version, flags, subtype);
-	wpa_hexdump(MSG_MSGDUMP, "EAP-TEAP: Nonce",
+	wpa_hexdump("EAP-TEAP: Nonce",
 		    cb->nonce, sizeof(cb->nonce));
-	wpa_hexdump(MSG_MSGDUMP, "EAP-TEAP: EMSK Compound MAC",
+	wpa_hexdump("EAP-TEAP: EMSK Compound MAC",
 		    cb->emsk_compound_mac, sizeof(cb->emsk_compound_mac));
-	wpa_hexdump(MSG_MSGDUMP, "EAP-TEAP: MSK Compound MAC",
+	wpa_hexdump("EAP-TEAP: MSK Compound MAC",
 		    cb->msk_compound_mac, sizeof(cb->msk_compound_mac));
 
 	data->check_crypto_binding = true;
@@ -502,7 +502,7 @@ static int eap_teap_encrypt_phase2(struct eap_sm *sm,
 {
 	struct wpabuf *encr;
 
-	wpa_hexdump_buf_key(MSG_DEBUG, "EAP-TEAP: Encrypting Phase 2 TLVs",
+	wpa_hexdump_buf_key("EAP-TEAP: Encrypting Phase 2 TLVs",
 			    plain);
 	encr = eap_server_tls_encrypt(sm, &data->ssl, plain);
 	wpabuf_free(plain);
@@ -733,7 +733,7 @@ static void eap_teap_process_phase2_response(struct eap_sm *sm,
 
 	if (in_len > sizeof(*hdr) && *pos == EAP_TYPE_NAK) {
 		left = in_len - sizeof(*hdr);
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "EAP-TEAP: Phase 2 type Nak'ed; allowed types",
 			    pos + 1, left - 1);
 #ifdef EAP_SERVER_TNC
@@ -797,7 +797,7 @@ static void eap_teap_process_phase2_response(struct eap_sm *sm,
 			break;
 		}
 		if (eap_user_get(sm, sm->identity, sm->identity_len, 1) != 0) {
-			wpa_hexdump_ascii(MSG_DEBUG,
+			wpa_hexdump_ascii(
 					  "EAP-TEAP: Phase 2 Identity not found in the user database",
 					  sm->identity, sm->identity_len);
 			next_vendor = EAP_VENDOR_IETF;
@@ -922,7 +922,7 @@ static void eap_teap_process_basic_auth_resp(struct eap_sm *sm,
 	}
 	username = pos;
 	pos += userlen;
-	wpa_hexdump_ascii(MSG_DEBUG,
+	wpa_hexdump_ascii(
 			  "EAP-TEAP: Basic-Password-Auth-Resp Username",
 			  username, userlen);
 
@@ -941,7 +941,7 @@ static void eap_teap_process_basic_auth_resp(struct eap_sm *sm,
 	}
 	password = pos;
 	pos += passlen;
-	wpa_hexdump_ascii_key(MSG_DEBUG,
+	wpa_hexdump_ascii_key(
 			      "EAP-TEAP: Basic-Password-Auth-Resp Password",
 			      password, passlen);
 
@@ -1053,11 +1053,11 @@ static int eap_teap_validate_crypto_binding(
 	wpa_printf(MSG_DEBUG,
 		   "EAP-TEAP: Reply Crypto-Binding TLV: Version %u Received Version %u Flags %u Sub-Type %u",
 		   cb->version, cb->received_version, flags, subtype);
-	wpa_hexdump(MSG_MSGDUMP, "EAP-TEAP: Nonce",
+	wpa_hexdump("EAP-TEAP: Nonce",
 		    cb->nonce, sizeof(cb->nonce));
-	wpa_hexdump(MSG_MSGDUMP, "EAP-TEAP: EMSK Compound MAC",
+	wpa_hexdump("EAP-TEAP: EMSK Compound MAC",
 		    cb->emsk_compound_mac, sizeof(cb->emsk_compound_mac));
-	wpa_hexdump(MSG_MSGDUMP, "EAP-TEAP: MSK Compound MAC",
+	wpa_hexdump("EAP-TEAP: MSK Compound MAC",
 		    cb->msk_compound_mac, sizeof(cb->msk_compound_mac));
 
 	if (cb->version != EAP_TEAP_VERSION ||
@@ -1102,7 +1102,7 @@ static int eap_teap_validate_crypto_binding(
 			return -1;
 		if (os_memcmp_const(msk_compound_mac, cb->msk_compound_mac,
 				    EAP_TEAP_COMPOUND_MAC_LEN) != 0) {
-			wpa_hexdump(MSG_DEBUG,
+			wpa_hexdump(
 				    "EAP-TEAP: Calculated MSK Compound MAC",
 				    msk_compound_mac,
 				    EAP_TEAP_COMPOUND_MAC_LEN);
@@ -1124,7 +1124,7 @@ static int eap_teap_validate_crypto_binding(
 			return -1;
 		if (os_memcmp_const(emsk_compound_mac, cb->emsk_compound_mac,
 				    EAP_TEAP_COMPOUND_MAC_LEN) != 0) {
-			wpa_hexdump(MSG_DEBUG,
+			wpa_hexdump(
 				    "EAP-TEAP: Calculated EMSK Compound MAC",
 				    emsk_compound_mac,
 				    EAP_TEAP_COMPOUND_MAC_LEN);
@@ -1151,7 +1151,7 @@ static int eap_teap_validate_crypto_binding(
 		wpa_printf(MSG_DEBUG, "EAP-TEAP: Selected S-IMCK_EMSK");
 		os_memcpy(data->simck, data->simck_msk, EAP_TEAP_SIMCK_LEN);
 	}
-	wpa_hexdump_key(MSG_DEBUG, "EAP-TEAP: Selected S-IMCK[j]",
+	wpa_hexdump_key("EAP-TEAP: Selected S-IMCK[j]",
 			data->simck, EAP_TEAP_SIMCK_LEN);
 
 	return 0;
@@ -1307,7 +1307,7 @@ static void eap_teap_process_phase2(struct eap_sm *sm,
 		return;
 	}
 
-	wpa_hexdump_buf_key(MSG_DEBUG, "EAP-TEAP: Decrypted Phase 2 TLVs",
+	wpa_hexdump_buf_key("EAP-TEAP: Decrypted Phase 2 TLVs",
 			    in_decrypted);
 
 	eap_teap_process_phase2_tlvs(sm, data, in_decrypted);
@@ -1387,7 +1387,7 @@ static int eap_teap_process_phase2_start(struct eap_sm *sm,
 		sm->identity_len = data->identity_len;
 		data->identity_len = 0;
 		if (eap_user_get(sm, sm->identity, sm->identity_len, 1) != 0) {
-			wpa_hexdump_ascii(MSG_DEBUG,
+			wpa_hexdump_ascii(
 					  "EAP-TEAP: Phase 2 Identity not found in the user database",
 					  sm->identity, sm->identity_len);
 			next_vendor = EAP_VENDOR_IETF;
@@ -1563,10 +1563,10 @@ static void eap_teap_process(struct eap_sm *sm, void *priv,
 		data->peer_outer_tlvs = wpabuf_alloc_copy(pos, outer_tlv_len);
 		if (!data->peer_outer_tlvs)
 			return;
-		wpa_hexdump_buf(MSG_DEBUG, "EAP-TEAP: Outer TLVs",
+		wpa_hexdump_buf("EAP-TEAP: Outer TLVs",
 				data->peer_outer_tlvs);
 
-		wpa_hexdump_buf(MSG_DEBUG,
+		wpa_hexdump_buf(
 				"EAP-TEAP: TLS Data message after Outer TLV removal",
 				resp);
 		pos = eap_hdr_validate(EAP_VENDOR_IETF, EAP_TYPE_TEAP, resp,
@@ -1676,7 +1676,7 @@ static u8 * eap_teap_get_session_id(struct eap_sm *sm, void *priv, size_t *len)
 	}
 
 	*len = 1 + res;
-	wpa_hexdump(MSG_DEBUG, "EAP-TEAP: Derived Session-Id", id, *len);
+	wpa_hexdump("EAP-TEAP: Derived Session-Id", id, *len);
 	return id;
 }
 

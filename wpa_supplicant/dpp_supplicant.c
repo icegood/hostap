@@ -1246,7 +1246,7 @@ static void wpas_dpp_rx_auth_req(struct wpa_supplicant *wpa_s, const u8 *src,
 			"Missing or invalid required Responder Bootstrapping Key Hash attribute");
 		return;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "DPP: Responder Bootstrapping Key Hash",
+	wpa_hexdump("DPP: Responder Bootstrapping Key Hash",
 		    r_bootstrap, r_bootstrap_len);
 
 	i_bootstrap = dpp_get_attr(buf, len, DPP_ATTR_I_BOOTSTRAP_KEY_HASH,
@@ -1256,7 +1256,7 @@ static void wpas_dpp_rx_auth_req(struct wpa_supplicant *wpa_s, const u8 *src,
 			"Missing or invalid required Initiator Bootstrapping Key Hash attribute");
 		return;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "DPP: Initiator Bootstrapping Key Hash",
+	wpa_hexdump("DPP: Initiator Bootstrapping Key Hash",
 		    i_bootstrap, i_bootstrap_len);
 
 	/* Try to find own and peer bootstrapping key matches based on the
@@ -1923,9 +1923,9 @@ static void wpas_dpp_gas_resp_cb(void *ctx, const u8 *addr, u8 dialog_token,
 		goto fail;
 	}
 
-	wpa_hexdump_buf(MSG_DEBUG, "DPP: Configuration Response adv_proto",
+	wpa_hexdump_buf("DPP: Configuration Response adv_proto",
 			adv_proto);
-	wpa_hexdump_buf(MSG_DEBUG, "DPP: Configuration Response (GAS response)",
+	wpa_hexdump_buf("DPP: Configuration Response (GAS response)",
 			resp);
 
 	if (wpabuf_len(adv_proto) != 10 ||
@@ -2480,7 +2480,7 @@ wpas_dpp_rx_presence_announcement(struct wpa_supplicant *wpa_s, const u8 *src,
 			"Missing or invalid required Responder Bootstrapping Key Hash attribute");
 		return;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "DPP: Responder Bootstrapping Key Hash",
+	wpa_hexdump("DPP: Responder Bootstrapping Key Hash",
 		    r_bootstrap, r_bootstrap_len);
 	peer_bi = dpp_bootstrap_find_chirp(wpa_s->dpp, r_bootstrap);
 	dpp_notify_chirp_received(wpa_s, peer_bi ? (int) peer_bi->id : -1, src,
@@ -2573,7 +2573,7 @@ wpas_dpp_rx_reconfig_announcement(struct wpa_supplicant *wpa_s, const u8 *src,
 			"Missing or invalid required Configurator C-sign key Hash attribute");
 		return;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "DPP: Configurator C-sign key Hash (kid)",
+	wpa_hexdump("DPP: Configurator C-sign key Hash (kid)",
 		    csign_hash, csign_hash_len);
 	conf = dpp_configurator_find_kid(wpa_s->dpp, csign_hash);
 	if (!conf) {
@@ -3362,10 +3362,10 @@ wpas_dpp_pkex_finish(struct wpa_supplicant *wpa_s, const u8 *peer,
 
 		wpa_printf(MSG_INFO,
 			   "DPP: Peer bootstrap key from PKEX does not match PB announcement response hash");
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "DPP: Peer provided bootstrap key hash(chirp) from PB PKEX",
 			    bi->pubkey_hash_chirp, SHA256_MAC_LEN);
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "DPP: Peer provided bootstrap key hash(chirp) from PB announcement response",
 			    wpa_s->dpp_pb_init_hash, SHA256_MAC_LEN);
 
@@ -3465,10 +3465,10 @@ wpas_dpp_rx_pkex_commit_reveal_resp(struct wpa_supplicant *wpa_s, const u8 *src,
 
 		wpa_printf(MSG_INFO,
 			   "DPP: Peer bootstrap key from PKEX does not match PB announcement hash");
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "DPP: Peer provided bootstrap key hash(chirp) from PB PKEX",
 			    bi->pubkey_hash_chirp, SHA256_MAC_LEN);
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "DPP: Peer provided bootstrap key hash(chirp) from PB announcement",
 			    wpa_s->dpp_pb_resp_hash, SHA256_MAC_LEN);
 
@@ -3595,7 +3595,7 @@ wpas_dpp_rx_pb_presence_announcement(struct wpa_supplicant *wpa_s,
 			   "DPP: Missing or invalid required Responder Bootstrapping Key Hash attribute");
 		return;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "DPP: Responder Bootstrapping Key Hash",
+	wpa_hexdump("DPP: Responder Bootstrapping Key Hash",
 		    r_hash, r_hash_len);
 
 	for (i = 0; i < DPP_PB_INFO_COUNT; i++) {
@@ -3616,7 +3616,7 @@ wpas_dpp_rx_pb_presence_announcement(struct wpa_supplicant *wpa_s,
 				continue;
 
 			if (os_reltime_expired(&now, &tmp->rx_time, 120)) {
-				wpa_hexdump(MSG_DEBUG,
+				wpa_hexdump(
 					    "DPP: Push button Enrollee hash expired",
 					    tmp->hash, SHA256_MAC_LEN);
 				tmp->rx_time.sec = 0;
@@ -3624,7 +3624,7 @@ wpas_dpp_rx_pb_presence_announcement(struct wpa_supplicant *wpa_s,
 				continue;
 			}
 
-			wpa_hexdump(MSG_DEBUG,
+			wpa_hexdump(
 				    "DPP: Push button session overlap with hash",
 				    tmp->hash, SHA256_MAC_LEN);
 			if (!wpa_s->dpp_pb_result_indicated &&
@@ -3750,11 +3750,11 @@ wpas_dpp_rx_pb_presence_announcement_resp(struct wpa_supplicant *wpa_s,
 			   "DPP: Missing or invalid required attribute");
 		return;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "DPP: Initiator Bootstrapping Key Hash",
+	wpa_hexdump("DPP: Initiator Bootstrapping Key Hash",
 		    i_hash, i_hash_len);
-	wpa_hexdump(MSG_MSGDUMP, "DPP: Responder Bootstrapping Key Hash",
+	wpa_hexdump("DPP: Responder Bootstrapping Key Hash",
 		    r_hash, r_hash_len);
-	wpa_hexdump(MSG_MSGDUMP, "DPP: Configurator Nonce",
+	wpa_hexdump("DPP: Configurator Nonce",
 		    c_nonce, c_nonce_len);
 
 #ifdef CONFIG_TESTING_OPTIONS
@@ -3875,7 +3875,7 @@ wpas_dpp_send_private_peer_intro_update(struct wpa_supplicant *wpa_s,
 	wpabuf_put_le16(pt, DPP_ATTR_CONNECTOR);
 	wpabuf_put_le16(pt, os_strlen(ssid->dpp_connector));
 	wpabuf_put_str(pt, ssid->dpp_connector);
-	wpa_hexdump_buf(MSG_MSGDUMP, "DPP: Plaintext for HPKE", pt);
+	wpa_hexdump_buf("DPP: Plaintext for HPKE", pt);
 
 	/* HPKE(pt) using AP's public key (from its Connector) */
 	msg = dpp_alloc_msg(DPP_PA_PRIV_PEER_INTRO_UPDATE, 0);
@@ -3885,7 +3885,7 @@ wpas_dpp_send_private_peer_intro_update(struct wpa_supplicant *wpa_s,
 	}
 	aad = wpabuf_head_u8(msg) + 2; /* from the OUI field (inclusive) */
 	aad_len = DPP_HDR_LEN; /* to the DPP Frame Type field (inclusive) */
-	wpa_hexdump(MSG_MSGDUMP, "DPP: AAD for HPKE", aad, aad_len);
+	wpa_hexdump("DPP: AAD for HPKE", aad, aad_len);
 
 	enc_ct = hpke_base_seal(intro->kem_id, intro->kdf_id, intro->aead_id,
 				intro->peer_key, NULL, 0, aad, aad_len,
@@ -3896,7 +3896,7 @@ wpas_dpp_send_private_peer_intro_update(struct wpa_supplicant *wpa_s,
 		wpa_printf(MSG_INFO, "DPP: HPKE Seal(Connector) failed");
 		return -1;
 	}
-	wpa_hexdump_buf(MSG_MSGDUMP, "DPP: HPKE enc|ct", enc_ct);
+	wpa_hexdump_buf("DPP: HPKE enc|ct", enc_ct);
 
 	/* HPKE(pt) to generate payload for Wrapped Data */
 	len = 5 + 4 + wpabuf_len(enc_ct);
@@ -3917,7 +3917,7 @@ wpas_dpp_send_private_peer_intro_update(struct wpa_supplicant *wpa_s,
 	wpabuf_put_buf(msg, enc_ct);
 	wpabuf_free(enc_ct);
 
-	wpa_hexdump_buf(MSG_MSGDUMP, "DPP: Private Peer Intro Update", msg);
+	wpa_hexdump_buf("DPP: Private Peer Intro Update", msg);
 
 	/* TODO: Timeout on AP response */
 	wait_time = wpa_s->max_remain_on_chan;
@@ -4117,7 +4117,7 @@ void wpas_dpp_rx_action(struct wpa_supplicant *wpa_s, const u8 *src,
 			MAC2STR(src), freq, type);
 		return;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "DPP: Received message attributes", buf, len);
+	wpa_hexdump("DPP: Received message attributes", buf, len);
 	if (dpp_check_attrs(buf, len) < 0) {
 		wpa_msg(wpa_s, MSG_INFO, DPP_EVENT_RX "src=" MACSTR
 			" freq=%u type=%d ignore=invalid-attributes",
@@ -4271,7 +4271,7 @@ wpas_dpp_gas_req_handler(void *ctx, void *resp_ctx, const u8 *sa,
 #endif /* CONFIG_TESTING_OPTIONS */
 	}
 
-	wpa_hexdump(MSG_DEBUG,
+	wpa_hexdump(
 		    "DPP: Received Configuration Request (GAS Query Request)",
 		    query, query_len);
 	wpa_msg(wpa_s, MSG_INFO, DPP_EVENT_CONF_REQ_RX "src=" MACSTR,
@@ -4515,7 +4515,7 @@ static int wpas_dpp_start_private_peer_intro(struct wpa_supplicant *wpa_s,
 	wpabuf_put_le16(msg, 1);
 	wpabuf_put_u8(msg, ver);
 
-	wpa_hexdump_buf(MSG_MSGDUMP, "DPP: Private Peer Intro Query", msg);
+	wpa_hexdump_buf("DPP: Private Peer Intro Query", msg);
 
 	/* TODO: Timeout on AP response */
 	wait_time = wpa_s->max_remain_on_chan;

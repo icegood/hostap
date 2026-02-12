@@ -2843,8 +2843,8 @@ void crypto_ec_point_debug_print(const struct crypto_ec *e,
 		return;
 	}
 
-	wpa_hexdump(MSG_DEBUG, title, x, coord_size);
-	wpa_hexdump(MSG_DEBUG, title, y, coord_size);
+	wpa_hexdump(title, x, coord_size);
+	wpa_hexdump(title, y, coord_size);
 }
 
 

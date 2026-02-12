@@ -155,7 +155,7 @@ int hostapd_eid_wmm_valid(struct hostapd_data *hapd, const u8 *eid, size_t len)
 {
 	struct wmm_information_element *wmm;
 
-	wpa_hexdump(MSG_MSGDUMP, "WMM IE", eid, len);
+	wpa_hexdump("WMM IE", eid, len);
 
 	if (len < sizeof(struct wmm_information_element)) {
 		wpa_printf(MSG_DEBUG, "Too short WMM IE (len=%lu)",
@@ -189,7 +189,7 @@ static void wmm_send_action(struct hostapd_data *hapd, const u8 *addr,
 	int len;
 
 	hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211,
-		       HOSTAPD_LEVEL_DEBUG,
+		       MSG_DEBUG,
 		       "action response - reason %d", status_code);
 	os_memset(buf, 0, sizeof(buf));
 	m->frame_control = IEEE80211_FC(WLAN_FC_TYPE_MGMT,
@@ -325,7 +325,7 @@ void hostapd_wmm_action(struct hostapd_data *hapd,
 	    (sta->flags & (WLAN_STA_ASSOC | WLAN_STA_WMM)) !=
 	    (WLAN_STA_ASSOC | WLAN_STA_WMM)) {
 		hostapd_logger(hapd, mgmt->sa, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG,
+			       MSG_DEBUG,
 			       "wmm action received is not from associated wmm"
 			       " station");
 		/* TODO: respond with action frame refused status code */
@@ -338,7 +338,7 @@ void hostapd_wmm_action(struct hostapd_data *hapd,
 	/* extract the tspec info element */
 	if (ieee802_11_parse_elems(pos, left, &elems, 1) == ParseFailed) {
 		hostapd_logger(hapd, mgmt->sa, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG,
+			       MSG_DEBUG,
 			       "hostapd_wmm_action - could not parse wmm "
 			       "action");
 		/* TODO: respond with action frame invalid parameters status
@@ -349,7 +349,7 @@ void hostapd_wmm_action(struct hostapd_data *hapd,
 	if (!elems.wmm_tspec ||
 	    elems.wmm_tspec_len != (sizeof(struct wmm_tspec_element) - 2)) {
 		hostapd_logger(hapd, mgmt->sa, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG,
+			       MSG_DEBUG,
 			       "hostapd_wmm_action - missing or wrong length "
 			       "tspec");
 		/* TODO: respond with action frame invalid parameters status
@@ -379,7 +379,7 @@ void hostapd_wmm_action(struct hostapd_data *hapd,
 	}
 
 	hostapd_logger(hapd, mgmt->sa, HOSTAPD_MODULE_IEEE80211,
-		       HOSTAPD_LEVEL_DEBUG,
+		       MSG_DEBUG,
 		       "hostapd_wmm_action - unknown action code %d",
 		       action_code);
 }
