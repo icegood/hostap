@@ -114,7 +114,7 @@ static struct wpabuf * eap_gpsk_build_gpsk_1(struct eap_sm *sm,
 		eap_gpsk_state(data, FAILURE);
 		return NULL;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "EAP-GPSK: RAND_Server",
+	wpa_hexdump("EAP-GPSK: RAND_Server",
 		    data->rand_server, EAP_GPSK_RAND_LEN);
 
 	len = 1 + 2 + sm->cfg->server_id_len + EAP_GPSK_RAND_LEN + 2 +
@@ -276,7 +276,7 @@ static void eap_gpsk_process_gpsk_2(struct eap_sm *sm,
 		return;
 	}
 	data->id_peer_len = alen;
-	wpa_hexdump_ascii(MSG_DEBUG, "EAP-GPSK: ID_Peer",
+	wpa_hexdump_ascii("EAP-GPSK: ID_Peer",
 			  data->id_peer, data->id_peer_len);
 	pos += alen;
 
@@ -310,7 +310,7 @@ static void eap_gpsk_process_gpsk_2(struct eap_sm *sm,
 		return;
 	}
 	os_memcpy(data->rand_peer, pos, EAP_GPSK_RAND_LEN);
-	wpa_hexdump(MSG_DEBUG, "EAP-GPSK: RAND_Peer",
+	wpa_hexdump("EAP-GPSK: RAND_Peer",
 		    data->rand_peer, EAP_GPSK_RAND_LEN);
 	pos += EAP_GPSK_RAND_LEN;
 
@@ -323,9 +323,9 @@ static void eap_gpsk_process_gpsk_2(struct eap_sm *sm,
 	if (os_memcmp(data->rand_server, pos, EAP_GPSK_RAND_LEN) != 0) {
 		wpa_printf(MSG_DEBUG, "EAP-GPSK: RAND_Server in GPSK-1 and "
 			   "GPSK-2 did not match");
-		wpa_hexdump(MSG_DEBUG, "EAP-GPSK: RAND_Server in GPSK-1",
+		wpa_hexdump("EAP-GPSK: RAND_Server in GPSK-1",
 			    data->rand_server, EAP_GPSK_RAND_LEN);
-		wpa_hexdump(MSG_DEBUG, "EAP-GPSK: RAND_Server in GPSK-2",
+		wpa_hexdump("EAP-GPSK: RAND_Server in GPSK-2",
 			    pos, EAP_GPSK_RAND_LEN);
 		eap_gpsk_state(data, FAILURE);
 		return;
@@ -395,7 +395,7 @@ static void eap_gpsk_process_gpsk_2(struct eap_sm *sm,
 		eap_gpsk_state(data, FAILURE);
 		return;
 	}
-	wpa_hexdump(MSG_DEBUG, "EAP-GPSK: PD_Payload_1", pos, alen);
+	wpa_hexdump("EAP-GPSK: PD_Payload_1", pos, alen);
 	pos += alen;
 
 	if (sm->user == NULL || sm->user->password == NULL) {
@@ -431,7 +431,7 @@ static void eap_gpsk_process_gpsk_2(struct eap_sm *sm,
 		eap_gpsk_state(data, FAILURE);
 		return;
 	}
-	wpa_hexdump(MSG_DEBUG, "EAP-GPSK: Derived Session-Id",
+	wpa_hexdump("EAP-GPSK: Derived Session-Id",
 		    data->session_id, data->id_len);
 
 	miclen = eap_gpsk_mic_len(data->vendor, data->specifier);
@@ -452,8 +452,8 @@ static void eap_gpsk_process_gpsk_2(struct eap_sm *sm,
 	}
 	if (os_memcmp_const(mic, pos, miclen) != 0) {
 		wpa_printf(MSG_INFO, "EAP-GPSK: Incorrect MIC in GPSK-2");
-		wpa_hexdump(MSG_DEBUG, "EAP-GPSK: Received MIC", pos, miclen);
-		wpa_hexdump(MSG_DEBUG, "EAP-GPSK: Computed MIC", mic, miclen);
+		wpa_hexdump("EAP-GPSK: Received MIC", pos, miclen);
+		wpa_hexdump("EAP-GPSK: Computed MIC", mic, miclen);
 		eap_gpsk_state(data, FAILURE);
 		return;
 	}
@@ -500,7 +500,7 @@ static void eap_gpsk_process_gpsk_4(struct eap_sm *sm,
 		eap_gpsk_state(data, FAILURE);
 		return;
 	}
-	wpa_hexdump(MSG_DEBUG, "EAP-GPSK: PD_Payload_1", pos, alen);
+	wpa_hexdump("EAP-GPSK: PD_Payload_1", pos, alen);
 	pos += alen;
 
 	miclen = eap_gpsk_mic_len(data->vendor, data->specifier);
@@ -521,8 +521,8 @@ static void eap_gpsk_process_gpsk_4(struct eap_sm *sm,
 	}
 	if (os_memcmp_const(mic, pos, miclen) != 0) {
 		wpa_printf(MSG_INFO, "EAP-GPSK: Incorrect MIC in GPSK-4");
-		wpa_hexdump(MSG_DEBUG, "EAP-GPSK: Received MIC", pos, miclen);
-		wpa_hexdump(MSG_DEBUG, "EAP-GPSK: Computed MIC", mic, miclen);
+		wpa_hexdump("EAP-GPSK: Received MIC", pos, miclen);
+		wpa_hexdump("EAP-GPSK: Computed MIC", mic, miclen);
 		eap_gpsk_state(data, FAILURE);
 		return;
 	}

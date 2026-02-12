@@ -41,7 +41,7 @@ static void wps_er_ssdp_rx(int sd, void *eloop_ctx, void *sock_ctx)
 
 	wpa_printf(MSG_DEBUG, "WPS ER: Received SSDP from %s",
 		   inet_ntoa(addr.sin_addr));
-	wpa_hexdump_ascii(MSG_MSGDUMP, "WPS ER: Received SSDP contents",
+	wpa_hexdump_ascii("WPS ER: Received SSDP contents",
 			  (u8 *) buf, nread);
 
 	if (sd == er->multicast_sd) {

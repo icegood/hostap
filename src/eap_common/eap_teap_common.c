@@ -94,7 +94,7 @@ int eap_teap_derive_eap_msk(u16 tls_cs, const u8 *simck, u8 *msk)
 			     "Session Key Generating Function", (u8 *) "", 0,
 			     msk, EAP_TEAP_KEY_LEN) < 0)
 		return -1;
-	wpa_hexdump_key(MSG_DEBUG, "EAP-TEAP: Derived key (MSK)",
+	wpa_hexdump_key("EAP-TEAP: Derived key (MSK)",
 			msk, EAP_TEAP_KEY_LEN);
 	return 0;
 }
@@ -112,7 +112,7 @@ int eap_teap_derive_eap_emsk(u16 tls_cs, const u8 *simck, u8 *emsk)
 			     "Extended Session Key Generating Function",
 			     (u8 *) "", 0, emsk, EAP_EMSK_LEN) < 0)
 		return -1;
-	wpa_hexdump_key(MSG_DEBUG, "EAP-TEAP: Derived key (EMSK)",
+	wpa_hexdump_key("EAP-TEAP: Derived key (EMSK)",
 			emsk, EAP_EMSK_LEN);
 	return 0;
 }
@@ -143,8 +143,8 @@ int eap_teap_derive_imck(u16 tls_cs, const u8 *prev_s_imck,
 	 * CMK[j] = last 20 octets of IMCK[j]
 	 */
 
-	wpa_hexdump_key(MSG_DEBUG, "EAP-TEAP: MSK[j]", msk, msk_len);
-	wpa_hexdump_key(MSG_DEBUG, "EAP-TEAP: EMSK[j]", emsk, emsk_len);
+	wpa_hexdump_key("EAP-TEAP: MSK[j]", msk, msk_len);
+	wpa_hexdump_key("EAP-TEAP: EMSK[j]", emsk, emsk_len);
 
 	if (emsk && emsk_len > 0) {
 		u8 context[3];
@@ -157,7 +157,7 @@ int eap_teap_derive_imck(u16 tls_cs, const u8 *prev_s_imck,
 				     context, sizeof(context), imsk, 64) < 0)
 			return -1;
 
-		wpa_hexdump_key(MSG_DEBUG, "EAP-TEAP: IMSK from EMSK",
+		wpa_hexdump_key("EAP-TEAP: IMSK from EMSK",
 				imsk, 32);
 
 		res = eap_teap_tls_prf(tls_cs,
@@ -169,11 +169,11 @@ int eap_teap_derive_imck(u16 tls_cs, const u8 *prev_s_imck,
 			return -1;
 
 		os_memcpy(s_imck_emsk, imck, EAP_TEAP_SIMCK_LEN);
-		wpa_hexdump_key(MSG_DEBUG, "EAP-TEAP: EMSK S-IMCK[j]",
+		wpa_hexdump_key("EAP-TEAP: EMSK S-IMCK[j]",
 				s_imck_emsk, EAP_TEAP_SIMCK_LEN);
 		os_memcpy(cmk_emsk, &imck[EAP_TEAP_SIMCK_LEN],
 			  EAP_TEAP_CMK_LEN);
-		wpa_hexdump_key(MSG_DEBUG, "EAP-TEAP: EMSK CMK[j]",
+		wpa_hexdump_key("EAP-TEAP: EMSK CMK[j]",
 				cmk_emsk, EAP_TEAP_CMK_LEN);
 		forced_memzero(imck, EAP_TEAP_IMCK_LEN);
 	}
@@ -185,10 +185,10 @@ int eap_teap_derive_imck(u16 tls_cs, const u8 *prev_s_imck,
 		if (copy_len > 32)
 			copy_len = 32;
 		os_memcpy(imsk, msk, copy_len);
-		wpa_hexdump_key(MSG_DEBUG, "EAP-TEAP: IMSK from MSK", imsk, 32);
+		wpa_hexdump_key("EAP-TEAP: IMSK from MSK", imsk, 32);
 	} else {
 		os_memset(imsk, 0, 32);
-		wpa_hexdump_key(MSG_DEBUG, "EAP-TEAP: Zero IMSK", imsk, 32);
+		wpa_hexdump_key("EAP-TEAP: Zero IMSK", imsk, 32);
 	}
 
 	res = eap_teap_tls_prf(tls_cs, prev_s_imck, EAP_TEAP_SIMCK_LEN,
@@ -199,10 +199,10 @@ int eap_teap_derive_imck(u16 tls_cs, const u8 *prev_s_imck,
 		return -1;
 
 	os_memcpy(s_imck_msk, imck, EAP_TEAP_SIMCK_LEN);
-	wpa_hexdump_key(MSG_DEBUG, "EAP-TEAP: MSK S-IMCK[j]",
+	wpa_hexdump_key("EAP-TEAP: MSK S-IMCK[j]",
 			s_imck_msk, EAP_TEAP_SIMCK_LEN);
 	os_memcpy(cmk_msk, &imck[EAP_TEAP_SIMCK_LEN], EAP_TEAP_CMK_LEN);
-	wpa_hexdump_key(MSG_DEBUG, "EAP-TEAP: MSK CMK[j]",
+	wpa_hexdump_key("EAP-TEAP: MSK CMK[j]",
 			cmk_msk, EAP_TEAP_CMK_LEN);
 	forced_memzero(imck, EAP_TEAP_IMCK_LEN);
 
@@ -379,10 +379,10 @@ int eap_teap_compound_mac(u16 tls_cs, const struct teap_tlv_crypto_binding *cb,
 
 	buffer_len = pos - buffer;
 
-	wpa_hexdump_key(MSG_MSGDUMP,
+	wpa_hexdump_key(
 			"EAP-TEAP: CMK for Compound MAC calculation",
 			cmk, EAP_TEAP_CMK_LEN);
-	wpa_hexdump(MSG_MSGDUMP,
+	wpa_hexdump(
 		    "EAP-TEAP: BUFFER for Compound MAC calculation",
 		    buffer, buffer_len);
 	res = eap_teap_tls_mac(tls_cs, cmk, EAP_TEAP_CMK_LEN,
@@ -410,7 +410,7 @@ int eap_teap_parse_tlv(struct eap_teap_tlv_parse *tlv,
 			   tlv->identity_type);
 		break;
 	case TEAP_TLV_RESULT:
-		wpa_hexdump(MSG_MSGDUMP, "EAP-TEAP: Result TLV", pos, len);
+		wpa_hexdump("EAP-TEAP: Result TLV", pos, len);
 		if (tlv->result) {
 			wpa_printf(MSG_INFO,
 				   "EAP-TEAP: More than one Result TLV in the message");
@@ -434,7 +434,7 @@ int eap_teap_parse_tlv(struct eap_teap_tlv_parse *tlv,
 			   "Success" : "Failure");
 		break;
 	case TEAP_TLV_NAK:
-		wpa_hexdump(MSG_MSGDUMP, "EAP-TEAP: NAK TLV", pos, len);
+		wpa_hexdump("EAP-TEAP: NAK TLV", pos, len);
 		if (len < 6) {
 			wpa_printf(MSG_INFO, "EAP-TEAP: Too short NAK TLV");
 			tlv->result = TEAP_STATUS_FAILURE;
@@ -453,7 +453,7 @@ int eap_teap_parse_tlv(struct eap_teap_tlv_parse *tlv,
 		wpa_printf(MSG_DEBUG, "EAP-TEAP: Error: %u", tlv->error_code);
 		break;
 	case TEAP_TLV_REQUEST_ACTION:
-		wpa_hexdump(MSG_MSGDUMP, "EAP-TEAP: Request-Action TLV",
+		wpa_hexdump("EAP-TEAP: Request-Action TLV",
 			    pos, len);
 		if (tlv->request_action) {
 			wpa_printf(MSG_INFO,
@@ -474,7 +474,7 @@ int eap_teap_parse_tlv(struct eap_teap_tlv_parse *tlv,
 			   tlv->request_action_status, tlv->request_action);
 		break;
 	case TEAP_TLV_EAP_PAYLOAD:
-		wpa_hexdump(MSG_MSGDUMP, "EAP-TEAP: EAP-Payload TLV",
+		wpa_hexdump("EAP-TEAP: EAP-Payload TLV",
 			    pos, len);
 		if (tlv->eap_payload_tlv) {
 			wpa_printf(MSG_INFO,
@@ -486,7 +486,7 @@ int eap_teap_parse_tlv(struct eap_teap_tlv_parse *tlv,
 		tlv->eap_payload_tlv_len = len;
 		break;
 	case TEAP_TLV_INTERMEDIATE_RESULT:
-		wpa_hexdump(MSG_MSGDUMP, "EAP-TEAP: Intermediate-Result TLV",
+		wpa_hexdump("EAP-TEAP: Intermediate-Result TLV",
 			    pos, len);
 		if (len < 2) {
 			wpa_printf(MSG_INFO,
@@ -513,7 +513,7 @@ int eap_teap_parse_tlv(struct eap_teap_tlv_parse *tlv,
 			   "Success" : "Failure");
 		break;
 	case TEAP_TLV_PAC:
-		wpa_hexdump(MSG_MSGDUMP, "EAP-TEAP: PAC TLV", pos, len);
+		wpa_hexdump("EAP-TEAP: PAC TLV", pos, len);
 		if (tlv->pac) {
 			wpa_printf(MSG_INFO,
 				   "EAP-TEAP: More than one PAC TLV in the message");
@@ -524,7 +524,7 @@ int eap_teap_parse_tlv(struct eap_teap_tlv_parse *tlv,
 		tlv->pac_len = len;
 		break;
 	case TEAP_TLV_CRYPTO_BINDING:
-		wpa_hexdump(MSG_MSGDUMP, "EAP-TEAP: Crypto-Binding TLV",
+		wpa_hexdump("EAP-TEAP: Crypto-Binding TLV",
 			    pos, len);
 		if (tlv->crypto_binding) {
 			wpa_printf(MSG_INFO,
@@ -543,7 +543,7 @@ int eap_teap_parse_tlv(struct eap_teap_tlv_parse *tlv,
 			(pos - sizeof(struct teap_tlv_hdr));
 		break;
 	case TEAP_TLV_BASIC_PASSWORD_AUTH_REQ:
-		wpa_hexdump_ascii(MSG_MSGDUMP,
+		wpa_hexdump_ascii(
 				  "EAP-TEAP: Basic-Password-Auth-Req TLV",
 				  pos, len);
 		if (tlv->basic_auth_req) {
@@ -556,7 +556,7 @@ int eap_teap_parse_tlv(struct eap_teap_tlv_parse *tlv,
 		tlv->basic_auth_req_len = len;
 		break;
 	case TEAP_TLV_BASIC_PASSWORD_AUTH_RESP:
-		wpa_hexdump_ascii(MSG_MSGDUMP,
+		wpa_hexdump_ascii(
 				  "EAP-TEAP: Basic-Password-Auth-Resp TLV",
 				  pos, len);
 		if (tlv->basic_auth_resp) {

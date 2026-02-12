@@ -326,7 +326,7 @@ static void eap_aka_add_checkcode(struct eap_aka_data *data,
 	/* Checkcode is SHA1 hash over all EAP-AKA/Identity packets. */
 	addr = wpabuf_head(data->id_msgs);
 	len = wpabuf_len(data->id_msgs);
-	wpa_hexdump(MSG_MSGDUMP, "EAP-AKA: AT_CHECKCODE data", addr, len);
+	wpa_hexdump("EAP-AKA: AT_CHECKCODE data", addr, len);
 	if (data->eap_method == EAP_TYPE_AKA_PRIME)
 		sha256_vector(1, &addr, &len, hash);
 	else
@@ -595,7 +595,7 @@ static struct wpabuf * eap_aka_build_reauth(struct eap_sm *sm,
 
 	if (random_get_bytes(data->nonce_s, EAP_SIM_NONCE_S_LEN))
 		return NULL;
-	wpa_hexdump_key(MSG_MSGDUMP, "EAP-AKA: NONCE_S",
+	wpa_hexdump_key("EAP-AKA: NONCE_S",
 			data->nonce_s, EAP_SIM_NONCE_S_LEN);
 
 	if (data->eap_method == EAP_TYPE_AKA_PRIME) {
@@ -773,7 +773,7 @@ static void eap_aka_determine_identity(struct eap_sm *sm,
 {
 	char *username;
 
-	wpa_hexdump_ascii(MSG_DEBUG, "EAP-AKA: Identity",
+	wpa_hexdump_ascii("EAP-AKA: Identity",
 			  sm->identity, sm->identity_len);
 
 	username = sim_get_username(sm->identity, sm->identity_len);
@@ -846,7 +846,7 @@ static void eap_aka_determine_identity(struct eap_sm *sm,
 		}
 		enc_id_len = pos - enc_id;
 
-		wpa_hexdump_ascii(MSG_DEBUG,
+		wpa_hexdump_ascii(
 				  "EAP-AKA: Encrypted permanent identity",
 				  enc_id, enc_id_len);
 		decoded_id = base64_decode(enc_id, enc_id_len, &decoded_id_len);
@@ -855,7 +855,7 @@ static void eap_aka_determine_identity(struct eap_sm *sm,
 				   "EAP-AKA: Could not base64 decode encrypted identity");
 			goto fail;
 		}
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "EAP-AKA: Decoded encrypted permanent identity",
 			    decoded_id, decoded_id_len);
 		enc = wpabuf_alloc_copy(decoded_id, decoded_id_len);
@@ -870,7 +870,7 @@ static void eap_aka_determine_identity(struct eap_sm *sm,
 				   "EAP-AKA: Failed to decrypt encrypted identity");
 			goto fail;
 		}
-		wpa_hexdump_ascii(MSG_DEBUG, "EAP-AKA: Decrypted permanent identity",
+		wpa_hexdump_ascii("EAP-AKA: Decrypted permanent identity",
 				  wpabuf_head(dec), wpabuf_len(dec));
 		username = sim_get_username(wpabuf_head(dec), wpabuf_len(dec));
 		if (!username) {
@@ -958,7 +958,7 @@ static void eap_aka_fullauth(struct eap_sm *sm, struct eap_aka_data *data)
 			   "character from identity");
 		identity_len--;
 	}
-	wpa_hexdump_ascii(MSG_DEBUG, "EAP-AKA: Identity for MK derivation",
+	wpa_hexdump_ascii("EAP-AKA: Identity for MK derivation",
 			  sm->identity, identity_len);
 
 	if (data->eap_method == EAP_TYPE_AKA_PRIME) {
@@ -1449,7 +1449,7 @@ static u8 * eap_aka_get_session_id(struct eap_sm *sm, void *priv, size_t *len)
 		os_memcpy(id + 1 + EAP_SIM_NONCE_S_LEN, data->reauth_mac,
 			  EAP_SIM_MAC_LEN);
 	}
-	wpa_hexdump(MSG_DEBUG, "EAP-AKA: Derived Session-Id", id, *len);
+	wpa_hexdump("EAP-AKA: Derived Session-Id", id, *len);
 
 	return id;
 }

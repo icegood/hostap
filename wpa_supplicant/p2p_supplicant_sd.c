@@ -246,7 +246,7 @@ static void wpas_sd_all_bonjour(struct wpa_supplicant *wpa_s,
 		wpabuf_put_u8(resp, srv_trans_id);
 		/* Status Code */
 		wpabuf_put_u8(resp, P2P_SD_SUCCESS);
-		wpa_hexdump_ascii(MSG_DEBUG, "P2P: Matching Bonjour service",
+		wpa_hexdump_ascii("P2P: Matching Bonjour service",
 				  wpabuf_head(bsrv->resp),
 				  wpabuf_len(bsrv->resp));
 		/* Response Data */
@@ -293,7 +293,7 @@ static void wpas_sd_req_bonjour(struct wpa_supplicant *wpa_s,
 	u8 *len_pos;
 	int matches = 0;
 
-	wpa_hexdump_ascii(MSG_DEBUG, "P2P: SD Request for Bonjour",
+	wpa_hexdump_ascii("P2P: SD Request for Bonjour",
 			  query, query_len);
 	if (dl_list_empty(&wpa_s->global->p2p_srv_bonjour)) {
 		wpa_printf(MSG_DEBUG, "P2P: Bonjour protocol not available");
@@ -325,7 +325,7 @@ static void wpas_sd_req_bonjour(struct wpa_supplicant *wpa_s,
 
 		/* Status Code */
 		wpabuf_put_u8(resp, P2P_SD_SUCCESS);
-		wpa_hexdump_ascii(MSG_DEBUG, "P2P: Matching Bonjour service",
+		wpa_hexdump_ascii("P2P: Matching Bonjour service",
 				  wpabuf_head(bsrv->resp),
 				  wpabuf_len(bsrv->resp));
 
@@ -402,7 +402,7 @@ static void wpas_sd_req_upnp(struct wpa_supplicant *wpa_s,
 	char *str;
 	int count = 0;
 
-	wpa_hexdump_ascii(MSG_DEBUG, "P2P: SD Request for UPnP",
+	wpa_hexdump_ascii("P2P: SD Request for UPnP",
 			  query, query_len);
 
 	if (dl_list_empty(&wpa_s->global->p2p_srv_upnp)) {
@@ -482,7 +482,7 @@ static void wpas_sd_req_wfd(struct wpa_supplicant *wpa_s,
 	u8 role;
 	u8 *len_pos;
 
-	wpa_hexdump(MSG_DEBUG, "P2P: SD Request for WFD", query, query_len);
+	wpa_hexdump("P2P: SD Request for WFD", query, query_len);
 
 	if (!wpa_s->global->wifi_display) {
 		wpa_printf(MSG_DEBUG, "P2P: WFD protocol not available");
@@ -567,7 +567,7 @@ static void wpas_sd_req_asp(struct wpa_supplicant *wpa_s,
 	u8 *count_pos = NULL;
 	u8 *len_pos = NULL;
 
-	wpa_hexdump(MSG_DEBUG, "P2P: SD Request for ASP", query, query_len);
+	wpa_hexdump("P2P: SD Request for ASP", query, query_len);
 
 	if (!wpa_s->global->p2p) {
 		wpa_printf(MSG_DEBUG, "P2P: ASP protocol not available");
@@ -699,7 +699,7 @@ void wpas_sd_request(void *ctx, int freq, const u8 *sa, u8 dialog_token,
 	size_t buf_len;
 	char *buf;
 
-	wpa_hexdump(MSG_MSGDUMP, "P2P: Service Discovery Request TLVs",
+	wpa_hexdump("P2P: Service Discovery Request TLVs",
 		    tlvs, tlvs_len);
 	buf_len = 2 * tlvs_len + 1;
 	buf = os_malloc(buf_len);
@@ -741,7 +741,7 @@ void wpas_sd_request(void *ctx, int freq, const u8 *sa, u8 dialog_token,
 		wpa_printf(MSG_DEBUG, "P2P: Service Transaction ID %u",
 			   srv_trans_id);
 
-		wpa_hexdump(MSG_MSGDUMP, "P2P: Query Data",
+		wpa_hexdump("P2P: Query Data",
 			    pos, tlv_end - pos);
 
 
@@ -896,7 +896,7 @@ void wpas_sd_response(void *ctx, const u8 *sa, u16 update_indic,
 	size_t buf_len;
 	char *buf;
 
-	wpa_hexdump(MSG_MSGDUMP, "P2P: Service Discovery Response TLVs",
+	wpa_hexdump("P2P: Service Discovery Response TLVs",
 		    tlvs, tlvs_len);
 	if (tlvs_len > 1500) {
 		/* TODO: better way for handling this */
@@ -940,7 +940,7 @@ void wpas_sd_response(void *ctx, const u8 *sa, u16 update_indic,
 		wpa_printf(MSG_DEBUG, "P2P: Status Code ID %u",
 			   status);
 
-		wpa_hexdump(MSG_MSGDUMP, "P2P: Response Data",
+		wpa_hexdump("P2P: Response Data",
 			    pos, tlv_end - pos);
 
 		if (srv_proto == P2P_SERV_P2PS && pos < tlv_end) {

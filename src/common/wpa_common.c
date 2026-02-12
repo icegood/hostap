@@ -644,26 +644,26 @@ int wpa_pmk_to_ptk(const u8 *pmk, size_t pmk_len, const char *label,
 
 	wpa_printf(MSG_DEBUG, "WPA: PTK derivation - A1=" MACSTR " A2=" MACSTR,
 		   MAC2STR(addr1), MAC2STR(addr2));
-	wpa_hexdump(MSG_DEBUG, "WPA: Nonce1", nonce1, WPA_NONCE_LEN);
-	wpa_hexdump(MSG_DEBUG, "WPA: Nonce2", nonce2, WPA_NONCE_LEN);
+	wpa_hexdump("WPA: Nonce1", nonce1, WPA_NONCE_LEN);
+	wpa_hexdump("WPA: Nonce2", nonce2, WPA_NONCE_LEN);
 	if (z && z_len)
-		wpa_hexdump_key(MSG_DEBUG, "WPA: Z.x", z, z_len);
-	wpa_hexdump_key(MSG_DEBUG, "WPA: PMK", pmk, pmk_len);
-	wpa_hexdump_key(MSG_DEBUG, "WPA: PTK", tmp, ptk_len);
+		wpa_hexdump_key("WPA: Z.x", z, z_len);
+	wpa_hexdump_key("WPA: PMK", pmk, pmk_len);
+	wpa_hexdump_key("WPA: PTK", tmp, ptk_len);
 
 	os_memcpy(ptk->kck, tmp, ptk->kck_len);
-	wpa_hexdump_key(MSG_DEBUG, "WPA: KCK", ptk->kck, ptk->kck_len);
+	wpa_hexdump_key("WPA: KCK", ptk->kck, ptk->kck_len);
 
 	os_memcpy(ptk->kek, tmp + ptk->kck_len, ptk->kek_len);
-	wpa_hexdump_key(MSG_DEBUG, "WPA: KEK", ptk->kek, ptk->kek_len);
+	wpa_hexdump_key("WPA: KEK", ptk->kek, ptk->kek_len);
 
 	os_memcpy(ptk->tk, tmp + ptk->kck_len + ptk->kek_len, ptk->tk_len);
-	wpa_hexdump_key(MSG_DEBUG, "WPA: TK", ptk->tk, ptk->tk_len);
+	wpa_hexdump_key("WPA: TK", ptk->tk, ptk->tk_len);
 
 	if (kdk_len) {
 		os_memcpy(ptk->kdk, tmp + ptk->kck_len + ptk->kek_len +
 			  ptk->tk_len, ptk->kdk_len);
-		wpa_hexdump_key(MSG_DEBUG, "WPA: KDK", ptk->kdk, ptk->kdk_len);
+		wpa_hexdump_key("WPA: KDK", ptk->kdk, ptk->kdk_len);
 	}
 
 	ptk->kek2_len = 0;
@@ -697,10 +697,10 @@ int fils_rmsk_to_pmk(int akmp, const u8 *rmsk, size_t rmsk_len,
 	else
 		return -1;
 
-	wpa_hexdump_key(MSG_DEBUG, "FILS: rMSK", rmsk, rmsk_len);
-	wpa_hexdump(MSG_DEBUG, "FILS: SNonce", snonce, FILS_NONCE_LEN);
-	wpa_hexdump(MSG_DEBUG, "FILS: ANonce", anonce, FILS_NONCE_LEN);
-	wpa_hexdump(MSG_DEBUG, "FILS: DHss", dh_ss, dh_ss_len);
+	wpa_hexdump_key("FILS: rMSK", rmsk, rmsk_len);
+	wpa_hexdump("FILS: SNonce", snonce, FILS_NONCE_LEN);
+	wpa_hexdump("FILS: ANonce", anonce, FILS_NONCE_LEN);
+	wpa_hexdump("FILS: DHss", dh_ss, dh_ss_len);
 
 	os_memcpy(nonces, snonce, FILS_NONCE_LEN);
 	os_memcpy(&nonces[FILS_NONCE_LEN], anonce, FILS_NONCE_LEN);
@@ -719,7 +719,7 @@ int fils_rmsk_to_pmk(int akmp, const u8 *rmsk, size_t rmsk_len,
 		res = hmac_sha256_vector(nonces, 2 * FILS_NONCE_LEN, num_elem,
 					 addr, len, pmk);
 	if (res == 0)
-		wpa_hexdump_key(MSG_DEBUG, "FILS: PMK", pmk, *pmk_len);
+		wpa_hexdump_key("FILS: PMK", pmk, *pmk_len);
 	else
 		*pmk_len = 0;
 	return res;
@@ -746,7 +746,7 @@ int fils_pmkid_erp(int akmp, const u8 *reauth, size_t reauth_len,
 	if (res)
 		return res;
 	os_memcpy(pmkid, hash, PMKID_LEN);
-	wpa_hexdump(MSG_DEBUG, "FILS: PMKID", pmkid, PMKID_LEN);
+	wpa_hexdump("FILS: PMKID", pmkid, PMKID_LEN);
 	return 0;
 }
 
@@ -845,35 +845,35 @@ int fils_pmk_to_ptk(const u8 *pmk, size_t pmk_len, const u8 *spa, const u8 *aa,
 
 	wpa_printf(MSG_DEBUG, "FILS: PTK derivation - SPA=" MACSTR
 		   " AA=" MACSTR, MAC2STR(spa), MAC2STR(aa));
-	wpa_hexdump(MSG_DEBUG, "FILS: SNonce", snonce, FILS_NONCE_LEN);
-	wpa_hexdump(MSG_DEBUG, "FILS: ANonce", anonce, FILS_NONCE_LEN);
+	wpa_hexdump("FILS: SNonce", snonce, FILS_NONCE_LEN);
+	wpa_hexdump("FILS: ANonce", anonce, FILS_NONCE_LEN);
 	if (dhss)
-		wpa_hexdump_key(MSG_DEBUG, "FILS: DHss", dhss, dhss_len);
-	wpa_hexdump_key(MSG_DEBUG, "FILS: PMK", pmk, pmk_len);
-	wpa_hexdump_key(MSG_DEBUG, "FILS: FILS-Key-Data", tmp, key_data_len);
+		wpa_hexdump_key("FILS: DHss", dhss, dhss_len);
+	wpa_hexdump_key("FILS: PMK", pmk, pmk_len);
+	wpa_hexdump_key("FILS: FILS-Key-Data", tmp, key_data_len);
 
 	os_memcpy(ick, tmp, *ick_len);
 	offset = *ick_len;
-	wpa_hexdump_key(MSG_DEBUG, "FILS: ICK", ick, *ick_len);
+	wpa_hexdump_key("FILS: ICK", ick, *ick_len);
 
 	os_memcpy(ptk->kek, tmp + offset, ptk->kek_len);
-	wpa_hexdump_key(MSG_DEBUG, "FILS: KEK", ptk->kek, ptk->kek_len);
+	wpa_hexdump_key("FILS: KEK", ptk->kek, ptk->kek_len);
 	offset += ptk->kek_len;
 
 	os_memcpy(ptk->tk, tmp + offset, ptk->tk_len);
-	wpa_hexdump_key(MSG_DEBUG, "FILS: TK", ptk->tk, ptk->tk_len);
+	wpa_hexdump_key("FILS: TK", ptk->tk, ptk->tk_len);
 	offset += ptk->tk_len;
 
 	if (fils_ft && fils_ft_len) {
 		os_memcpy(fils_ft, tmp + offset, *fils_ft_len);
-		wpa_hexdump_key(MSG_DEBUG, "FILS: FILS-FT",
+		wpa_hexdump_key("FILS: FILS-FT",
 				fils_ft, *fils_ft_len);
 		offset += *fils_ft_len;
 	}
 
 	if (ptk->kdk_len) {
 		os_memcpy(ptk->kdk, tmp + offset, ptk->kdk_len);
-		wpa_hexdump_key(MSG_DEBUG, "FILS: KDK", ptk->kdk, ptk->kdk_len);
+		wpa_hexdump_key("FILS: KDK", ptk->kdk, ptk->kdk_len);
 	}
 
 	ptk->kek2_len = 0;
@@ -901,11 +901,11 @@ int fils_key_auth_sk(const u8 *ick, size_t ick_len, const u8 *snonce,
 
 	wpa_printf(MSG_DEBUG, "FILS: Key-Auth derivation: STA-MAC=" MACSTR
 		   " AP-BSSID=" MACSTR, MAC2STR(sta_addr), MAC2STR(bssid));
-	wpa_hexdump_key(MSG_DEBUG, "FILS: ICK", ick, ick_len);
-	wpa_hexdump(MSG_DEBUG, "FILS: SNonce", snonce, FILS_NONCE_LEN);
-	wpa_hexdump(MSG_DEBUG, "FILS: ANonce", anonce, FILS_NONCE_LEN);
-	wpa_hexdump(MSG_DEBUG, "FILS: gSTA", g_sta, g_sta_len);
-	wpa_hexdump(MSG_DEBUG, "FILS: gAP", g_ap, g_ap_len);
+	wpa_hexdump_key("FILS: ICK", ick, ick_len);
+	wpa_hexdump("FILS: SNonce", snonce, FILS_NONCE_LEN);
+	wpa_hexdump("FILS: ANonce", anonce, FILS_NONCE_LEN);
+	wpa_hexdump("FILS: gSTA", g_sta, g_sta_len);
+	wpa_hexdump("FILS: gAP", g_ap, g_ap_len);
 
 	/*
 	 * For (Re)Association Request frame (STA->AP):
@@ -967,9 +967,9 @@ int fils_key_auth_sk(const u8 *ick, size_t ick_len, const u8 *snonce,
 	if (res < 0)
 		return res;
 
-	wpa_hexdump(MSG_DEBUG, "FILS: Key-Auth (STA)",
+	wpa_hexdump("FILS: Key-Auth (STA)",
 		    key_auth_sta, *key_auth_len);
-	wpa_hexdump(MSG_DEBUG, "FILS: Key-Auth (AP)",
+	wpa_hexdump("FILS: Key-Auth (AP)",
 		    key_auth_ap, *key_auth_len);
 
 	return 0;
@@ -1075,7 +1075,7 @@ int wpa_ft_mic(int key_mgmt, const u8 *kck, size_t kck_len, const u8 *sta_addr,
 	}
 
 	for (i = 0; i < num_elem; i++)
-		wpa_hexdump(MSG_MSGDUMP, "FT: MIC data", addr[i], len[i]);
+		wpa_hexdump("FT: MIC data", addr[i], len[i]);
 	res = -1;
 #ifdef CONFIG_SHA512
 	if (kck_len == 32) {
@@ -1121,7 +1121,7 @@ static int wpa_ft_parse_ftie(const u8 *ie, size_t ie_len,
 
 	pos = opt;
 	end = ie + ie_len;
-	wpa_hexdump(MSG_DEBUG, "FT: Parse FTE subelements", pos, end - pos);
+	wpa_hexdump("FT: Parse FTE subelements", pos, end - pos);
 
 	while (end - pos >= 2) {
 		u8 id, len;
@@ -1142,7 +1142,7 @@ static int wpa_ft_parse_ftie(const u8 *ie, size_t ie_len,
 				return -1;
 			}
 			parse->r1kh_id = pos;
-			wpa_hexdump(MSG_DEBUG, "FT: R1KH-ID",
+			wpa_hexdump("FT: R1KH-ID",
 				    parse->r1kh_id, FT_R1KH_ID_LEN);
 			break;
 		case FTIE_SUBELEM_GTK:
@@ -1159,7 +1159,7 @@ static int wpa_ft_parse_ftie(const u8 *ie, size_t ie_len,
 			}
 			parse->r0kh_id = pos;
 			parse->r0kh_id_len = len;
-			wpa_hexdump(MSG_DEBUG, "FT: R0KH-ID",
+			wpa_hexdump("FT: R0KH-ID",
 				    parse->r0kh_id, parse->r0kh_id_len);
 			break;
 		case FTIE_SUBELEM_IGTK:
@@ -1171,7 +1171,7 @@ static int wpa_ft_parse_ftie(const u8 *ie, size_t ie_len,
 		case FTIE_SUBELEM_OCI:
 			parse->oci = pos;
 			parse->oci_len = len;
-			wpa_hexdump(MSG_DEBUG, "FT: OCI",
+			wpa_hexdump("FT: OCI",
 				    parse->oci, parse->oci_len);
 			break;
 #endif /* CONFIG_OCV */
@@ -1245,7 +1245,7 @@ static int wpa_ft_parse_fte(int key_mgmt, const u8 *ie, size_t len,
 	const u8 *pos = ie;
 	const u8 *end = pos + len;
 
-	wpa_hexdump(MSG_DEBUG, "FT: FTE-MIC Control", pos, 2);
+	wpa_hexdump("FT: FTE-MIC Control", pos, 2);
 	parse->fte_rsnxe_used = pos[0] & FTE_MIC_CTRL_RSNXE_USED;
 	mic_len_info = (pos[0] & FTE_MIC_CTRL_MIC_LEN_MASK) >>
 		FTE_MIC_CTRL_MIC_LEN_SHIFT;
@@ -1277,7 +1277,7 @@ static int wpa_ft_parse_fte(int key_mgmt, const u8 *ie, size_t len,
 			   mic_len);
 		return -1;
 	}
-	wpa_hexdump(MSG_DEBUG, "FT: FTE-MIC", pos, mic_len);
+	wpa_hexdump("FT: FTE-MIC", pos, mic_len);
 	parse->fte_mic = pos;
 	parse->fte_mic_len = mic_len;
 	pos += mic_len;
@@ -1285,11 +1285,11 @@ static int wpa_ft_parse_fte(int key_mgmt, const u8 *ie, size_t len,
 	if (2 * WPA_NONCE_LEN > end - pos)
 		return -1;
 	parse->fte_anonce = pos;
-	wpa_hexdump(MSG_DEBUG, "FT: FTE-ANonce",
+	wpa_hexdump("FT: FTE-ANonce",
 		    parse->fte_anonce, WPA_NONCE_LEN);
 	pos += WPA_NONCE_LEN;
 	parse->fte_snonce = pos;
-	wpa_hexdump(MSG_DEBUG, "FT: FTE-SNonce",
+	wpa_hexdump("FT: FTE-SNonce",
 		    parse->fte_snonce, WPA_NONCE_LEN);
 	pos += WPA_NONCE_LEN;
 
@@ -1334,7 +1334,7 @@ int wpa_ft_parse_ies(const u8 *ies, size_t ies_len, struct wpa_ft_ies *parse,
 
 		switch (id) {
 		case WLAN_EID_RSN:
-			wpa_hexdump(MSG_DEBUG, "FT: RSNE", pos, len);
+			wpa_hexdump("FT: RSNE", pos, len);
 			parse->rsn = pos;
 			parse->rsn_len = len;
 			ret = wpa_parse_wpa_ie_rsn(parse->rsn - 2,
@@ -1354,21 +1354,21 @@ int wpa_ft_parse_ies(const u8 *ies, size_t ies_len, struct wpa_ft_ies *parse,
 				key_mgmt = parse->key_mgmt;
 			break;
 		case WLAN_EID_RSNX:
-			wpa_hexdump(MSG_DEBUG, "FT: RSNXE", pos, len);
+			wpa_hexdump("FT: RSNXE", pos, len);
 			if (len < 1)
 				break;
 			parse->rsnxe = pos;
 			parse->rsnxe_len = len;
 			break;
 		case WLAN_EID_MOBILITY_DOMAIN:
-			wpa_hexdump(MSG_DEBUG, "FT: MDE", pos, len);
+			wpa_hexdump("FT: MDE", pos, len);
 			if (len < sizeof(struct rsn_mdie))
 				goto fail;
 			parse->mdie = pos;
 			parse->mdie_len = len;
 			break;
 		case WLAN_EID_FAST_BSS_TRANSITION:
-			wpa_hexdump(MSG_DEBUG, "FT: FTE", pos, len);
+			wpa_hexdump("FT: FTE", pos, len);
 			/* The first two octets (MIC Control field) is in the
 			 * same offset for all cases, but the second field (MIC)
 			 * has variable length with three different values.
@@ -1386,13 +1386,13 @@ int wpa_ft_parse_ies(const u8 *ies, size_t ies_len, struct wpa_ft_ies *parse,
 			break;
 		case WLAN_EID_FRAGMENT:
 			if (is_fte) {
-				wpa_hexdump(MSG_DEBUG, "FT: FTE fragment",
+				wpa_hexdump("FT: FTE fragment",
 					    pos, len);
 				fte_len += 2 + len;
 			}
 			break;
 		case WLAN_EID_TIMEOUT_INTERVAL:
-			wpa_hexdump(MSG_DEBUG, "FT: Timeout Interval",
+			wpa_hexdump("FT: Timeout Interval",
 				    pos, len);
 			if (len != 5)
 				break;
@@ -1624,28 +1624,28 @@ int pasn_pmk_to_ptk(const u8 *pmk, size_t pmk_len,
 		   "PASN: PTK derivation: SPA=" MACSTR " BSSID=" MACSTR,
 		   MAC2STR(spa), MAC2STR(bssid));
 
-	wpa_hexdump_key(MSG_DEBUG, "PASN: DHss", dhss, dhss_len);
-	wpa_hexdump_key(MSG_DEBUG, "PASN: PMK", pmk, pmk_len);
-	wpa_hexdump_key(MSG_DEBUG, "PASN: PASN-PTK", tmp, ptk_len);
+	wpa_hexdump_key("PASN: DHss", dhss, dhss_len);
+	wpa_hexdump_key("PASN: PMK", pmk, pmk_len);
+	wpa_hexdump_key("PASN: PASN-PTK", tmp, ptk_len);
 
 	os_memcpy(ptk->kck, tmp, WPA_PASN_KCK_LEN);
-	wpa_hexdump_key(MSG_DEBUG, "PASN: KCK:", ptk->kck, WPA_PASN_KCK_LEN);
+	wpa_hexdump_key("PASN: KCK:", ptk->kck, WPA_PASN_KCK_LEN);
 	pos = &tmp[WPA_PASN_KCK_LEN];
 
 	if (kek_len) {
 		os_memcpy(ptk->kek, pos, kek_len);
-		wpa_hexdump_key(MSG_DEBUG, "PASN: KEK:",
+		wpa_hexdump_key("PASN: KEK:",
 				ptk->kek, ptk->kek_len);
 		pos += kek_len;
 	}
 
 	os_memcpy(ptk->tk, pos, ptk->tk_len);
-	wpa_hexdump_key(MSG_DEBUG, "PASN: TK:", ptk->tk, ptk->tk_len);
+	wpa_hexdump_key("PASN: TK:", ptk->tk, ptk->tk_len);
 	pos += ptk->tk_len;
 
 	if (kdk_len) {
 		os_memcpy(ptk->kdk, pos, ptk->kdk_len);
-		wpa_hexdump_key(MSG_DEBUG, "PASN: KDK:",
+		wpa_hexdump_key("PASN: KDK:",
 				ptk->kdk, ptk->kdk_len);
 	}
 
@@ -1705,7 +1705,7 @@ int wpa_ltf_keyseed(struct wpa_ptk *ptk, int akmp, int cipher)
 		}
 		os_memcpy(ptk->ltf_keyseed, hash, SHA384_MAC_LEN);
 		ptk->ltf_keyseed_len = SHA384_MAC_LEN;
-		wpa_hexdump_key(MSG_DEBUG, "WPA: Secure LTF keyseed: ",
+		wpa_hexdump_key("WPA: Secure LTF keyseed: ",
 				ptk->ltf_keyseed, ptk->ltf_keyseed_len);
 
 	} else {
@@ -1718,7 +1718,7 @@ int wpa_ltf_keyseed(struct wpa_ptk *ptk, int akmp, int cipher)
 		}
 		os_memcpy(ptk->ltf_keyseed, hash, SHA256_MAC_LEN);
 		ptk->ltf_keyseed_len = SHA256_MAC_LEN;
-		wpa_hexdump_key(MSG_DEBUG, "WPA: Secure LTF keyseed: ",
+		wpa_hexdump_key("WPA: Secure LTF keyseed: ",
 				ptk->ltf_keyseed, ptk->ltf_keyseed_len);
 	}
 
@@ -1778,14 +1778,14 @@ int pasn_mic(const u8 *kck, int akmp, int cipher,
 	os_memcpy(buf, addr1, ETH_ALEN);
 	os_memcpy(buf + ETH_ALEN, addr2, ETH_ALEN);
 
-	wpa_hexdump_key(MSG_DEBUG, "PASN: MIC: data", data, data_len);
+	wpa_hexdump_key("PASN: MIC: data", data, data_len);
 	os_memcpy(buf + 2 * ETH_ALEN, data, data_len);
 
-	wpa_hexdump_key(MSG_DEBUG, "PASN: MIC: frame", frame, frame_len);
+	wpa_hexdump_key("PASN: MIC: frame", frame, frame_len);
 	os_memcpy(buf + 2 * ETH_ALEN + data_len, frame, frame_len);
 
-	wpa_hexdump_key(MSG_DEBUG, "PASN: MIC: KCK", kck, WPA_PASN_KCK_LEN);
-	wpa_hexdump_key(MSG_DEBUG, "PASN: MIC: buf", buf, buf_len);
+	wpa_hexdump_key("PASN: MIC: KCK", kck, WPA_PASN_KCK_LEN);
+	wpa_hexdump_key("PASN: MIC: buf", buf, buf_len);
 
 	if (pasn_use_sha384(akmp, cipher)) {
 		wpa_printf(MSG_DEBUG, "PASN: MIC using HMAC-SHA384");
@@ -1794,7 +1794,7 @@ int pasn_mic(const u8 *kck, int akmp, int cipher,
 			goto err;
 
 		os_memcpy(mic, hash, 24);
-		wpa_hexdump_key(MSG_DEBUG, "PASN: MIC: mic: ", mic, 24);
+		wpa_hexdump_key("PASN: MIC: mic: ", mic, 24);
 	} else {
 		wpa_printf(MSG_DEBUG, "PASN: MIC using HMAC-SHA256");
 
@@ -1802,7 +1802,7 @@ int pasn_mic(const u8 *kck, int akmp, int cipher,
 			goto err;
 
 		os_memcpy(mic, hash, 16);
-		wpa_hexdump_key(MSG_DEBUG, "PASN: MIC: mic: ", mic, 16);
+		wpa_hexdump_key("PASN: MIC: mic: ", mic, 16);
 	}
 
 	ret = 0;
@@ -2038,7 +2038,7 @@ int wpa_parse_wpa_ie_rsn(const u8 *rsn_ie, size_t rsn_ie_len,
 	}
 
 	if (left > 0) {
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "wpa_parse_wpa_ie_rsn: ignore trailing bytes",
 			    pos, left);
 	}
@@ -2168,7 +2168,7 @@ int wpa_parse_wpa_ie_wpa(const u8 *wpa_ie, size_t wpa_ie_len,
 	}
 
 	if (left > 0) {
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "wpa_parse_wpa_ie_wpa: ignore trailing bytes",
 			    pos, left);
 	}
@@ -2231,10 +2231,10 @@ int wpa_derive_pmk_r0(const u8 *xxkey, size_t xxkey_len,
 	if (ssid_len > SSID_MAX_LEN || r0kh_id_len > FT_R0KH_ID_MAX_LEN)
 		return -1;
 	wpa_printf(MSG_DEBUG, "FT: Derive PMK-R0 using KDF-SHA%zu", q * 8);
-	wpa_hexdump_key(MSG_DEBUG, "FT: XXKey", xxkey, xxkey_len);
-	wpa_hexdump_ascii(MSG_DEBUG, "FT: SSID", ssid, ssid_len);
-	wpa_hexdump(MSG_DEBUG, "FT: MDID", mdid, MOBILITY_DOMAIN_ID_LEN);
-	wpa_hexdump_ascii(MSG_DEBUG, "FT: R0KH-ID", r0kh_id, r0kh_id_len);
+	wpa_hexdump_key("FT: XXKey", xxkey, xxkey_len);
+	wpa_hexdump_ascii("FT: SSID", ssid, ssid_len);
+	wpa_hexdump("FT: MDID", mdid, MOBILITY_DOMAIN_ID_LEN);
+	wpa_hexdump_ascii("FT: R0KH-ID", r0kh_id, r0kh_id_len);
 	wpa_printf(MSG_DEBUG, "FT: S0KH-ID: " MACSTR, MAC2STR(s0kh_id));
 	pos = buf;
 	*pos++ = ssid_len;
@@ -2286,8 +2286,8 @@ int wpa_derive_pmk_r0(const u8 *xxkey, size_t xxkey_len,
 	if (res < 0)
 		return res;
 	os_memcpy(pmk_r0, r0_key_data, q);
-	wpa_hexdump_key(MSG_DEBUG, "FT: PMK-R0", pmk_r0, q);
-	wpa_hexdump_key(MSG_DEBUG, "FT: PMK-R0Name-Salt", &r0_key_data[q], 16);
+	wpa_hexdump_key("FT: PMK-R0", pmk_r0, q);
+	wpa_hexdump_key("FT: PMK-R0Name-Salt", &r0_key_data[q], 16);
 
 	/*
 	 * PMKR0Name = Truncate-128(Hash("FT-R0N" || PMK-R0Name-Salt)
@@ -2315,7 +2315,7 @@ int wpa_derive_pmk_r0(const u8 *xxkey, size_t xxkey_len,
 		return res;
 	}
 	os_memcpy(pmk_r0_name, hash, WPA_PMK_NAME_LEN);
-	wpa_hexdump(MSG_DEBUG, "FT: PMKR0Name", pmk_r0_name, WPA_PMK_NAME_LEN);
+	wpa_hexdump("FT: PMKR0Name", pmk_r0_name, WPA_PMK_NAME_LEN);
 	forced_memzero(r0_key_data, sizeof(r0_key_data));
 	return 0;
 }
@@ -2373,7 +2373,7 @@ int wpa_derive_pmk_r1_name(const u8 *pmk_r0_name, const u8 *r1kh_id,
 		return res;
 	}
 	os_memcpy(pmk_r1_name, hash, WPA_PMK_NAME_LEN);
-	wpa_hexdump(MSG_DEBUG, title, pmk_r1_name, WPA_PMK_NAME_LEN);
+	wpa_hexdump(title, pmk_r1_name, WPA_PMK_NAME_LEN);
 	return 0;
 }
 
@@ -2395,8 +2395,8 @@ int wpa_derive_pmk_r1(const u8 *pmk_r0, size_t pmk_r0_len,
 	/* PMK-R1 = KDF-Hash(PMK-R0, "FT-R1", R1KH-ID || S1KH-ID) */
 	wpa_printf(MSG_DEBUG, "FT: Derive PMK-R1 using KDF-SHA%zu",
 		   pmk_r0_len * 8);
-	wpa_hexdump_key(MSG_DEBUG, "FT: PMK-R0", pmk_r0, pmk_r0_len);
-	wpa_hexdump(MSG_DEBUG, "FT: R1KH-ID", r1kh_id, FT_R1KH_ID_LEN);
+	wpa_hexdump_key("FT: PMK-R0", pmk_r0, pmk_r0_len);
+	wpa_hexdump("FT: R1KH-ID", r1kh_id, FT_R1KH_ID_LEN);
 	wpa_printf(MSG_DEBUG, "FT: S1KH-ID: " MACSTR, MAC2STR(s1kh_id));
 	pos = buf;
 	os_memcpy(pos, r1kh_id, FT_R1KH_ID_LEN);
@@ -2422,7 +2422,7 @@ int wpa_derive_pmk_r1(const u8 *pmk_r0, size_t pmk_r0_len,
 		wpa_printf(MSG_ERROR, "FT: Failed to derive PMK-R1");
 		return res;
 	}
-	wpa_hexdump_key(MSG_DEBUG, "FT: PMK-R1", pmk_r1, pmk_r0_len);
+	wpa_hexdump_key("FT: PMK-R1", pmk_r1, pmk_r0_len);
 
 	return wpa_derive_pmk_r1_name(pmk_r0_name, r1kh_id, s1kh_id,
 				      pmk_r1_name, pmk_r0_len);
@@ -2472,9 +2472,9 @@ int wpa_pmk_r1_to_ptk(const u8 *pmk_r1, size_t pmk_r1_len,
 	 *                  BSSID || STA-ADDR)
 	 */
 	wpa_printf(MSG_DEBUG, "FT: Derive PTK using KDF-SHA%zu", key_len * 8);
-	wpa_hexdump_key(MSG_DEBUG, "FT: PMK-R1", pmk_r1, pmk_r1_len);
-	wpa_hexdump(MSG_DEBUG, "FT: SNonce", snonce, WPA_NONCE_LEN);
-	wpa_hexdump(MSG_DEBUG, "FT: ANonce", anonce, WPA_NONCE_LEN);
+	wpa_hexdump_key("FT: PMK-R1", pmk_r1, pmk_r1_len);
+	wpa_hexdump("FT: SNonce", snonce, WPA_NONCE_LEN);
+	wpa_hexdump("FT: ANonce", anonce, WPA_NONCE_LEN);
 	wpa_printf(MSG_DEBUG, "FT: BSSID=" MACSTR " STA-ADDR=" MACSTR,
 		   MAC2STR(bssid), MAC2STR(sta_addr));
 	pos = buf;
@@ -2533,13 +2533,13 @@ int wpa_pmk_r1_to_ptk(const u8 *pmk_r1, size_t pmk_r1_len,
 	}
 	if (res < 0)
 		return -1;
-	wpa_hexdump_key(MSG_DEBUG, "FT: PTK", tmp, ptk_len);
+	wpa_hexdump_key("FT: PTK", tmp, ptk_len);
 
 	/*
 	 * PTKName = Truncate-128(SHA-256(PMKR1Name || "FT-PTKN" || SNonce ||
 	 *                                ANonce || BSSID || STA-ADDR))
 	 */
-	wpa_hexdump(MSG_DEBUG, "FT: PMKR1Name", pmk_r1_name, WPA_PMK_NAME_LEN);
+	wpa_hexdump("FT: PMKR1Name", pmk_r1_name, WPA_PMK_NAME_LEN);
 	addr[0] = pmk_r1_name;
 	len[0] = WPA_PMK_NAME_LEN;
 	addr[1] = (const u8 *) "FT-PTKN";
@@ -2569,19 +2569,19 @@ int wpa_pmk_r1_to_ptk(const u8 *pmk_r1, size_t pmk_r1_len,
 	offset += ptk->kek2_len;
 	os_memcpy(ptk->kdk, tmp + offset, ptk->kdk_len);
 
-	wpa_hexdump_key(MSG_DEBUG, "FT: KCK", ptk->kck, ptk->kck_len);
-	wpa_hexdump_key(MSG_DEBUG, "FT: KEK", ptk->kek, ptk->kek_len);
+	wpa_hexdump_key("FT: KCK", ptk->kck, ptk->kck_len);
+	wpa_hexdump_key("FT: KEK", ptk->kek, ptk->kek_len);
 	if (ptk->kck2_len)
-		wpa_hexdump_key(MSG_DEBUG, "FT: KCK2",
+		wpa_hexdump_key("FT: KCK2",
 				ptk->kck2, ptk->kck2_len);
 	if (ptk->kek2_len)
-		wpa_hexdump_key(MSG_DEBUG, "FT: KEK2",
+		wpa_hexdump_key("FT: KEK2",
 				ptk->kek2, ptk->kek2_len);
 	if (ptk->kdk_len)
-		wpa_hexdump_key(MSG_DEBUG, "FT: KDK", ptk->kdk, ptk->kdk_len);
+		wpa_hexdump_key("FT: KDK", ptk->kdk, ptk->kdk_len);
 
-	wpa_hexdump_key(MSG_DEBUG, "FT: TK", ptk->tk, ptk->tk_len);
-	wpa_hexdump(MSG_DEBUG, "FT: PTKName", ptk_name, WPA_PMK_NAME_LEN);
+	wpa_hexdump_key("FT: TK", ptk->tk, ptk->tk_len);
+	wpa_hexdump("FT: PTKName", ptk_name, WPA_PMK_NAME_LEN);
 
 	forced_memzero(tmp, sizeof(tmp));
 
@@ -2637,7 +2637,7 @@ void rsn_pmkid(const u8 *pmk, size_t pmk_len, const u8 *aa, const u8 *spa,
 		wpa_printf(MSG_DEBUG, "RSN: Derive PMKID using HMAC-SHA-1");
 		hmac_sha1_vector(pmk, pmk_len, 3, addr, len, hash);
 	}
-	wpa_hexdump(MSG_DEBUG, "RSN: Derived PMKID", hash, PMKID_LEN);
+	wpa_hexdump("RSN: Derived PMKID", hash, PMKID_LEN);
 	os_memcpy(pmkid, hash, PMKID_LEN);
 }
 
@@ -2931,7 +2931,7 @@ int wpa_insert_pmkid(u8 *ies, size_t *ies_len, const u8 *pmkid, bool replace)
 		wpa_printf(MSG_ERROR, "RSN: Could not find RSNE in IEs data");
 		return -1;
 	}
-	wpa_hexdump(MSG_DEBUG, "RSN: RSNE before modification",
+	wpa_hexdump("RSN: RSNE before modification",
 		    start, 2 + start[1]);
 
 	/* Find start of PMKID-Count */
@@ -3005,7 +3005,7 @@ int wpa_insert_pmkid(u8 *ies, size_t *ies_len, const u8 *pmkid, bool replace)
 		start[1] += PMKID_LEN;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "RSN: RSNE after modification (PMKID inserted)",
+	wpa_hexdump("RSN: RSNE after modification (PMKID inserted)",
 		    start, 2 + start[1]);
 
 	*ies_len += added;
@@ -3433,12 +3433,12 @@ static void wpa_parse_vendor_specific(const u8 *pos, const u8 *end,
 		if (pos[6] == WMM_OUI_SUBTYPE_INFORMATION_ELEMENT) {
 			ie->wmm = &pos[2];
 			ie->wmm_len = pos[1];
-			wpa_hexdump(MSG_DEBUG, "WPA: WMM IE",
+			wpa_hexdump("WPA: WMM IE",
 				    ie->wmm, ie->wmm_len);
 		} else if (pos[6] == WMM_OUI_SUBTYPE_PARAMETER_ELEMENT) {
 			ie->wmm = &pos[2];
 			ie->wmm_len = pos[1];
-			wpa_hexdump(MSG_DEBUG, "WPA: WMM Parameter Element",
+			wpa_hexdump("WPA: WMM Parameter Element",
 				    ie->wmm, ie->wmm_len);
 		}
 	}
@@ -3476,27 +3476,27 @@ static int wpa_parse_generic(const u8 *pos, struct wpa_eapol_ie_parse *ie)
 	if (left >= 2 && selector == WPA_OUI_TYPE && p[0] == 1 && p[1] == 0) {
 		ie->wpa_ie = pos;
 		ie->wpa_ie_len = dlen;
-		wpa_hexdump(MSG_DEBUG, "WPA: WPA IE in EAPOL-Key",
+		wpa_hexdump("WPA: WPA IE in EAPOL-Key",
 			    ie->wpa_ie, ie->wpa_ie_len);
 		return 0;
 	}
 
 	if (left >= PMKID_LEN && selector == RSN_KEY_DATA_PMKID) {
 		ie->pmkid = p;
-		wpa_hexdump(MSG_DEBUG, "WPA: PMKID in EAPOL-Key", pos, dlen);
+		wpa_hexdump("WPA: PMKID in EAPOL-Key", pos, dlen);
 		return 0;
 	}
 
 	if (left >= 2 && selector == RSN_KEY_DATA_KEYID) {
 		ie->key_id = p;
-		wpa_hexdump(MSG_DEBUG, "WPA: KeyID in EAPOL-Key", pos, dlen);
+		wpa_hexdump("WPA: KeyID in EAPOL-Key", pos, dlen);
 		return 0;
 	}
 
 	if (left > 2 && selector == RSN_KEY_DATA_GROUPKEY) {
 		ie->gtk = p;
 		ie->gtk_len = left;
-		wpa_hexdump_key(MSG_DEBUG, "WPA: GTK in EAPOL-Key", pos, dlen);
+		wpa_hexdump_key("WPA: GTK in EAPOL-Key", pos, dlen);
 		return 0;
 	}
 
@@ -3510,7 +3510,7 @@ static int wpa_parse_generic(const u8 *pos, struct wpa_eapol_ie_parse *ie)
 	if (left > 2 && selector == RSN_KEY_DATA_IGTK) {
 		ie->igtk = p;
 		ie->igtk_len = left;
-		wpa_hexdump_key(MSG_DEBUG, "WPA: IGTK in EAPOL-Key",
+		wpa_hexdump_key("WPA: IGTK in EAPOL-Key",
 				pos, dlen);
 		return 0;
 	}
@@ -3518,21 +3518,21 @@ static int wpa_parse_generic(const u8 *pos, struct wpa_eapol_ie_parse *ie)
 	if (left > 2 && selector == RSN_KEY_DATA_BIGTK) {
 		ie->bigtk = p;
 		ie->bigtk_len = left;
-		wpa_hexdump_key(MSG_DEBUG, "WPA: BIGTK in EAPOL-Key",
+		wpa_hexdump_key("WPA: BIGTK in EAPOL-Key",
 				pos, dlen);
 		return 0;
 	}
 
 	if (left >= 1 && selector == WFA_KEY_DATA_IP_ADDR_REQ) {
 		ie->ip_addr_req = p;
-		wpa_hexdump(MSG_DEBUG, "WPA: IP Address Request in EAPOL-Key",
+		wpa_hexdump("WPA: IP Address Request in EAPOL-Key",
 			    ie->ip_addr_req, left);
 		return 0;
 	}
 
 	if (left >= 3 * 4 && selector == WFA_KEY_DATA_IP_ADDR_ALLOC) {
 		ie->ip_addr_alloc = p;
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "WPA: IP Address Allocation in EAPOL-Key",
 			    ie->ip_addr_alloc, left);
 		return 0;
@@ -3541,7 +3541,7 @@ static int wpa_parse_generic(const u8 *pos, struct wpa_eapol_ie_parse *ie)
 	if (left > 2 && selector == RSN_KEY_DATA_OCI) {
 		ie->oci = p;
 		ie->oci_len = left;
-		wpa_hexdump(MSG_DEBUG, "WPA: OCI KDE in EAPOL-Key",
+		wpa_hexdump("WPA: OCI KDE in EAPOL-Key",
 			    pos, dlen);
 		return 0;
 	}
@@ -3549,7 +3549,7 @@ static int wpa_parse_generic(const u8 *pos, struct wpa_eapol_ie_parse *ie)
 	if (left >= 1 && selector == WFA_KEY_DATA_TRANSITION_DISABLE) {
 		ie->transition_disable = p;
 		ie->transition_disable_len = left;
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "WPA: Transition Disable KDE in EAPOL-Key",
 			    pos, dlen);
 		return 0;
@@ -3558,7 +3558,7 @@ static int wpa_parse_generic(const u8 *pos, struct wpa_eapol_ie_parse *ie)
 	if (left >= 2 && selector == WFA_KEY_DATA_DPP) {
 		ie->dpp_kde = p;
 		ie->dpp_kde_len = left;
-		wpa_hexdump(MSG_DEBUG, "WPA: DPP KDE in EAPOL-Key", pos, dlen);
+		wpa_hexdump("WPA: DPP KDE in EAPOL-Key", pos, dlen);
 		return 0;
 	}
 
@@ -3576,7 +3576,7 @@ static int wpa_parse_generic(const u8 *pos, struct wpa_eapol_ie_parse *ie)
 				  "RSN: Link ID %u - MLO GTK KDE in EAPOL-Key",
 				  link_id);
 		if (!os_snprintf_error(sizeof(title), ret))
-			wpa_hexdump_key(MSG_DEBUG, title, pos, dlen);
+			wpa_hexdump_key(title, pos, dlen);
 		return 0;
 	}
 
@@ -3594,7 +3594,7 @@ static int wpa_parse_generic(const u8 *pos, struct wpa_eapol_ie_parse *ie)
 				  "RSN: Link ID %u - MLO IGTK KDE in EAPOL-Key",
 				  link_id);
 		if (!os_snprintf_error(sizeof(title), ret))
-			wpa_hexdump_key(MSG_DEBUG, title, pos, dlen);
+			wpa_hexdump_key(title, pos, dlen);
 		return 0;
 	}
 
@@ -3612,7 +3612,7 @@ static int wpa_parse_generic(const u8 *pos, struct wpa_eapol_ie_parse *ie)
 				  "RSN: Link ID %u - MLO BIGTK KDE in EAPOL-Key",
 				  link_id);
 		if (!os_snprintf_error(sizeof(title), ret))
-			wpa_hexdump_key(MSG_DEBUG, title, pos, dlen);
+			wpa_hexdump_key(title, pos, dlen);
 		return 0;
 	}
 
@@ -3630,7 +3630,7 @@ static int wpa_parse_generic(const u8 *pos, struct wpa_eapol_ie_parse *ie)
 				  "RSN: Link ID %u - MLO Link KDE in EAPOL-Key",
 				  link_id);
 		if (!os_snprintf_error(sizeof(title), ret))
-			wpa_hexdump(MSG_DEBUG, title, pos, dlen);
+			wpa_hexdump(title, pos, dlen);
 		return 0;
 	}
 
@@ -3645,14 +3645,14 @@ static int wpa_parse_generic(const u8 *pos, struct wpa_eapol_ie_parse *ie)
 				  "RSN: Link ID %u - RSN Override Link KDE in EAPOL-Key",
 				  link_id);
 		if (!os_snprintf_error(sizeof(title), ret))
-			wpa_hexdump(MSG_DEBUG, title, pos, dlen);
+			wpa_hexdump(title, pos, dlen);
 		return 0;
 	}
 
 	if (selector == RSNE_OVERRIDE_IE_VENDOR_TYPE) {
 		ie->rsne_override = pos;
 		ie->rsne_override_len = dlen;
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "RSN: RSNE Override element in EAPOL-Key",
 			    ie->rsne_override, ie->rsne_override_len);
 		return 0;
@@ -3661,7 +3661,7 @@ static int wpa_parse_generic(const u8 *pos, struct wpa_eapol_ie_parse *ie)
 	if (selector == RSNE_OVERRIDE_2_IE_VENDOR_TYPE) {
 		ie->rsne_override_2 = pos;
 		ie->rsne_override_2_len = dlen;
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "RSN: RSNE Override 2 element in EAPOL-Key",
 			    ie->rsne_override_2, ie->rsne_override_2_len);
 		return 0;
@@ -3670,7 +3670,7 @@ static int wpa_parse_generic(const u8 *pos, struct wpa_eapol_ie_parse *ie)
 	if (selector == RSNXE_OVERRIDE_IE_VENDOR_TYPE) {
 		ie->rsnxe_override = pos;
 		ie->rsnxe_override_len = dlen;
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "RSN: RSNXE Override element in EAPOL-Key",
 			    ie->rsnxe_override, ie->rsnxe_override_len);
 		return 0;
@@ -3679,7 +3679,7 @@ static int wpa_parse_generic(const u8 *pos, struct wpa_eapol_ie_parse *ie)
 	if (selector == RSN_SELECTION_IE_VENDOR_TYPE) {
 		ie->rsn_selection = p;
 		ie->rsn_selection_len = left;
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "RSN: RSN Selection element in EAPOL-Key",
 			    ie->rsn_selection, ie->rsn_selection_len);
 		return 0;
@@ -3714,43 +3714,43 @@ int wpa_parse_kde_ies(const u8 *buf, size_t len, struct wpa_eapol_ie_parse *ie)
 			wpa_printf(MSG_DEBUG,
 				   "WPA: EAPOL-Key Key Data underflow (ie=%d len=%d pos=%d)",
 				   pos[0], pos[1], (int) (pos - buf));
-			wpa_hexdump_key(MSG_DEBUG, "WPA: Key Data", buf, len);
+			wpa_hexdump_key("WPA: Key Data", buf, len);
 			ret = -1;
 			break;
 		}
 		if (*pos == WLAN_EID_RSN) {
 			ie->rsn_ie = pos;
 			ie->rsn_ie_len = dlen;
-			wpa_hexdump(MSG_DEBUG, "WPA: RSN IE in EAPOL-Key",
+			wpa_hexdump("WPA: RSN IE in EAPOL-Key",
 				    ie->rsn_ie, ie->rsn_ie_len);
 		} else if (*pos == WLAN_EID_RSNX) {
 			ie->rsnxe = pos;
 			ie->rsnxe_len = dlen;
-			wpa_hexdump(MSG_DEBUG, "WPA: RSNXE in EAPOL-Key",
+			wpa_hexdump("WPA: RSNXE in EAPOL-Key",
 				    ie->rsnxe, ie->rsnxe_len);
 		} else if (*pos == WLAN_EID_MOBILITY_DOMAIN) {
 			ie->mdie = pos;
 			ie->mdie_len = dlen;
-			wpa_hexdump(MSG_DEBUG, "WPA: MDIE in EAPOL-Key",
+			wpa_hexdump("WPA: MDIE in EAPOL-Key",
 				    ie->mdie, ie->mdie_len);
 		} else if (*pos == WLAN_EID_FAST_BSS_TRANSITION) {
 			ie->ftie = pos;
 			ie->ftie_len = dlen;
-			wpa_hexdump(MSG_DEBUG, "WPA: FTIE in EAPOL-Key",
+			wpa_hexdump("WPA: FTIE in EAPOL-Key",
 				    ie->ftie, ie->ftie_len);
 		} else if (*pos == WLAN_EID_TIMEOUT_INTERVAL && pos[1] >= 5) {
 			if (pos[2] == WLAN_TIMEOUT_REASSOC_DEADLINE) {
 				ie->reassoc_deadline = pos;
-				wpa_hexdump(MSG_DEBUG, "WPA: Reassoc Deadline "
+				wpa_hexdump("WPA: Reassoc Deadline "
 					    "in EAPOL-Key",
 					    ie->reassoc_deadline, dlen);
 			} else if (pos[2] == WLAN_TIMEOUT_KEY_LIFETIME) {
 				ie->key_lifetime = pos;
-				wpa_hexdump(MSG_DEBUG, "WPA: KeyLifetime "
+				wpa_hexdump("WPA: KeyLifetime "
 					    "in EAPOL-Key",
 					    ie->key_lifetime, dlen);
 			} else {
-				wpa_hexdump(MSG_DEBUG, "WPA: Unrecognized "
+				wpa_hexdump("WPA: Unrecognized "
 					    "EAPOL-Key Key Data IE",
 					    pos, dlen);
 			}
@@ -3812,7 +3812,7 @@ int wpa_parse_kde_ies(const u8 *buf, size_t len, struct wpa_eapol_ie_parse *ie)
 		} else if (*pos == WLAN_EID_SSID) {
 			ie->ssid = pos + 2;
 			ie->ssid_len = pos[1];
-			wpa_hexdump_ascii(MSG_DEBUG, "RSN: SSID in EAPOL-Key",
+			wpa_hexdump_ascii("RSN: SSID in EAPOL-Key",
 					  ie->ssid, ie->ssid_len);
 		} else if (*pos == WLAN_EID_VENDOR_SPECIFIC) {
 			ret = wpa_parse_generic(pos, ie);
@@ -3829,7 +3829,7 @@ int wpa_parse_kde_ies(const u8 *buf, size_t len, struct wpa_eapol_ie_parse *ie)
 
 			ret = 0;
 		} else {
-			wpa_hexdump(MSG_DEBUG,
+			wpa_hexdump(
 				    "WPA: Unrecognized EAPOL-Key Key Data IE",
 				    pos, dlen);
 		}

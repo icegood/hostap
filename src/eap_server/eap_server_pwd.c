@@ -189,10 +189,10 @@ static void eap_pwd_build_id_req(struct eap_sm *sm, struct eap_pwd_data *data,
 		return;
 	}
 
-	wpa_hexdump_key(MSG_DEBUG, "EAP-pwd (server): password",
+	wpa_hexdump_key("EAP-pwd (server): password",
 			data->password, data->password_len);
 	if (data->salt_len)
-		wpa_hexdump(MSG_DEBUG, "EAP-pwd (server): salt",
+		wpa_hexdump("EAP-pwd (server): salt",
 			    data->salt, data->salt_len);
 
 	/*
@@ -612,7 +612,7 @@ static void eap_pwd_process_id_resp(struct eap_sm *sm,
 	}
 	data->id_peer_len = payload_len - sizeof(struct eap_pwd_id);
 	os_memcpy(data->id_peer, id->identity, data->id_peer_len);
-	wpa_hexdump_ascii(MSG_DEBUG, "EAP-PWD (server): peer sent id of",
+	wpa_hexdump_ascii("EAP-PWD (server): peer sent id of",
 			  data->id_peer, data->id_peer_len);
 
 	data->grp = get_eap_pwd_group(data->group_num);

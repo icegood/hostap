@@ -418,7 +418,7 @@ static int sae_tests(void)
 	/* Check that output matches the test vector */
 	if (sae_write_commit(&sae, buf, NULL, NULL) < 0)
 		goto fail;
-	wpa_hexdump_buf(MSG_DEBUG, "SAE: Commit message", buf);
+	wpa_hexdump_buf("SAE: Commit message", buf);
 
 	if (wpabuf_len(buf) != sizeof(local_commit) ||
 	    os_memcmp(wpabuf_head(buf), local_commit,
@@ -571,9 +571,9 @@ static int sae_pk_tests(void)
 			wpa_printf(MSG_ERROR,
 				   "SAE-PK: Mismatch for decoded password '%s'",
 				   valid[i].pw);
-			wpa_hexdump(MSG_INFO, "SAE-PK: Decoded value",
+			wpa_hexdump("SAE-PK: Decoded value",
 				    res, res_len);
-			wpa_hexdump(MSG_INFO, "SAE-PK: Expected value",
+			wpa_hexdump("SAE-PK: Expected value",
 				    val, bytes);
 			failed = true;
 		}

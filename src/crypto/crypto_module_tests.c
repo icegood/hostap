@@ -2360,7 +2360,7 @@ static int run_hpke_test(const struct hpke_test *test)
 				wpabuf_head(enc_ct), wpabuf_len(enc_ct));
 	if (!res_pt) {
 		wpa_printf(MSG_ERROR, "HPKE base open - failed to decrypt");
-		wpa_hexdump_buf(MSG_INFO, "pt", res_pt);
+		wpa_hexdump_buf("pt", res_pt);
 		goto fail;
 	}
 	if (wpabuf_len(res_pt) != wpabuf_len(pt) ||
@@ -2429,7 +2429,7 @@ static int run_hpke_test(const struct hpke_test *test)
 		      wpabuf_len(pt)) != 0) {
 		wpa_printf(MSG_ERROR,
 			   "HPKE base open - failed - decryption mismatch for own encrypted version");
-		wpa_hexdump_buf(MSG_INFO, "pt", res_pt);
+		wpa_hexdump_buf("pt", res_pt);
 		goto fail;
 	}
 

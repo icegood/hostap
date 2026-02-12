@@ -1475,7 +1475,7 @@ static int parse_3gpp_cell_net(struct hostapd_bss_config *bss, char *buf,
 	os_free(bss->anqp_3gpp_cell_net);
 	bss->anqp_3gpp_cell_net = info;
 	bss->anqp_3gpp_cell_net_len = 2 + 3 + 3 * count;
-	wpa_hexdump(MSG_MSGDUMP, "3GPP Cellular Network information",
+	wpa_hexdump("3GPP Cellular Network information",
 		    bss->anqp_3gpp_cell_net, bss->anqp_3gpp_cell_net_len);
 
 	return 0;
@@ -2274,17 +2274,12 @@ static int hostapd_config_fill(struct hostapd_config *conf,
 	} else if (os_strcmp(buf, "debug") == 0) {
 		wpa_printf(MSG_DEBUG, "Line %d: DEPRECATED: 'debug' configuration variable is not used anymore",
 			   line);
-	} else if (os_strcmp(buf, "logger_syslog_level") == 0) {
-		bss->logger_syslog_level = atoi(pos);
-	} else if (os_strcmp(buf, "logger_stdout_level") == 0) {
-		bss->logger_stdout_level = atoi(pos);
-	} else if (os_strcmp(buf, "logger_syslog") == 0) {
-		bss->logger_syslog = atoi(pos);
-	} else if (os_strcmp(buf, "logger_stdout") == 0) {
-		bss->logger_stdout = atoi(pos);
-	} else if (os_strcmp(buf, "dump_file") == 0) {
-		wpa_printf(MSG_INFO, "Line %d: DEPRECATED: 'dump_file' configuration variable is not used anymore",
-			   line);
+	} else if (os_strcmp(buf, "logger_level") == 0) {
+		bss->logger_level = atoi(pos);
+	} else if (os_strcmp(buf, "logger_module") == 0) {
+		bss->logger_level = atoi(pos);
+	} else if (os_strcmp(buf, "logger_dest") == 0) {
+		bss->logger_dest = atoi(pos);
 	} else if (os_strcmp(buf, "ssid") == 0) {
 		struct hostapd_ssid *ssid = &bss->ssid;
 

@@ -65,7 +65,7 @@ static struct wpabuf * ext_password_test_get(void *ctx, const char *name)
 			if (buf == NULL)
 				return NULL;
 			wpabuf_put_data(buf, pos, pos2 - pos);
-			wpa_hexdump_ascii_key(MSG_DEBUG, "EXT PW TEST: value",
+			wpa_hexdump_ascii_key("EXT PW TEST: value",
 					      wpabuf_head(buf),
 					      wpabuf_len(buf));
 			return buf;

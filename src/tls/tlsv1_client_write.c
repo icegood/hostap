@@ -69,7 +69,7 @@ u8 * tls_send_client_hello(struct tlsv1_client *conn, size_t *out_len)
 			   "client_random");
 		return NULL;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "TLSv1: client_random",
+	wpa_hexdump("TLSv1: client_random",
 		    conn->client_random, TLS_RANDOM_LEN);
 
 	len = 150 + conn->num_cipher_suites * 2 + conn->client_hello_ext_len;
@@ -365,7 +365,7 @@ static int tlsv1_key_x_dh(struct tlsv1_client *conn, u8 **pos, u8 *end)
 		csecret_start++;
 		csecret_len--;
 	}
-	wpa_hexdump_key(MSG_DEBUG, "TLSv1: DH client's secret value",
+	wpa_hexdump_key("TLSv1: DH client's secret value",
 			csecret_start, csecret_len);
 
 	/* Yc = g^csecret mod p */
@@ -390,7 +390,7 @@ static int tlsv1_key_x_dh(struct tlsv1_client *conn, u8 **pos, u8 *end)
 		return -1;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "TLSv1: DH Yc (client's public value)",
+	wpa_hexdump("TLSv1: DH Yc (client's public value)",
 		    dh_yc, dh_yc_len);
 
 	if (end - *pos < 2) {
@@ -437,7 +437,7 @@ static int tlsv1_key_x_dh(struct tlsv1_client *conn, u8 **pos, u8 *end)
 		os_free(shared);
 		return -1;
 	}
-	wpa_hexdump_key(MSG_DEBUG, "TLSv1: Shared secret from DH key exchange",
+	wpa_hexdump_key("TLSv1: Shared secret from DH key exchange",
 			shared, shared_len);
 
 	os_memset(csecret_start, 0, csecret_len);
@@ -495,7 +495,7 @@ static int tlsv1_key_x_rsa(struct tlsv1_client *conn, u8 **pos, u8 *end)
 		return -1;
 	}
 	WPA_PUT_BE16(*pos - 2, clen);
-	wpa_hexdump(MSG_MSGDUMP, "TLSv1: Encrypted pre_master_secret",
+	wpa_hexdump("TLSv1: Encrypted pre_master_secret",
 		    *pos, clen);
 	*pos += clen;
 
@@ -668,7 +668,7 @@ static int tls_write_client_certificate_verify(struct tlsv1_client *conn,
 	}
 #endif /* CONFIG_TLSV12 */
 
-	wpa_hexdump(MSG_MSGDUMP, "TLSv1: CertificateVerify hash", hash, hlen);
+	wpa_hexdump("TLSv1: CertificateVerify hash", hash, hlen);
 
 #ifdef CONFIG_TLSV12
 	if (conn->rl.tls_version >= TLS_VERSION_1_2) {
@@ -829,7 +829,7 @@ static int tls_write_client_finished(struct tlsv1_client *conn,
 			  TLS_ALERT_INTERNAL_ERROR);
 		return -1;
 	}
-	wpa_hexdump_key(MSG_DEBUG, "TLSv1: verify_data (client)",
+	wpa_hexdump_key("TLSv1: verify_data (client)",
 			verify_data + 1 + 3, TLS_VERIFY_DATA_LEN);
 
 	/* Handshake */

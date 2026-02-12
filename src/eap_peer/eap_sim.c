@@ -242,12 +242,12 @@ static int eap_sim_ext_sim_result(struct eap_sm *sm, struct eap_sim_data *data,
 
 	pos = resp + 9;
 	for (i = 0; i < data->num_chal; i++) {
-		wpa_hexdump(MSG_DEBUG, "EAP-SIM: RAND",
+		wpa_hexdump("EAP-SIM: RAND",
 			    data->rand[i], GSM_RAND_LEN);
 
 		if (hexstr2bin(pos, data->kc[i], EAP_SIM_KC_LEN) < 0)
 			goto invalid;
-		wpa_hexdump_key(MSG_DEBUG, "EAP-SIM: Kc",
+		wpa_hexdump_key("EAP-SIM: Kc",
 				data->kc[i], EAP_SIM_KC_LEN);
 		pos += EAP_SIM_KC_LEN * 2;
 		if (*pos != ':')
@@ -256,7 +256,7 @@ static int eap_sim_ext_sim_result(struct eap_sm *sm, struct eap_sim_data *data,
 
 		if (hexstr2bin(pos, data->sres[i], EAP_SIM_SRES_LEN) < 0)
 			goto invalid;
-		wpa_hexdump_key(MSG_DEBUG, "EAP-SIM: SRES",
+		wpa_hexdump_key("EAP-SIM: SRES",
 				data->sres[i], EAP_SIM_SRES_LEN);
 		pos += EAP_SIM_SRES_LEN * 2;
 		if (i + 1 < data->num_chal) {
@@ -341,11 +341,11 @@ static int eap_sim_gsm_auth(struct eap_sm *sm, struct eap_sim_data *data)
 					   "could not be completed");
 				return -1;
 			}
-			wpa_hexdump(MSG_DEBUG, "EAP-SIM: RAND",
+			wpa_hexdump("EAP-SIM: RAND",
 				    data->rand[i], GSM_RAND_LEN);
-			wpa_hexdump_key(MSG_DEBUG, "EAP-SIM: SRES",
+			wpa_hexdump_key("EAP-SIM: SRES",
 					data->sres[i], EAP_SIM_SRES_LEN);
-			wpa_hexdump_key(MSG_DEBUG, "EAP-SIM: Kc",
+			wpa_hexdump_key("EAP-SIM: Kc",
 					data->kc[i], EAP_SIM_KC_LEN);
 		}
 		return 0;
@@ -436,7 +436,7 @@ static int eap_sim_learn_ids(struct eap_sm *sm, struct eap_sim_data *data,
 		const u8 *realm = NULL;
 		size_t realm_len = 0;
 
-		wpa_hexdump_ascii(MSG_DEBUG,
+		wpa_hexdump_ascii(
 				  "EAP-SIM: (encr) AT_NEXT_PSEUDONYM",
 				  attr->next_pseudonym,
 				  attr->next_pseudonym_len);
@@ -481,7 +481,7 @@ static int eap_sim_learn_ids(struct eap_sm *sm, struct eap_sim_data *data,
 			return -1;
 		}
 		data->reauth_id_len = attr->next_reauth_id_len;
-		wpa_hexdump_ascii(MSG_DEBUG,
+		wpa_hexdump_ascii(
 				  "EAP-SIM: (encr) AT_NEXT_REAUTH_ID",
 				  data->reauth_id,
 				  data->reauth_id_len);
@@ -519,7 +519,7 @@ eap_sim_encrypt_identity(struct crypto_rsa_key *imsi_privacy_key,
 	char *b64;
 	size_t b64_len, len;
 
-	wpa_hexdump_ascii(MSG_DEBUG, "EAP-SIM: Encrypt permanent identity",
+	wpa_hexdump_ascii("EAP-SIM: Encrypt permanent identity",
 			  identity, identity_len);
 
 	imsi_buf = wpabuf_alloc_copy(identity, identity_len);
@@ -550,7 +550,7 @@ eap_sim_encrypt_identity(struct crypto_rsa_key *imsi_privacy_key,
 		wpabuf_put_u8(enc, ',');
 		wpabuf_put_str(enc, attr);
 	}
-	wpa_hexdump_ascii(MSG_DEBUG, "EAP-SIM: Encrypted permanent identity",
+	wpa_hexdump_ascii("EAP-SIM: Encrypted permanent identity",
 			  wpabuf_head(enc), wpabuf_len(enc));
 
 	return enc;
@@ -629,7 +629,7 @@ static struct wpabuf * eap_sim_response_start(struct eap_sm *sm,
 	msg = eap_sim_msg_init(EAP_CODE_RESPONSE, id,
 			       EAP_TYPE_SIM, EAP_SIM_SUBTYPE_START);
 	if (identity) {
-		wpa_hexdump_ascii(MSG_DEBUG, "   AT_IDENTITY",
+		wpa_hexdump_ascii("   AT_IDENTITY",
 				  identity, identity_len);
 		eap_sim_msg_add(msg, EAP_SIM_AT_IDENTITY, identity_len,
 				identity, identity_len);
@@ -652,7 +652,7 @@ static struct wpabuf * eap_sim_response_start(struct eap_sm *sm,
 	}
 	wpabuf_free(enc_identity);
 	if (!data->reauth) {
-		wpa_hexdump(MSG_DEBUG, "   AT_NONCE_MT",
+		wpa_hexdump("   AT_NONCE_MT",
 			    data->nonce_mt, EAP_SIM_NONCE_MT_LEN);
 		eap_sim_msg_add(msg, EAP_SIM_AT_NONCE_MT, 0,
 				data->nonce_mt, EAP_SIM_NONCE_MT_LEN);
@@ -913,7 +913,7 @@ static struct wpabuf * eap_sim_process_challenge(struct eap_sm *sm,
 
 	identity = data->mk_identity;
 	identity_len = data->mk_identity_len;
-	wpa_hexdump_ascii(MSG_DEBUG, "EAP-SIM: Selected identity for MK "
+	wpa_hexdump_ascii("EAP-SIM: Selected identity for MK "
 			  "derivation", identity, identity_len);
 	eap_sim_derive_mk(identity, identity_len, data->nonce_mt,
 			  data->selected_version, data->ver_list,
@@ -1111,7 +1111,7 @@ static struct wpabuf * eap_sim_process_reauthentication(
 #else /* TEST_FUZZ */
 	os_memcpy(data->reauth_mac, attr->mac, EAP_SIM_MAC_LEN);
 #endif /* TEST_FUZZ */
-	wpa_hexdump(MSG_DEBUG, "EAP-SIM: Server MAC",
+	wpa_hexdump("EAP-SIM: Server MAC",
 		    data->reauth_mac, EAP_SIM_MAC_LEN);
 
 	if (attr->encr_data == NULL || attr->iv == NULL) {
@@ -1159,7 +1159,7 @@ static struct wpabuf * eap_sim_process_reauthentication(
 	data->counter = eattr.counter;
 
 	os_memcpy(data->nonce_s, eattr.nonce_s, EAP_SIM_NONCE_S_LEN);
-	wpa_hexdump(MSG_DEBUG, "EAP-SIM: (encr) AT_NONCE_S",
+	wpa_hexdump("EAP-SIM: (encr) AT_NONCE_S",
 		    data->nonce_s, EAP_SIM_NONCE_S_LEN);
 
 	eap_sim_derive_keys_reauth(data->counter,
@@ -1201,7 +1201,7 @@ static struct wpabuf * eap_sim_process(struct eap_sm *sm, void *priv,
 	struct eap_sim_attrs attr;
 	size_t len;
 
-	wpa_hexdump_buf(MSG_DEBUG, "EAP-SIM: EAP data", reqData);
+	wpa_hexdump_buf("EAP-SIM: EAP data", reqData);
 	if (eap_get_config_identity(sm, &len) == NULL) {
 		wpa_printf(MSG_INFO, "EAP-SIM: Identity not configured");
 		eap_sm_request_identity(sm);
@@ -1395,7 +1395,7 @@ static u8 * eap_sim_get_session_id(struct eap_sm *sm, void *priv, size_t *len)
 		os_memcpy(id + 1 + EAP_SIM_NONCE_S_LEN, data->reauth_mac,
 			  EAP_SIM_MAC_LEN);
 	}
-	wpa_hexdump(MSG_DEBUG, "EAP-SIM: Derived Session-Id", id, *len);
+	wpa_hexdump("EAP-SIM: Derived Session-Id", id, *len);
 
 	return id;
 }

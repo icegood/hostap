@@ -220,7 +220,7 @@ static int pasn_wd_handle_sae_confirm(struct pasn_data *pasn,
 	if (pasn->disable_pmksa_caching)
 		return 0;
 
-	wpa_hexdump_key(MSG_DEBUG, "RSN: Cache PMK from SAE",
+	wpa_hexdump_key("RSN: Cache PMK from SAE",
 			pasn->sae.pmk, pasn->sae.pmk_len);
 	if (!pasn->sae.akmp)
 		pasn->sae.akmp = WPA_KEY_MGMT_SAE;
@@ -1060,7 +1060,7 @@ int handle_auth_pasn_3(struct pasn_data *pasn, const u8 *own_addr,
 	os_free(copy);
 	copy = NULL;
 
-	wpa_hexdump_key(MSG_DEBUG, "PASN: Frame MIC", mic, mic_len);
+	wpa_hexdump_key("PASN: Frame MIC", mic, mic_len);
 	if (ret || os_memcmp(mic, out_mic, mic_len) != 0) {
 		wpa_printf(MSG_DEBUG, "PASN: Failed MIC verification");
 		goto fail;

@@ -82,9 +82,9 @@ static int wpa_ft_rrb_decrypt(const u8 *key, const size_t key_len,
 
 	wpa_printf(MSG_DEBUG, "FT(RRB): src_addr=" MACSTR " type=%u",
 		   MAC2STR(src_addr), type);
-	wpa_hexdump_key(MSG_DEBUG, "FT(RRB): decrypt using key", key, key_len);
-	wpa_hexdump(MSG_DEBUG, "FT(RRB): encrypted TLVs", enc, enc_len);
-	wpa_hexdump(MSG_DEBUG, "FT(RRB): authenticated TLVs", auth, auth_len);
+	wpa_hexdump_key("FT(RRB): decrypt using key", key, key_len);
+	wpa_hexdump("FT(RRB): encrypted TLVs", enc, enc_len);
+	wpa_hexdump("FT(RRB): authenticated TLVs", auth, auth_len);
 
 	if (!key) { /* skip decryption */
 		*plain = os_memdup(enc, enc_len);
@@ -121,7 +121,7 @@ static int wpa_ft_rrb_decrypt(const u8 *key, const size_t key_len,
 	}
 
 	*plain_size = enc_len - AES_BLOCK_SIZE;
-	wpa_hexdump_key(MSG_DEBUG, "FT(RRB): decrypted TLVs",
+	wpa_hexdump_key("FT(RRB): decrypted TLVs",
 			*plain, *plain_size);
 	return 0;
 err:
@@ -202,14 +202,14 @@ static void wpa_ft_rrb_dump(const u8 *plain, const size_t plain_len)
 			break;
 		}
 
-		wpa_hexdump(MSG_DEBUG, "FT: RRB TLV data", plain, len);
+		wpa_hexdump("FT: RRB TLV data", plain, len);
 
 		left -= len;
 		plain += len;
 	}
 
 	if (left > 0)
-		wpa_hexdump(MSG_DEBUG, "FT: RRB TLV padding", plain, left);
+		wpa_hexdump("FT: RRB TLV padding", plain, left);
 
 	wpa_printf(MSG_DEBUG, "FT: RRB dump message end");
 }
@@ -485,10 +485,10 @@ static int wpa_ft_rrb_encrypt(const u8 *key, const size_t key_len,
 
 	wpa_printf(MSG_DEBUG, "FT(RRB): src_addr=" MACSTR " type=%u",
 		   MAC2STR(src_addr), type);
-	wpa_hexdump_key(MSG_DEBUG, "FT(RRB): plaintext message",
+	wpa_hexdump_key("FT(RRB): plaintext message",
 			plain, plain_len);
-	wpa_hexdump_key(MSG_DEBUG, "FT(RRB): encrypt using key", key, key_len);
-	wpa_hexdump(MSG_DEBUG, "FT(RRB): authenticated TLVs", auth, auth_len);
+	wpa_hexdump_key("FT(RRB): encrypt using key", key, key_len);
+	wpa_hexdump("FT(RRB): authenticated TLVs", auth, auth_len);
 
 	if (!key) {
 		/* encryption not needed, return plaintext as packet */
@@ -498,7 +498,7 @@ static int wpa_ft_rrb_encrypt(const u8 *key, const size_t key_len,
 		wpa_printf(MSG_ERROR, "FT: Failed to encrypt RRB-OUI message");
 		return -1;
 	}
-	wpa_hexdump(MSG_DEBUG, "FT(RRB): encrypted TLVs",
+	wpa_hexdump("FT(RRB): encrypted TLVs",
 		    enc, plain_len + AES_BLOCK_SIZE);
 
 	return 0;
@@ -577,7 +577,7 @@ static int wpa_ft_rrb_build(const u8 *key, const size_t key_len,
 	if (wpa_ft_rrb_encrypt(key, key_len, plain, plain_len, auth,
 			       auth_len, src_addr, type, pos) < 0)
 		goto out;
-	wpa_hexdump(MSG_MSGDUMP, "FT: RRB frame payload", *packet, *packet_len);
+	wpa_hexdump("FT: RRB frame payload", *packet, *packet_len);
 
 	ret = 0;
 
@@ -1068,7 +1068,7 @@ wpa_ft_rrb_seq_chk(struct ft_remote_seq *rkh_seq, const u8 *src_addr,
 	unsigned int i;
 
 	RRB_GET_AUTH(FT_RRB_SEQ, seq, msgtype, sizeof(*msg_both));
-	wpa_hexdump(MSG_DEBUG, "FT: sequence number", f_seq, f_seq_len);
+	wpa_hexdump("FT: sequence number", f_seq, f_seq_len);
 	msg_both = (const struct ft_rrb_seq *) f_seq;
 
 	if (rkh_seq->rx.num_last == 0) {
@@ -1932,7 +1932,7 @@ static void wpa_ft_block_r0kh(struct wpa_authenticator *wpa_auth,
 		return;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "FT: Temporarily block R0KH-ID",
+	wpa_hexdump("FT: Temporarily block R0KH-ID",
 		    f_r0kh_id, f_r0kh_id_len);
 
 	if (r0kh) {
@@ -2015,12 +2015,12 @@ static int wpa_ft_pull_pmk_r1(struct wpa_state_machine *sm,
 					   r0kh_timeout);
 	}
 	if (r0kh == NULL) {
-		wpa_hexdump(MSG_DEBUG, "FT: Did not find R0KH-ID",
+		wpa_hexdump("FT: Did not find R0KH-ID",
 			    sm->r0kh_id, sm->r0kh_id_len);
 		return -1;
 	}
 	if (is_zero_ether_addr(r0kh->addr)) {
-		wpa_hexdump(MSG_DEBUG, "FT: R0KH-ID is temporarily blocked",
+		wpa_hexdump("FT: R0KH-ID is temporarily blocked",
 			    sm->r0kh_id, sm->r0kh_id_len);
 		return -1;
 	}
@@ -2420,7 +2420,7 @@ static u8 * wpa_ft_process_rdie(struct wpa_state_machine *sm,
 
 	wpa_printf(MSG_DEBUG, "FT: Resource Request: id=%d descr_count=%d",
 		   id, descr_count);
-	wpa_hexdump(MSG_MSGDUMP, "FT: Resource descriptor IE(s)",
+	wpa_hexdump("FT: Resource descriptor IE(s)",
 		    ies, ies_len);
 
 	if (end - pos < (int) sizeof(*rdie)) {
@@ -2516,7 +2516,7 @@ static u8 * wpa_ft_process_ric(struct wpa_state_machine *sm, u8 *pos, u8 *end,
 	const u8 *rpos, *start;
 	const struct rsn_rdie *rdie;
 
-	wpa_hexdump(MSG_MSGDUMP, "FT: RIC Request", ric, ric_len);
+	wpa_hexdump("FT: RIC Request", ric, ric_len);
 
 	rpos = ric;
 	while (rpos + sizeof(*rdie) < ric + ric_len) {
@@ -2609,7 +2609,7 @@ u8 * wpa_sm_write_assoc_resp_ies(struct wpa_state_machine *sm, u8 *pos,
 				   "FT: PMKR1Name is not valid for Assoc Resp RSNE");
 			return NULL;
 		}
-		wpa_hexdump(MSG_DEBUG, "FT: PMKR1Name for Assoc Resp RSNE",
+		wpa_hexdump("FT: PMKR1Name for Assoc Resp RSNE",
 			    sm->pmk_r1_name, WPA_PMK_NAME_LEN);
 		/*
 		 * RSN (only present if this is a Reassociation Response and
@@ -3177,7 +3177,7 @@ static int wpa_ft_process_auth_req(struct wpa_state_machine *sm,
 	sm->pmk_r1_name_valid = 0;
 	conf = &sm->wpa_auth->conf;
 
-	wpa_hexdump(MSG_DEBUG, "FT: Received authentication frame IEs",
+	wpa_hexdump("FT: Received authentication frame IEs",
 		    ies, ies_len);
 
 	if (wpa_ft_parse_ies(ies, ies_len, &parse, 0, false)) {
@@ -3207,7 +3207,7 @@ static int wpa_ft_process_auth_req(struct wpa_state_machine *sm,
 		goto out;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "FT: STA R0KH-ID",
+	wpa_hexdump("FT: STA R0KH-ID",
 		    parse.r0kh_id, parse.r0kh_id_len);
 	os_memcpy(sm->r0kh_id, parse.r0kh_id, parse.r0kh_id_len);
 	sm->r0kh_id_len = parse.r0kh_id_len;
@@ -3221,7 +3221,7 @@ static int wpa_ft_process_auth_req(struct wpa_state_machine *sm,
 	if (wpa_ft_set_key_mgmt(sm, &parse) < 0)
 		goto out;
 
-	wpa_hexdump(MSG_DEBUG, "FT: Requested PMKR0Name",
+	wpa_hexdump("FT: Requested PMKR0Name",
 		    parse.rsn_pmkid, WPA_PMK_NAME_LEN);
 
 	if (conf->ft_psk_generate_local &&
@@ -3295,7 +3295,7 @@ static int wpa_ft_process_auth_req(struct wpa_state_machine *sm,
 	goto out;
 
 pmk_r1_derived:
-	wpa_hexdump_key(MSG_DEBUG, "FT: Selected PMK-R1", pmk_r1, pmk_r1_len);
+	wpa_hexdump_key("FT: Selected PMK-R1", pmk_r1, pmk_r1_len);
 	sm->pmk_r1_name_valid = 1;
 	os_memcpy(sm->pmk_r1_name, pmk_r1_name, WPA_PMK_NAME_LEN);
 	os_memcpy(sm->pmk_r1, pmk_r1, pmk_r1_len);
@@ -3344,9 +3344,9 @@ pmk_r1_derived:
 		os_memcpy(sm->SNonce, ftie->snonce, WPA_NONCE_LEN);
 	}
 
-	wpa_hexdump(MSG_DEBUG, "FT: Received SNonce",
+	wpa_hexdump("FT: Received SNonce",
 		    sm->SNonce, WPA_NONCE_LEN);
-	wpa_hexdump(MSG_DEBUG, "FT: Generated ANonce",
+	wpa_hexdump("FT: Generated ANonce",
 		    sm->ANonce, WPA_NONCE_LEN);
 
 	if (sm->wpa_auth->conf.force_kdk_derivation ||
@@ -3467,7 +3467,7 @@ void wpa_ft_process_auth(struct wpa_state_machine *sm,
 		   " auth_transaction=%d status=%u (%s)",
 		   MAC2STR(sm->addr), auth_transaction + 1, status,
 		   status2str(status));
-	wpa_hexdump(MSG_DEBUG, "FT: Response IEs", resp_ies, resp_ies_len);
+	wpa_hexdump("FT: Response IEs", resp_ies, resp_ies_len);
 	cb(ctx, sm->addr, auth_transaction + 1, status, resp_ies, resp_ies_len);
 	os_free(resp_ies);
 }
@@ -3491,7 +3491,7 @@ int wpa_ft_validate_reassoc(struct wpa_state_machine *sm, const u8 *ies,
 
 	conf = &sm->wpa_auth->conf;
 
-	wpa_hexdump(MSG_DEBUG, "FT: Reassoc Req IEs", ies, ies_len);
+	wpa_hexdump("FT: Reassoc Req IEs", ies, ies_len);
 
 	if (wpa_ft_parse_ies(ies, ies_len, &parse, sm->wpa_key_mgmt,
 			     false) < 0) {
@@ -3548,9 +3548,9 @@ int wpa_ft_validate_reassoc(struct wpa_state_machine *sm, const u8 *ies,
 
 	if (os_memcmp(parse.fte_snonce, sm->SNonce, WPA_NONCE_LEN) != 0) {
 		wpa_printf(MSG_DEBUG, "FT: SNonce mismatch in FTIE");
-		wpa_hexdump(MSG_DEBUG, "FT: Received SNonce",
+		wpa_hexdump("FT: Received SNonce",
 			    parse.fte_snonce, WPA_NONCE_LEN);
-		wpa_hexdump(MSG_DEBUG, "FT: Expected SNonce",
+		wpa_hexdump("FT: Expected SNonce",
 			    sm->SNonce, WPA_NONCE_LEN);
 		retval = WLAN_STATUS_INVALID_FTIE;
 		goto out;
@@ -3558,9 +3558,9 @@ int wpa_ft_validate_reassoc(struct wpa_state_machine *sm, const u8 *ies,
 
 	if (os_memcmp(parse.fte_anonce, sm->ANonce, WPA_NONCE_LEN) != 0) {
 		wpa_printf(MSG_DEBUG, "FT: ANonce mismatch in FTIE");
-		wpa_hexdump(MSG_DEBUG, "FT: Received ANonce",
+		wpa_hexdump("FT: Received ANonce",
 			    parse.fte_anonce, WPA_NONCE_LEN);
-		wpa_hexdump(MSG_DEBUG, "FT: Expected ANonce",
+		wpa_hexdump("FT: Expected ANonce",
 			    sm->ANonce, WPA_NONCE_LEN);
 		retval = WLAN_STATUS_INVALID_FTIE;
 		goto out;
@@ -3577,9 +3577,9 @@ int wpa_ft_validate_reassoc(struct wpa_state_machine *sm, const u8 *ies,
 	{
 		wpa_printf(MSG_DEBUG, "FT: R0KH-ID in FTIE did not match with "
 			   "the current R0KH-ID");
-		wpa_hexdump(MSG_DEBUG, "FT: R0KH-ID in FTIE",
+		wpa_hexdump("FT: R0KH-ID in FTIE",
 			    parse.r0kh_id, parse.r0kh_id_len);
-		wpa_hexdump(MSG_DEBUG, "FT: The current R0KH-ID",
+		wpa_hexdump("FT: The current R0KH-ID",
 			    sm->r0kh_id, sm->r0kh_id_len);
 		retval = WLAN_STATUS_INVALID_FTIE;
 		goto out;
@@ -3595,9 +3595,9 @@ int wpa_ft_validate_reassoc(struct wpa_state_machine *sm, const u8 *ies,
 			    FT_R1KH_ID_LEN) != 0) {
 		wpa_printf(MSG_DEBUG, "FT: Unknown R1KH-ID used in "
 			   "ReassocReq");
-		wpa_hexdump(MSG_DEBUG, "FT: R1KH-ID in FTIE",
+		wpa_hexdump("FT: R1KH-ID in FTIE",
 			    parse.r1kh_id, FT_R1KH_ID_LEN);
-		wpa_hexdump(MSG_DEBUG, "FT: Expected R1KH-ID",
+		wpa_hexdump("FT: Expected R1KH-ID",
 			    conf->r1_key_holder, FT_R1KH_ID_LEN);
 		retval = WLAN_STATUS_INVALID_FTIE;
 		goto out;
@@ -3649,16 +3649,16 @@ int wpa_ft_validate_reassoc(struct wpa_state_machine *sm, const u8 *ies,
 		wpa_printf(MSG_DEBUG, "FT: Invalid MIC in FTIE");
 		wpa_printf(MSG_DEBUG, "FT: addr=" MACSTR " auth_addr=" MACSTR,
 			   MAC2STR(sm->addr), MAC2STR(sm->wpa_auth->addr));
-		wpa_hexdump(MSG_MSGDUMP, "FT: Received MIC",
+		wpa_hexdump("FT: Received MIC",
 			    parse.fte_mic, mic_len);
-		wpa_hexdump(MSG_MSGDUMP, "FT: Calculated MIC", mic, mic_len);
-		wpa_hexdump(MSG_MSGDUMP, "FT: MDIE",
+		wpa_hexdump("FT: Calculated MIC", mic, mic_len);
+		wpa_hexdump("FT: MDIE",
 			    parse.mdie - 2, parse.mdie_len + 2);
-		wpa_hexdump(MSG_MSGDUMP, "FT: FTIE",
+		wpa_hexdump("FT: FTIE",
 			    parse.ftie - 2, parse.ftie_len + 2);
-		wpa_hexdump(MSG_MSGDUMP, "FT: RSN",
+		wpa_hexdump("FT: RSN",
 			    parse.rsn - 2, parse.rsn_len + 2);
-		wpa_hexdump(MSG_MSGDUMP, "FT: RSNXE",
+		wpa_hexdump("FT: RSNXE",
 			    parse.rsnxe ? parse.rsnxe - 2 : NULL,
 			    parse.rsnxe ? parse.rsnxe_len + 2 : 0);
 		retval = WLAN_STATUS_INVALID_FTIE;
@@ -3772,7 +3772,7 @@ int wpa_ft_action_rx(struct wpa_state_machine *sm, const u8 *data, size_t len)
 		return -1;
 	}
 
-	wpa_hexdump(MSG_MSGDUMP, "FT: Action frame body", ies, ies_len);
+	wpa_hexdump("FT: Action frame body", ies, ies_len);
 
 	if (!sm->wpa_auth->conf.ft_over_ds) {
 		wpa_printf(MSG_DEBUG, "FT: Over-DS option disabled - reject");
@@ -3826,7 +3826,7 @@ static int wpa_ft_rrb_rx_request(struct wpa_authenticator *wpa_auth,
 		return -1;
 	}
 
-	wpa_hexdump(MSG_MSGDUMP, "FT: RRB Request Frame body", body, len);
+	wpa_hexdump("FT: RRB Request Frame body", body, len);
 
 	sm->ft_pending_cb = wpa_ft_rrb_rx_request_cb;
 	sm->ft_pending_cb_ctx = sm;
@@ -3861,7 +3861,7 @@ static int wpa_ft_send_rrb_auth_resp(struct wpa_state_machine *sm,
 		   " CurrentAP=" MACSTR " status=%u (%s)",
 		   MAC2STR(sm->addr), MAC2STR(current_ap), status,
 		   status2str(status));
-	wpa_hexdump(MSG_DEBUG, "FT: Response IEs", resp_ies, resp_ies_len);
+	wpa_hexdump("FT: Response IEs", resp_ies, resp_ies_len);
 
 	/* RRB - Forward action frame response to the Current AP */
 
@@ -3994,7 +3994,7 @@ static int wpa_ft_rrb_rx_pull(struct wpa_authenticator *wpa_auth,
 	wpa_printf(MSG_DEBUG, "FT: Received PMK-R1 pull");
 
 	RRB_GET_AUTH(FT_RRB_R0KH_ID, r0kh_id, msgtype, -1);
-	wpa_hexdump(MSG_DEBUG, "FT: R0KH-ID", f_r0kh_id, f_r0kh_id_len);
+	wpa_hexdump("FT: R0KH-ID", f_r0kh_id, f_r0kh_id_len);
 
 	if (wpa_ft_rrb_check_r0kh(wpa_auth, f_r0kh_id, f_r0kh_id_len)) {
 		wpa_printf(MSG_DEBUG, "FT: R0KH-ID mismatch");
@@ -4017,7 +4017,7 @@ static int wpa_ft_rrb_rx_pull(struct wpa_authenticator *wpa_auth,
 	}
 
 	RRB_GET_AUTH(FT_RRB_NONCE, nonce, "pull request", FT_RRB_NONCE_LEN);
-	wpa_hexdump(MSG_DEBUG, "FT: nonce", f_nonce, f_nonce_len);
+	wpa_hexdump("FT: nonce", f_nonce, f_nonce_len);
 
 	seq_ret = FT_RRB_SEQ_DROP;
 	if (r1kh)
@@ -4058,7 +4058,7 @@ static int wpa_ft_rrb_rx_pull(struct wpa_authenticator *wpa_auth,
 				  wpa_auth->conf.rkh_pos_timeout);
 
 	RRB_GET(FT_RRB_PMK_R0_NAME, pmk_r0_name, msgtype, WPA_PMK_NAME_LEN);
-	wpa_hexdump(MSG_DEBUG, "FT: PMKR0Name", f_pmk_r0_name,
+	wpa_hexdump("FT: PMKR0Name", f_pmk_r0_name,
 		    f_pmk_r0_name_len);
 
 	RRB_GET(FT_RRB_S1KH_ID, s1kh_id, msgtype, ETH_ALEN);
@@ -4161,7 +4161,7 @@ static int wpa_ft_rrb_rx_r1(struct wpa_authenticator *wpa_auth,
 	size_t pmk_r1_len;
 
 	RRB_GET_AUTH(FT_RRB_R0KH_ID, r0kh_id, msgtype, -1);
-	wpa_hexdump(MSG_DEBUG, "FT: R0KH-ID", f_r0kh_id, f_r0kh_id_len);
+	wpa_hexdump("FT: R0KH-ID", f_r0kh_id, f_r0kh_id_len);
 
 	RRB_GET_AUTH(FT_RRB_R1KH_ID, r1kh_id, msgtype, FT_R1KH_ID_LEN);
 	wpa_printf(MSG_DEBUG, "FT: R1KH-ID=" MACSTR, MAC2STR(f_r1kh_id));
@@ -4230,11 +4230,11 @@ static int wpa_ft_rrb_rx_r1(struct wpa_authenticator *wpa_auth,
 
 	ret = -2;
 	RRB_GET(FT_RRB_PAIRWISE, pairwise, msgtype, sizeof(le16));
-	wpa_hexdump(MSG_DEBUG, "FT: pairwise", f_pairwise, f_pairwise_len);
+	wpa_hexdump("FT: pairwise", f_pairwise, f_pairwise_len);
 
 	ret = -1;
 	RRB_GET(FT_RRB_PMK_R1_NAME, pmk_r1_name, msgtype, WPA_PMK_NAME_LEN);
-	wpa_hexdump(MSG_DEBUG, "FT: PMKR1Name",
+	wpa_hexdump("FT: PMKR1Name",
 		    f_pmk_r1_name, WPA_PMK_NAME_LEN);
 
 	pmk_r1_len = PMK_LEN;
@@ -4244,7 +4244,7 @@ static int wpa_ft_rrb_rx_r1(struct wpa_authenticator *wpa_auth,
 	     f_pmk_r1_len == SHA512_MAC_LEN))
 		pmk_r1_len = f_pmk_r1_len;
 	RRB_GET(FT_RRB_PMK_R1, pmk_r1, msgtype, pmk_r1_len);
-	wpa_hexdump_key(MSG_DEBUG, "FT: PMK-R1", f_pmk_r1, pmk_r1_len);
+	wpa_hexdump_key("FT: PMK-R1", f_pmk_r1, pmk_r1_len);
 
 	pairwise = WPA_GET_LE16(f_pairwise);
 
@@ -4269,12 +4269,12 @@ static int wpa_ft_rrb_rx_r1(struct wpa_authenticator *wpa_auth,
 
 	RRB_GET_OPTIONAL(FT_RRB_IDENTITY, identity, msgtype, -1);
 	if (f_identity)
-		wpa_hexdump_ascii(MSG_DEBUG, "FT: Identity", f_identity,
+		wpa_hexdump_ascii("FT: Identity", f_identity,
 				  f_identity_len);
 
 	RRB_GET_OPTIONAL(FT_RRB_RADIUS_CUI, radius_cui, msgtype, -1);
 	if (f_radius_cui)
-		wpa_hexdump_ascii(MSG_DEBUG, "FT: CUI", f_radius_cui,
+		wpa_hexdump_ascii("FT: CUI", f_radius_cui,
 				  f_radius_cui_len);
 
 	RRB_GET_OPTIONAL(FT_RRB_SESSION_TIMEOUT, session_timeout, msgtype,
@@ -4373,7 +4373,7 @@ static int wpa_ft_rrb_rx_resp(struct wpa_authenticator *wpa_auth,
 	wpa_printf(MSG_DEBUG, "FT: Received PMK-R1 pull response");
 
 	RRB_GET_AUTH(FT_RRB_NONCE, nonce, msgtype, FT_RRB_NONCE_LEN);
-	wpa_hexdump(MSG_DEBUG, "FT: nonce", f_nonce, f_nonce_len);
+	wpa_hexdump("FT: nonce", f_nonce, f_nonce_len);
 
 	os_memset(&ctx, 0, sizeof(ctx));
 	ctx.nonce = f_nonce;
@@ -4471,7 +4471,7 @@ static int wpa_ft_rrb_rx_seq(struct wpa_authenticator *wpa_auth,
 				       &r0kh, &r0kh_wildcard);
 		if (!r0kh_wildcard &&
 		    (!r0kh || !ether_addr_equal(r0kh->addr, src_addr))) {
-			wpa_hexdump(MSG_DEBUG, "FT: Did not find R0KH-ID",
+			wpa_hexdump("FT: Did not find R0KH-ID",
 				    f_r0kh_id, f_r0kh_id_len);
 			goto out;
 		}
@@ -4489,7 +4489,7 @@ static int wpa_ft_rrb_rx_seq(struct wpa_authenticator *wpa_auth,
 				       &r1kh_wildcard);
 		if (!r1kh_wildcard &&
 		    (!r1kh || !ether_addr_equal(r1kh->addr, src_addr))) {
-			wpa_hexdump(MSG_DEBUG, "FT: Did not find R1KH-ID",
+			wpa_hexdump("FT: Did not find R1KH-ID",
 				    f_r1kh_id, FT_R1KH_ID_LEN);
 			goto out;
 		}
@@ -4570,7 +4570,7 @@ static int wpa_ft_rrb_rx_seq_req(struct wpa_authenticator *wpa_auth,
 		goto out;
 
 	RRB_GET_AUTH(FT_RRB_NONCE, nonce, "seq request", FT_RRB_NONCE_LEN);
-	wpa_hexdump(MSG_DEBUG, "FT: seq request - nonce", f_nonce, f_nonce_len);
+	wpa_hexdump("FT: seq request - nonce", f_nonce, f_nonce_len);
 
 	RRB_GET_AUTH(FT_RRB_R0KH_ID, r0kh_id, "seq", -1);
 	RRB_GET_AUTH(FT_RRB_R1KH_ID, r1kh_id, "seq", FT_R1KH_ID_LEN);
@@ -4644,7 +4644,7 @@ static int wpa_ft_rrb_rx_seq_resp(struct wpa_authenticator *wpa_auth,
 		goto out;
 
 	RRB_GET_AUTH(FT_RRB_NONCE, nonce, "seq response", FT_RRB_NONCE_LEN);
-	wpa_hexdump(MSG_DEBUG, "FT: seq response - nonce", f_nonce,
+	wpa_hexdump("FT: seq response - nonce", f_nonce,
 		    f_nonce_len);
 
 	found = 0;
@@ -4758,7 +4758,7 @@ int wpa_ft_rrb_rx(struct wpa_authenticator *wpa_auth, const u8 *src_addr,
 		return -1;
 	}
 
-	wpa_hexdump(MSG_MSGDUMP, "FT: RRB - FT Action frame", pos, alen);
+	wpa_hexdump("FT: RRB - FT Action frame", pos, alen);
 
 	if (alen < 1 + 1 + 2 * ETH_ALEN) {
 		wpa_printf(MSG_DEBUG, "FT: Too short RRB frame (not enough "
@@ -4842,7 +4842,7 @@ void wpa_ft_rrb_oui_rx(struct wpa_authenticator *wpa_auth, const u8 *src_addr,
 		   MACSTR " oui_suffix=%u dst=" MACSTR,
 		   MAC2STR(wpa_auth->addr), MAC2STR(src_addr), oui_suffix,
 		   MAC2STR(dst_addr));
-	wpa_hexdump(MSG_MSGDUMP, "FT: RRB frame payload", data, data_len);
+	wpa_hexdump("FT: RRB frame payload", data, data_len);
 
 	if (is_multicast_ether_addr(src_addr)) {
 		wpa_printf(MSG_DEBUG,
@@ -4866,10 +4866,10 @@ void wpa_ft_rrb_oui_rx(struct wpa_authenticator *wpa_auth, const u8 *src_addr,
 	}
 
 	auth = data + sizeof(u16);
-	wpa_hexdump(MSG_MSGDUMP, "FT: Authenticated payload", auth, alen);
+	wpa_hexdump("FT: Authenticated payload", auth, alen);
 	enc = data + sizeof(u16) + alen;
 	elen = data_len - sizeof(u16) - alen;
-	wpa_hexdump(MSG_MSGDUMP, "FT: Encrypted payload", enc, elen);
+	wpa_hexdump("FT: Encrypted payload", enc, elen);
 
 	switch (oui_suffix) {
 	case FT_PACKET_R0KH_R1KH_PULL:

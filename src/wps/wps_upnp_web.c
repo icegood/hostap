@@ -1005,7 +1005,7 @@ static void web_connection_parse_subscribe(struct upnp_wps_device_sm *sm,
 		return;
 	}
 
-	wpa_hexdump_ascii(MSG_DEBUG, "WPS UPnP: HTTP SUBSCRIBE",
+	wpa_hexdump_ascii("WPS UPnP: HTTP SUBSCRIBE",
 			  (u8 *) hdr, os_strlen(hdr));
 
 	/* Parse/validate headers */

@@ -50,7 +50,7 @@ u8 * bip_protect(const u8 *igtk, size_t igtk_len, u8 *frame, size_t len,
 	WPA_PUT_LE16(buf, fc);
 	os_memcpy(buf + 2, hdr->addr1, 3 * ETH_ALEN);
 	os_memcpy(buf + 20, prot + 24, plen - 24);
-	wpa_hexdump(MSG_MSGDUMP, "BIP: AAD|Body(masked)", buf, plen + 20 - 24);
+	wpa_hexdump("BIP: AAD|Body(masked)", buf, plen + 20 - 24);
 	/* MIC = L(AES-128-CMAC(AAD || Frame Body(masked)), 0, 64) */
 	if (omac1_aes_128(igtk, buf, plen + 20 - 24, mic) < 0) {
 		os_free(prot);
@@ -60,7 +60,7 @@ u8 * bip_protect(const u8 *igtk, size_t igtk_len, u8 *frame, size_t len,
 	os_free(buf);
 
 	os_memcpy(pos, mic, igtk_len == 32 ? 16 : 8);
-	wpa_hexdump(MSG_DEBUG, "BIP MMIE MIC", pos, igtk_len == 32 ? 16 : 8);
+	wpa_hexdump("BIP MMIE MIC", pos, igtk_len == 32 ? 16 : 8);
 
 	*prot_len = plen;
 	return prot;
@@ -167,7 +167,7 @@ u8 * bip_protect_s1g_beacon(const u8 *igtk, size_t igtk_len, const u8 *frame,
 		}
 	}
 
-	wpa_hexdump(MSG_MSGDUMP, "S1G BIP-CMAC AAD|Body(masked)", buf, buf_len);
+	wpa_hexdump("S1G BIP-CMAC AAD|Body(masked)", buf, buf_len);
 
 	/* MIC = L(AES-128-CMAC(AAD || Frame Body), 0, 64) */
 	if (omac1_aes_128(igtk, buf, buf_len, mic) < 0) {
@@ -178,7 +178,7 @@ u8 * bip_protect_s1g_beacon(const u8 *igtk, size_t igtk_len, const u8 *frame,
 	os_free(buf);
 
 	os_memcpy(pos, mic, mic_len);
-	wpa_hexdump(MSG_DEBUG, "S1G BIP-CMAC MIC", pos, mic_len);
+	wpa_hexdump("S1G BIP-CMAC MIC", pos, mic_len);
 
 	*prot_len = plen;
 	return prot;
@@ -221,7 +221,7 @@ u8 * bip_gmac_protect(const u8 *igtk, size_t igtk_len, u8 *frame, size_t len,
 	WPA_PUT_LE16(buf, fc);
 	os_memcpy(buf + 2, hdr->addr1, 3 * ETH_ALEN);
 	os_memcpy(buf + 20, prot + 24, plen - 24);
-	wpa_hexdump(MSG_MSGDUMP, "BIP-GMAC: AAD|Body(masked)",
+	wpa_hexdump("BIP-GMAC: AAD|Body(masked)",
 		    buf, plen + 20 - 24);
 
 	/* Nonce: A2 | IPN */
@@ -233,7 +233,7 @@ u8 * bip_gmac_protect(const u8 *igtk, size_t igtk_len, u8 *frame, size_t len,
 	*npos++ = ipn[2];
 	*npos++ = ipn[1];
 	*npos++ = ipn[0];
-	wpa_hexdump(MSG_EXCESSIVE, "BIP-GMAC: Nonce", nonce, sizeof(nonce));
+	wpa_hexdump("BIP-GMAC: Nonce", nonce, sizeof(nonce));
 
 	/* MIC = AES-GMAC(AAD || Frame Body(masked)) */
 	if (aes_gmac(igtk, igtk_len, nonce, sizeof(nonce),
@@ -244,7 +244,7 @@ u8 * bip_gmac_protect(const u8 *igtk, size_t igtk_len, u8 *frame, size_t len,
 	}
 	os_free(buf);
 
-	wpa_hexdump(MSG_DEBUG, "BIP-GMAC MMIE MIC", pos, 16);
+	wpa_hexdump("BIP-GMAC MMIE MIC", pos, 16);
 
 	*prot_len = plen;
 	return prot;
@@ -346,7 +346,7 @@ u8 * bip_gmac_protect_s1g_beacon(const u8 *igtk, size_t igtk_len,
 			}
 		}
 	}
-	wpa_hexdump(MSG_MSGDUMP, "S1G BIP-GMAC AAD|Body(masked)", buf, buf_len);
+	wpa_hexdump("S1G BIP-GMAC AAD|Body(masked)", buf, buf_len);
 
 	/* Nonce: SA | IPN */
 	os_memcpy(nonce, hdr->sa, ETH_ALEN);
@@ -357,7 +357,7 @@ u8 * bip_gmac_protect_s1g_beacon(const u8 *igtk, size_t igtk_len,
 	*npos++ = ipn[2];
 	*npos++ = ipn[1];
 	*npos++ = ipn[0];
-	wpa_hexdump(MSG_EXCESSIVE, "S1G BIP-GMAC Nonce", nonce, sizeof(nonce));
+	wpa_hexdump("S1G BIP-GMAC Nonce", nonce, sizeof(nonce));
 
 	/* MIC = AES-GMAC(AAD || Frame Body) */
 	if (aes_gmac(igtk, igtk_len, nonce, sizeof(nonce), buf, buf_len, pos) <
@@ -368,7 +368,7 @@ u8 * bip_gmac_protect_s1g_beacon(const u8 *igtk, size_t igtk_len,
 	}
 	os_free(buf);
 
-	wpa_hexdump(MSG_DEBUG, "S1G BIP-GMAC MIC", pos, 16);
+	wpa_hexdump("S1G BIP-GMAC MIC", pos, 16);
 
 	*prot_len = plen;
 	return prot;

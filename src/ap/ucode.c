@@ -986,6 +986,7 @@ int hostapd_ucode_init(struct hapd_interfaces *ifaces)
 	if (wpa_ucode_run(HOSTAPD_UC_PATH "hostapd.uc"))
 		goto free_vm;
 
+	wpa_printf(MSG_INFO, "hostapd_ucode_init: done");
 	return 0;
 
 free_vm:

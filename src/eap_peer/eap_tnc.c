@@ -393,7 +393,7 @@ static struct wpabuf * eap_tnc_process(struct eap_sm *sm, void *priv,
 	wpabuf_put_data(resp, end_buf, end_len);
 	os_free(end_buf);
 
-	wpa_hexdump_ascii(MSG_MSGDUMP, "EAP-TNC: Response",
+	wpa_hexdump_ascii("EAP-TNC: Response",
 			  wpabuf_head(resp), wpabuf_len(resp));
 
 	data->out_buf = resp;

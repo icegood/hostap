@@ -63,7 +63,7 @@ static u8 * read_msg(struct wpa *wpa, size_t *ret_len)
 	}
 	os_memcpy(msg, &wpa->data[wpa->data_offset], msg_len);
 	wpa->data_offset += msg_len;
-	wpa_hexdump(MSG_DEBUG, "TEST: Read message from file", msg, msg_len);
+	wpa_hexdump("TEST: Read message from file", msg, msg_len);
 
 	*ret_len = msg_len;
 	return msg;
@@ -181,8 +181,8 @@ static int supp_set_key(void *ctx, int link_id, enum wpa_alg alg,
 		   "set_tx=%d key_flag=0x%x link_id=%d)",
 		   __func__, alg, MAC2STR(addr), key_idx, set_tx, key_flag,
 		   link_id);
-	wpa_hexdump(MSG_DEBUG, "SUPP: set_key - seq", seq, seq_len);
-	wpa_hexdump(MSG_DEBUG, "SUPP: set_key - key", key, key_len);
+	wpa_hexdump("SUPP: set_key - seq", seq, seq_len);
+	wpa_hexdump("SUPP: set_key - key", key, key_len);
 	return 0;
 }
 

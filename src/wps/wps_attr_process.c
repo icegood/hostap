@@ -109,7 +109,7 @@ static int wps_process_cred_ssid(struct wps_credential *cred, const u8 *ssid,
 	while (ssid_len > 0 && ssid[ssid_len - 1] == 0)
 		ssid_len--;
 
-	wpa_hexdump_ascii(MSG_DEBUG, "WPS: SSID", ssid, ssid_len);
+	wpa_hexdump_ascii("WPS: SSID", ssid, ssid_len);
 	if (ssid_len <= sizeof(cred->ssid)) {
 		os_memcpy(cred->ssid, ssid, ssid_len);
 		cred->ssid_len = ssid_len;
@@ -182,7 +182,7 @@ static int wps_process_cred_network_key(struct wps_credential *cred,
 		return -1;
 	}
 
-	wpa_hexdump_key(MSG_DEBUG, "WPS: Network Key", key, key_len);
+	wpa_hexdump_key("WPS: Network Key", key, key_len);
 	if (key_len <= sizeof(cred->key)) {
 		os_memcpy(cred->key, key, key_len);
 		cred->key_len = key_len;
@@ -216,7 +216,7 @@ static int wps_workaround_cred_key(struct wps_credential *cred)
 #ifdef CONFIG_WPS_STRICT
 		wpa_printf(MSG_INFO, "WPS: WPA/WPA2-Personal passphrase uses "
 			   "forbidden NULL termination");
-		wpa_hexdump_ascii_key(MSG_INFO, "WPS: Network Key",
+		wpa_hexdump_ascii_key("WPS: Network Key",
 				      cred->key, cred->key_len);
 		return -1;
 #else /* CONFIG_WPS_STRICT */
@@ -235,7 +235,7 @@ static int wps_workaround_cred_key(struct wps_credential *cred)
 	if (cred->auth_type & (WPS_AUTH_WPAPSK | WPS_AUTH_WPA2PSK) &&
 	    (cred->key_len < 8 || has_ctrl_char(cred->key, cred->key_len))) {
 		wpa_printf(MSG_INFO, "WPS: Reject credential with invalid WPA/WPA2-Personal passphrase");
-		wpa_hexdump_ascii_key(MSG_INFO, "WPS: Network Key",
+		wpa_hexdump_ascii_key("WPS: Network Key",
 				      cred->key, cred->key_len);
 		return -1;
 	}

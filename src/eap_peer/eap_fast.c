@@ -94,7 +94,7 @@ static int eap_fast_session_ticket_cb(void *ctx, const u8 *ticket, size_t len,
 		return 0;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "EAP-FAST: SessionTicket", ticket, len);
+	wpa_hexdump("EAP-FAST: SessionTicket", ticket, len);
 
 	if (data->current_pac == NULL) {
 		wpa_printf(MSG_DEBUG, "EAP-FAST: No PAC-Key available for "
@@ -287,7 +287,7 @@ static int eap_fast_derive_key_auth(struct eap_sm *sm,
 	 * RFC 4851, Section 5.2:
 	 * S-IMCK[0] = session_key_seed
 	 */
-	wpa_hexdump_key(MSG_DEBUG,
+	wpa_hexdump_key(
 			"EAP-FAST: session_key_seed (SKS = S-IMCK[0])",
 			sks, EAP_FAST_SKS_LEN);
 	data->simck_idx = 0;
@@ -312,17 +312,17 @@ static int eap_fast_derive_key_provisioning(struct eap_sm *sm,
 	 * RFC 4851, Section 5.2:
 	 * S-IMCK[0] = session_key_seed
 	 */
-	wpa_hexdump_key(MSG_DEBUG,
+	wpa_hexdump_key(
 			"EAP-FAST: session_key_seed (SKS = S-IMCK[0])",
 			data->key_block_p->session_key_seed,
 			sizeof(data->key_block_p->session_key_seed));
 	data->simck_idx = 0;
 	os_memcpy(data->simck, data->key_block_p->session_key_seed,
 		  EAP_FAST_SIMCK_LEN);
-	wpa_hexdump_key(MSG_DEBUG, "EAP-FAST: server_challenge",
+	wpa_hexdump_key("EAP-FAST: server_challenge",
 			data->key_block_p->server_challenge,
 			sizeof(data->key_block_p->server_challenge));
-	wpa_hexdump_key(MSG_DEBUG, "EAP-FAST: client_challenge",
+	wpa_hexdump_key("EAP-FAST: client_challenge",
 			data->key_block_p->client_challenge,
 			sizeof(data->key_block_p->client_challenge));
 	return 0;
@@ -619,9 +619,9 @@ static int eap_fast_validate_crypto_binding(
 	wpa_printf(MSG_DEBUG, "EAP-FAST: Crypto-Binding TLV: Version %d "
 		   "Received Version %d SubType %d",
 		   _bind->version, _bind->received_version, _bind->subtype);
-	wpa_hexdump(MSG_MSGDUMP, "EAP-FAST: NONCE",
+	wpa_hexdump("EAP-FAST: NONCE",
 		    _bind->nonce, sizeof(_bind->nonce));
-	wpa_hexdump(MSG_MSGDUMP, "EAP-FAST: Compound MAC",
+	wpa_hexdump("EAP-FAST: Compound MAC",
 		    _bind->compound_mac, sizeof(_bind->compound_mac));
 
 	if (_bind->version != EAP_FAST_VERSION ||
@@ -658,9 +658,9 @@ static void eap_fast_write_crypto_binding(
 	wpa_printf(MSG_DEBUG, "EAP-FAST: Reply Crypto-Binding TLV: Version %d "
 		   "Received Version %d SubType %d",
 		   rbind->version, rbind->received_version, rbind->subtype);
-	wpa_hexdump(MSG_MSGDUMP, "EAP-FAST: NONCE",
+	wpa_hexdump("EAP-FAST: NONCE",
 		    rbind->nonce, sizeof(rbind->nonce));
-	wpa_hexdump(MSG_MSGDUMP, "EAP-FAST: Compound MAC",
+	wpa_hexdump("EAP-FAST: Compound MAC",
 		    rbind->compound_mac, sizeof(rbind->compound_mac));
 }
 
@@ -719,17 +719,17 @@ static int eap_fast_get_cmk(struct eap_sm *sm, struct eap_fast_data *data,
 
 	if (eap_fast_get_phase2_key(sm, data, isk, sizeof(isk)) < 0)
 		return -1;
-	wpa_hexdump_key(MSG_MSGDUMP, "EAP-FAST: ISK[j]", isk, sizeof(isk));
+	wpa_hexdump_key("EAP-FAST: ISK[j]", isk, sizeof(isk));
 	if (sha1_t_prf(data->simck, EAP_FAST_SIMCK_LEN,
 		       "Inner Methods Compound Keys",
 		       isk, sizeof(isk), imck, sizeof(imck)) < 0)
 		return -1;
 	data->simck_idx++;
 	os_memcpy(data->simck, imck, EAP_FAST_SIMCK_LEN);
-	wpa_hexdump_key(MSG_MSGDUMP, "EAP-FAST: S-IMCK[j]",
+	wpa_hexdump_key("EAP-FAST: S-IMCK[j]",
 			data->simck, EAP_FAST_SIMCK_LEN);
 	os_memcpy(cmk, imck + EAP_FAST_SIMCK_LEN, EAP_FAST_CMK_LEN);
-	wpa_hexdump_key(MSG_MSGDUMP, "EAP-FAST: CMK[j]",
+	wpa_hexdump_key("EAP-FAST: CMK[j]",
 			cmk, EAP_FAST_CMK_LEN);
 
 	return 0;
@@ -780,14 +780,14 @@ static struct wpabuf * eap_fast_process_crypto_binding(
 	/* Validate received Compound MAC */
 	os_memcpy(cmac, _bind->compound_mac, sizeof(cmac));
 	os_memset(_bind->compound_mac, 0, sizeof(cmac));
-	wpa_hexdump(MSG_MSGDUMP, "EAP-FAST: Crypto-Binding TLV for Compound "
+	wpa_hexdump("EAP-FAST: Crypto-Binding TLV for Compound "
 		    "MAC calculation", (u8 *) _bind, bind_len);
 	hmac_sha1(cmk, EAP_FAST_CMK_LEN, (u8 *) _bind, bind_len,
 		  _bind->compound_mac);
 	res = os_memcmp_const(cmac, _bind->compound_mac, sizeof(cmac));
-	wpa_hexdump(MSG_MSGDUMP, "EAP-FAST: Received Compound MAC",
+	wpa_hexdump("EAP-FAST: Received Compound MAC",
 		    cmac, sizeof(cmac));
-	wpa_hexdump(MSG_MSGDUMP, "EAP-FAST: Calculated Compound MAC",
+	wpa_hexdump("EAP-FAST: Calculated Compound MAC",
 		    _bind->compound_mac, sizeof(cmac));
 	if (res != 0) {
 		wpa_printf(MSG_INFO, "EAP-FAST: Compound MAC did not match");
@@ -820,7 +820,7 @@ static struct wpabuf * eap_fast_process_crypto_binding(
 		data->session_id = eap_peer_tls_derive_session_id(
 			sm, &data->ssl, EAP_TYPE_FAST, &data->id_len);
 		if (data->session_id) {
-			wpa_hexdump(MSG_DEBUG, "EAP-FAST: Derived Session-Id",
+			wpa_hexdump("EAP-FAST: Derived Session-Id",
 				    data->session_id, data->id_len);
 		} else {
 			wpa_printf(MSG_ERROR, "EAP-FAST: Failed to derive "
@@ -843,7 +843,7 @@ static void eap_fast_parse_pac_tlv(struct eap_fast_pac *entry, int type,
 {
 	switch (type & 0x7fff) {
 	case PAC_TYPE_PAC_KEY:
-		wpa_hexdump_key(MSG_DEBUG, "EAP-FAST: PAC-Key", pos, len);
+		wpa_hexdump_key("EAP-FAST: PAC-Key", pos, len);
 		if (len != EAP_FAST_PAC_KEY_LEN) {
 			wpa_printf(MSG_DEBUG, "EAP-FAST: Invalid PAC-Key "
 				   "length %lu", (unsigned long) len);
@@ -853,12 +853,12 @@ static void eap_fast_parse_pac_tlv(struct eap_fast_pac *entry, int type,
 		os_memcpy(entry->pac_key, pos, len);
 		break;
 	case PAC_TYPE_PAC_OPAQUE:
-		wpa_hexdump(MSG_DEBUG, "EAP-FAST: PAC-Opaque", pos, len);
+		wpa_hexdump("EAP-FAST: PAC-Opaque", pos, len);
 		entry->pac_opaque = pos;
 		entry->pac_opaque_len = len;
 		break;
 	case PAC_TYPE_PAC_INFO:
-		wpa_hexdump(MSG_DEBUG, "EAP-FAST: PAC-Info", pos, len);
+		wpa_hexdump("EAP-FAST: PAC-Info", pos, len);
 		entry->pac_info = pos;
 		entry->pac_info_len = len;
 		break;
@@ -921,7 +921,7 @@ static int eap_fast_parse_pac_info(struct eap_fast_pac *entry, int type,
 	switch (type & 0x7fff) {
 	case PAC_TYPE_CRED_LIFETIME:
 		if (len != 4) {
-			wpa_hexdump(MSG_DEBUG, "EAP-FAST: PAC-Info - "
+			wpa_hexdump("EAP-FAST: PAC-Info - "
 				    "Invalid CRED_LIFETIME length - ignored",
 				    pos, len);
 			return 0;
@@ -940,19 +940,19 @@ static int eap_fast_parse_pac_info(struct eap_fast_pac *entry, int type,
 			   lifetime, (lifetime - (u32) now.sec) / 86400);
 		break;
 	case PAC_TYPE_A_ID:
-		wpa_hexdump_ascii(MSG_DEBUG, "EAP-FAST: PAC-Info - A-ID",
+		wpa_hexdump_ascii("EAP-FAST: PAC-Info - A-ID",
 				  pos, len);
 		entry->a_id = pos;
 		entry->a_id_len = len;
 		break;
 	case PAC_TYPE_I_ID:
-		wpa_hexdump_ascii(MSG_DEBUG, "EAP-FAST: PAC-Info - I-ID",
+		wpa_hexdump_ascii("EAP-FAST: PAC-Info - I-ID",
 				  pos, len);
 		entry->i_id = pos;
 		entry->i_id_len = len;
 		break;
 	case PAC_TYPE_A_ID_INFO:
-		wpa_hexdump_ascii(MSG_DEBUG, "EAP-FAST: PAC-Info - A-ID-Info",
+		wpa_hexdump_ascii("EAP-FAST: PAC-Info - A-ID-Info",
 				  pos, len);
 		entry->a_id_info = pos;
 		entry->a_id_info_len = len;
@@ -963,7 +963,7 @@ static int eap_fast_parse_pac_info(struct eap_fast_pac *entry, int type,
 			wpa_printf(MSG_INFO, "EAP-FAST: Invalid PAC-Type "
 				   "length %lu (expected 2)",
 				   (unsigned long) len);
-			wpa_hexdump_ascii(MSG_DEBUG,
+			wpa_hexdump_ascii(
 					  "EAP-FAST: PAC-Info - PAC-Type",
 					  pos, len);
 			return -1;
@@ -1152,7 +1152,7 @@ static int eap_fast_encrypt_response(struct eap_sm *sm,
 	if (resp == NULL)
 		return 0;
 
-	wpa_hexdump_buf(MSG_DEBUG, "EAP-FAST: Encrypting Phase 2 data",
+	wpa_hexdump_buf("EAP-FAST: Encrypting Phase 2 data",
 			resp);
 	if (eap_peer_tls_encrypt(sm, &data->ssl, EAP_TYPE_FAST,
 				 data->fast_version, identifier,
@@ -1331,7 +1331,7 @@ static int eap_fast_decrypt(struct eap_sm *sm, struct eap_fast_data *data,
 		return res;
 
 continue_req:
-	wpa_hexdump_buf(MSG_MSGDUMP, "EAP-FAST: Decrypted Phase 2 TLV(s)",
+	wpa_hexdump_buf("EAP-FAST: Decrypted Phase 2 TLV(s)",
 			in_decrypted);
 
 	if (wpabuf_len(in_decrypted) < 4) {
@@ -1374,7 +1374,7 @@ static const u8 * eap_fast_get_a_id(const u8 *buf, size_t len, size_t *id_len)
 			*id_len = tlen;
 		}
 	}
-	wpa_hexdump_ascii(MSG_DEBUG, "EAP-FAST: A-ID", a_id, *id_len);
+	wpa_hexdump_ascii("EAP-FAST: A-ID", a_id, *id_len);
 
 	return a_id;
 }
@@ -1398,7 +1398,7 @@ static void eap_fast_select_pac(struct eap_fast_data *data,
 	if (data->current_pac) {
 		wpa_printf(MSG_DEBUG, "EAP-FAST: PAC found for this A-ID "
 			   "(PAC-Type %d)", data->current_pac->pac_type);
-		wpa_hexdump_ascii(MSG_MSGDUMP, "EAP-FAST: A-ID-Info",
+		wpa_hexdump_ascii("EAP-FAST: A-ID-Info",
 				  data->current_pac->a_id_info,
 				  data->current_pac->a_id_info_len);
 	}

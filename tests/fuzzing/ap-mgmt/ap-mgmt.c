@@ -53,7 +53,7 @@ static void test_send_mgmt(void *eloop_data, void *user_ctx)
 		pos += 2;
 		if (end - pos < flen)
 			break;
-		wpa_hexdump(MSG_MSGDUMP, "fuzzer - frame", pos, flen);
+		wpa_hexdump("fuzzer - frame", pos, flen);
 		ieee802_11_mgmt(&ctx->hapd, pos, flen, &fi);
 		pos += flen;
 	}

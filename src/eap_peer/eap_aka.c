@@ -229,7 +229,7 @@ static int eap_aka_ext_sim_result(struct eap_sm *sm, struct eap_aka_data *data,
 		pos = resp + 10;
 		if (hexstr2bin(pos, data->auts, EAP_AKA_AUTS_LEN) < 0)
 			goto invalid;
-		wpa_hexdump_key(MSG_DEBUG, "EAP-AKA: AUTS", data->auts,
+		wpa_hexdump_key("EAP-AKA: AUTS", data->auts,
 				EAP_AKA_AUTS_LEN);
 		os_free(resp);
 		return -2;
@@ -242,11 +242,11 @@ static int eap_aka_ext_sim_result(struct eap_sm *sm, struct eap_aka_data *data,
 	}
 
 	pos = resp + 10;
-	wpa_hexdump(MSG_DEBUG, "EAP-AKA: RAND", data->rand, EAP_AKA_RAND_LEN);
+	wpa_hexdump("EAP-AKA: RAND", data->rand, EAP_AKA_RAND_LEN);
 
 	if (hexstr2bin(pos, data->ik, EAP_AKA_IK_LEN) < 0)
 		goto invalid;
-	wpa_hexdump_key(MSG_DEBUG, "EAP-AKA: IK", data->ik, EAP_AKA_IK_LEN);
+	wpa_hexdump_key("EAP-AKA: IK", data->ik, EAP_AKA_IK_LEN);
 	pos += EAP_AKA_IK_LEN * 2;
 	if (*pos != ':')
 		goto invalid;
@@ -254,7 +254,7 @@ static int eap_aka_ext_sim_result(struct eap_sm *sm, struct eap_aka_data *data,
 
 	if (hexstr2bin(pos, data->ck, EAP_AKA_CK_LEN) < 0)
 		goto invalid;
-	wpa_hexdump_key(MSG_DEBUG, "EAP-AKA: CK", data->ck, EAP_AKA_CK_LEN);
+	wpa_hexdump_key("EAP-AKA: CK", data->ck, EAP_AKA_CK_LEN);
 	pos += EAP_AKA_CK_LEN * 2;
 	if (*pos != ':')
 		goto invalid;
@@ -267,7 +267,7 @@ static int eap_aka_ext_sim_result(struct eap_sm *sm, struct eap_aka_data *data,
 	}
 	if (hexstr2bin(pos, data->res, data->res_len) < 0)
 		goto invalid;
-	wpa_hexdump_key(MSG_DEBUG, "EAP-AKA: RES", data->res, data->res_len);
+	wpa_hexdump_key("EAP-AKA: RES", data->res, data->res_len);
 
 	os_free(resp);
 	return 0;
@@ -410,7 +410,7 @@ static int eap_aka_learn_ids(struct eap_sm *sm, struct eap_aka_data *data,
 		const u8 *realm = NULL;
 		size_t realm_len = 0;
 
-		wpa_hexdump_ascii(MSG_DEBUG,
+		wpa_hexdump_ascii(
 				  "EAP-AKA: (encr) AT_NEXT_PSEUDONYM",
 				  attr->next_pseudonym,
 				  attr->next_pseudonym_len);
@@ -455,7 +455,7 @@ static int eap_aka_learn_ids(struct eap_sm *sm, struct eap_aka_data *data,
 			return -1;
 		}
 		data->reauth_id_len = attr->next_reauth_id_len;
-		wpa_hexdump_ascii(MSG_DEBUG,
+		wpa_hexdump_ascii(
 				  "EAP-AKA: (encr) AT_NEXT_REAUTH_ID",
 				  data->reauth_id,
 				  data->reauth_id_len);
@@ -514,7 +514,7 @@ static void eap_aka_add_checkcode(struct eap_aka_data *data,
 	/* Checkcode is SHA1/SHA256 hash over all EAP-AKA/Identity packets. */
 	addr = wpabuf_head(data->id_msgs);
 	len = wpabuf_len(data->id_msgs);
-	wpa_hexdump(MSG_MSGDUMP, "EAP-AKA: AT_CHECKCODE data", addr, len);
+	wpa_hexdump("EAP-AKA: AT_CHECKCODE data", addr, len);
 #ifdef EAP_AKA_PRIME
 	if (data->eap_method == EAP_TYPE_AKA_PRIME)
 		sha256_vector(1, &addr, &len, hash);
@@ -651,7 +651,7 @@ eap_aka_encrypt_identity(struct crypto_rsa_key *imsi_privacy_key,
 	char *b64;
 	size_t b64_len, len;
 
-	wpa_hexdump_ascii(MSG_DEBUG, "EAP-AKA: Encrypt permanent identity",
+	wpa_hexdump_ascii("EAP-AKA: Encrypt permanent identity",
 			  identity, identity_len);
 
 	imsi_buf = wpabuf_alloc_copy(identity, identity_len);
@@ -682,7 +682,7 @@ eap_aka_encrypt_identity(struct crypto_rsa_key *imsi_privacy_key,
 		wpabuf_put_u8(enc, ',');
 		wpabuf_put_str(enc, attr);
 	}
-	wpa_hexdump_ascii(MSG_DEBUG, "EAP-AKA: Encrypted permanent identity",
+	wpa_hexdump_ascii("EAP-AKA: Encrypted permanent identity",
 			  wpabuf_head(enc), wpabuf_len(enc));
 
 	return enc;
@@ -762,7 +762,7 @@ static struct wpabuf * eap_aka_response_identity(struct eap_sm *sm,
 			       EAP_AKA_SUBTYPE_IDENTITY);
 
 	if (identity) {
-		wpa_hexdump_ascii(MSG_DEBUG, "   AT_IDENTITY",
+		wpa_hexdump_ascii("   AT_IDENTITY",
 				  identity, identity_len);
 		eap_sim_msg_add(msg, EAP_SIM_AT_IDENTITY, identity_len,
 				identity, identity_len);
@@ -1093,7 +1093,7 @@ static struct wpabuf * eap_aka_process_challenge(struct eap_sm *sm,
 			return eap_aka_authentication_reject(data, id);
 		}
 		data->network_name_len = attr->kdf_input_len;
-		wpa_hexdump_ascii(MSG_DEBUG, "EAP-AKA': Network Name "
+		wpa_hexdump_ascii("EAP-AKA': Network Name "
 				  "(AT_KDF_INPUT)",
 				  data->network_name, data->network_name_len);
 		/* TODO: check Network Name per 3GPP.33.402 */
@@ -1174,7 +1174,7 @@ static struct wpabuf * eap_aka_process_challenge(struct eap_sm *sm,
 
 	identity = data->mk_identity;
 	identity_len = data->mk_identity_len;
-	wpa_hexdump_ascii(MSG_DEBUG, "EAP-AKA: Selected identity for MK "
+	wpa_hexdump_ascii("EAP-AKA: Selected identity for MK "
 			  "derivation", identity, identity_len);
 	if (data->eap_method == EAP_TYPE_AKA_PRIME) {
 		eap_aka_prime_derive_keys(identity, identity_len, data->ik,
@@ -1375,7 +1375,7 @@ static struct wpabuf * eap_aka_process_reauthentication(
 	 * The peer does not use the local MAC but the received MAC in deriving
 	 * Session-Id. */
 	os_memcpy(data->reauth_mac, attr->mac, EAP_SIM_MAC_LEN);
-	wpa_hexdump(MSG_DEBUG, "EAP-AKA: Server MAC",
+	wpa_hexdump("EAP-AKA: Server MAC",
 		    data->reauth_mac, EAP_SIM_MAC_LEN);
 
 	if (attr->encr_data == NULL || attr->iv == NULL) {
@@ -1423,7 +1423,7 @@ static struct wpabuf * eap_aka_process_reauthentication(
 	data->counter = eattr.counter;
 
 	os_memcpy(data->nonce_s, eattr.nonce_s, EAP_SIM_NONCE_S_LEN);
-	wpa_hexdump(MSG_DEBUG, "EAP-AKA: (encr) AT_NONCE_S",
+	wpa_hexdump("EAP-AKA: (encr) AT_NONCE_S",
 		    data->nonce_s, EAP_SIM_NONCE_S_LEN);
 
 	if (data->eap_method == EAP_TYPE_AKA_PRIME) {
@@ -1473,7 +1473,7 @@ static struct wpabuf * eap_aka_process(struct eap_sm *sm, void *priv,
 	struct eap_sim_attrs attr;
 	size_t len;
 
-	wpa_hexdump_buf(MSG_DEBUG, "EAP-AKA: EAP data", reqData);
+	wpa_hexdump_buf("EAP-AKA: EAP data", reqData);
 	if (eap_get_config_identity(sm, &len) == NULL) {
 		wpa_printf(MSG_INFO, "EAP-AKA: Identity not configured");
 		eap_sm_request_identity(sm);
@@ -1672,7 +1672,7 @@ static u8 * eap_aka_get_session_id(struct eap_sm *sm, void *priv, size_t *len)
 		os_memcpy(id + 1 + EAP_SIM_NONCE_S_LEN, data->reauth_mac,
 			  EAP_SIM_MAC_LEN);
 	}
-	wpa_hexdump(MSG_DEBUG, "EAP-AKA: Derived Session-Id", id, *len);
+	wpa_hexdump("EAP-AKA: Derived Session-Id", id, *len);
 
 	return id;
 }

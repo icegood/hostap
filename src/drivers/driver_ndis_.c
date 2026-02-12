@@ -45,7 +45,7 @@ static void wpa_driver_ndis_event_process(struct wpa_driver_ndis_data *drv,
 	enum event_types type;
 	size_t data_len = 0;
 
-	wpa_hexdump(MSG_MSGDUMP, "NDIS: received event data", buf, len);
+	wpa_hexdump("NDIS: received event data", buf, len);
 	if (len < sizeof(int))
 		return;
 	type = *((int *) buf);
@@ -60,7 +60,7 @@ static void wpa_driver_ndis_event_process(struct wpa_driver_ndis_data *drv,
 			return;
 		}
 		data = pos;
-		wpa_hexdump(MSG_MSGDUMP, "NDIS: event data", data, data_len);
+		wpa_hexdump("NDIS: event data", data, data_len);
 	}
 
 	switch (type) {

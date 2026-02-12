@@ -733,7 +733,7 @@ void eap_peer_erp_init(struct eap_sm *sm, u8 *ext_session_id,
 		goto fail;
 	}
 
-	wpa_hexdump_key(MSG_DEBUG, "EAP: EMSK", emsk, emsk_len);
+	wpa_hexdump_key("EAP: EMSK", emsk, emsk_len);
 
 	if (ext_session_id) {
 		session_id = ext_session_id;
@@ -755,7 +755,7 @@ void eap_peer_erp_init(struct eap_sm *sm, u8 *ext_session_id,
 		wpa_printf(MSG_DEBUG, "EAP: Could not derive EMSKname");
 		goto fail;
 	}
-	wpa_hexdump(MSG_DEBUG, "EAP: EMSKname", EMSKname, EAP_EMSK_NAME_LEN);
+	wpa_hexdump("EAP: EMSKname", EMSKname, EAP_EMSK_NAME_LEN);
 
 	pos = wpa_snprintf_hex(erp->keyname_nai, nai_buf_len,
 			       EMSKname, EAP_EMSK_NAME_LEN);
@@ -770,7 +770,7 @@ void eap_peer_erp_init(struct eap_sm *sm, u8 *ext_session_id,
 		goto fail;
 	}
 	erp->rRK_len = emsk_len;
-	wpa_hexdump_key(MSG_DEBUG, "EAP: ERP rRK", erp->rRK, erp->rRK_len);
+	wpa_hexdump_key("EAP: ERP rRK", erp->rRK, erp->rRK_len);
 
 	ctx[0] = EAP_ERP_CS_HMAC_SHA256_128;
 	WPA_PUT_BE16(&ctx[1], erp->rRK_len);
@@ -781,7 +781,7 @@ void eap_peer_erp_init(struct eap_sm *sm, u8 *ext_session_id,
 		goto fail;
 	}
 	erp->rIK_len = erp->rRK_len;
-	wpa_hexdump_key(MSG_DEBUG, "EAP: ERP rIK", erp->rIK, erp->rIK_len);
+	wpa_hexdump_key("EAP: ERP rIK", erp->rIK, erp->rIK_len);
 
 	wpa_printf(MSG_DEBUG, "EAP: Stored ERP keys %s", erp->keyname_nai);
 	dl_list_add(&sm->erp_keys, &erp->list);
@@ -850,7 +850,7 @@ struct wpabuf * eap_peer_build_erp_reauth_start(struct eap_sm *sm, u8 eap_id)
 	sm->erp_seq = erp->next_seq;
 	erp->next_seq++;
 
-	wpa_hexdump_buf(MSG_DEBUG, "ERP: EAP-Initiate/Re-auth", msg);
+	wpa_hexdump_buf("ERP: EAP-Initiate/Re-auth", msg);
 
 	return msg;
 }
@@ -943,7 +943,7 @@ SM_STATE(EAP, METHOD)
 			sm->eapSessionId = sm->m->getSessionId(
 				sm, sm->eap_method_priv,
 				&sm->eapSessionIdLen);
-			wpa_hexdump(MSG_DEBUG, "EAP: Session-Id",
+			wpa_hexdump("EAP: Session-Id",
 				    sm->eapSessionId, sm->eapSessionIdLen);
 		}
 	}
@@ -1486,7 +1486,7 @@ static struct wpabuf * eap_sm_buildNak(struct eap_sm *sm, int id)
 	}
 	if (!found)
 		wpabuf_put_u8(resp, EAP_TYPE_NONE);
-	wpa_hexdump(MSG_DEBUG, "EAP: allowed methods", start, found);
+	wpa_hexdump("EAP: allowed methods", start, found);
 
 	eap_update_len(resp);
 
@@ -1517,7 +1517,7 @@ static void eap_sm_processIdentity(struct eap_sm *sm, const struct wpabuf *req)
 	 */
 	/* TODO: could save displayable message so that it can be shown to the
 	 * user in case of interaction is required */
-	wpa_hexdump_ascii(MSG_DEBUG, "EAP: EAP-Request Identity data",
+	wpa_hexdump_ascii("EAP: EAP-Request Identity data",
 			  pos, msg_len);
 }
 
@@ -1561,7 +1561,7 @@ static int eap_sm_imsi_identity(struct eap_sm *sm,
 		return -1;
 	}
 
-	wpa_hexdump_ascii(MSG_DEBUG, "IMSI", (u8 *) imsi, imsi_len);
+	wpa_hexdump_ascii("IMSI", (u8 *) imsi, imsi_len);
 
 	if (imsi_len < 7) {
 		wpa_printf(MSG_WARNING, "Too short IMSI for SIM identity");
@@ -1583,7 +1583,7 @@ static int eap_sm_imsi_identity(struct eap_sm *sm,
 		wpa_printf(MSG_WARNING, "Could not add realm to SIM identity");
 		return -1;
 	}
-	wpa_hexdump_ascii(MSG_DEBUG, "IMSI + realm", (u8 *) imsi, imsi_len);
+	wpa_hexdump_ascii("IMSI + realm", (u8 *) imsi, imsi_len);
 
 	for (i = 0; m && (m[i].vendor != EAP_VENDOR_IETF ||
 			  m[i].method != EAP_TYPE_NONE); i++) {
@@ -1685,17 +1685,17 @@ struct wpabuf * eap_sm_buildIdentity(struct eap_sm *sm, int id, int encrypted)
 	if (sm->m && sm->m->get_identity &&
 	    (identity = sm->m->get_identity(sm, sm->eap_method_priv,
 					    &identity_len)) != NULL) {
-		wpa_hexdump_ascii(MSG_DEBUG, "EAP: using method re-auth "
+		wpa_hexdump_ascii("EAP: using method re-auth "
 				  "identity", identity, identity_len);
 	} else if (!encrypted && config->anonymous_identity) {
 		identity = config->anonymous_identity;
 		identity_len = config->anonymous_identity_len;
-		wpa_hexdump_ascii(MSG_DEBUG, "EAP: using anonymous identity",
+		wpa_hexdump_ascii("EAP: using anonymous identity",
 				  identity, identity_len);
 	} else if (sm->use_machine_cred) {
 		identity = config->machine_identity;
 		identity_len = config->machine_identity_len;
-		wpa_hexdump_ascii(MSG_DEBUG, "EAP: using machine identity",
+		wpa_hexdump_ascii("EAP: using machine identity",
 				  identity, identity_len);
 	} else if (config->imsi_privacy_cert && config->identity &&
 		   config->identity_len > 0) {
@@ -1718,13 +1718,13 @@ struct wpabuf * eap_sm_buildIdentity(struct eap_sm *sm, int id, int encrypted)
 
 		identity = wpabuf_head(privacy_identity);
 		identity_len = wpabuf_len(privacy_identity);
-		wpa_hexdump_ascii(MSG_DEBUG,
+		wpa_hexdump_ascii(
 				  "EAP: using IMSI privacy anonymous identity",
 				  identity, identity_len);
 	} else {
 		identity = config->identity;
 		identity_len = config->identity_len;
-		wpa_hexdump_ascii(MSG_DEBUG, "EAP: using real identity",
+		wpa_hexdump_ascii("EAP: using real identity",
 				  identity, identity_len);
 	}
 
@@ -1735,7 +1735,7 @@ struct wpabuf * eap_sm_buildIdentity(struct eap_sm *sm, int id, int encrypted)
 				return NULL;
 			identity = config->identity;
 			identity_len = config->identity_len;
-			wpa_hexdump_ascii(MSG_DEBUG,
+			wpa_hexdump_ascii(
 					  "permanent identity from IMSI",
 					  identity, identity_len);
 		} else if (eap_sm_set_scard_pin(sm, config) < 0) {
@@ -1778,7 +1778,7 @@ static void eap_sm_processNotify(struct eap_sm *sm, const struct wpabuf *req)
 			       &msg_len);
 	if (pos == NULL)
 		return;
-	wpa_hexdump_ascii(MSG_DEBUG, "EAP: EAP-Request Notification data",
+	wpa_hexdump_ascii("EAP: EAP-Request Notification data",
 			  pos, msg_len);
 
 	msg = os_malloc(msg_len + 1);
@@ -1828,14 +1828,14 @@ static void eap_peer_initiate(struct eap_sm *sm, const struct eap_hdr *hdr,
 		return;
 	}
 	pos++; /* Reserved */
-	wpa_hexdump(MSG_DEBUG, "EAP: EAP-Initiate/Re-auth-Start TVs/TLVs",
+	wpa_hexdump("EAP: EAP-Initiate/Re-auth-Start TVs/TLVs",
 		    pos, end - pos);
 
 	if (erp_parse_tlvs(pos, end, &parse, 0) < 0)
 		goto invalid;
 
 	if (parse.domain) {
-		wpa_hexdump_ascii(MSG_DEBUG,
+		wpa_hexdump_ascii(
 				  "EAP: EAP-Initiate/Re-auth-Start - Domain name",
 				  parse.domain, parse.domain_len);
 		/* TODO: Derivation of domain specific keys for local ER */
@@ -1913,7 +1913,7 @@ void eap_peer_finish(struct eap_sm *sm, const struct eap_hdr *hdr, size_t len)
 		return;
 	}
 
-	wpa_hexdump_ascii(MSG_DEBUG, "EAP: EAP-Finish/Re-auth - keyName-NAI",
+	wpa_hexdump_ascii("EAP: EAP-Finish/Re-auth - keyName-NAI",
 			  parse.keyname, parse.keyname_len);
 	if (parse.keyname_len > 253) {
 		wpa_printf(MSG_DEBUG,
@@ -1964,7 +1964,7 @@ no_auth_tag:
 	 * Parse TVs/TLVs again now that we know the exact part of the buffer
 	 * that contains them.
 	 */
-	wpa_hexdump(MSG_DEBUG, "EAP: EAP-Finish/Re-Auth TVs/TLVs",
+	wpa_hexdump("EAP: EAP-Finish/Re-Auth TVs/TLVs",
 		    pos, end - pos);
 	if (erp_parse_tlvs(pos, end, &parse, 0) < 0)
 		return;
@@ -2001,7 +2001,7 @@ no_auth_tag:
 		eap_sm_free_key(sm);
 		return;
 	}
-	wpa_hexdump_key(MSG_DEBUG, "EAP: ERP rMSK",
+	wpa_hexdump_key("EAP: ERP rMSK",
 			sm->eapKeyData, sm->eapKeyDataLen);
 	sm->eapKeyAvailable = true;
 	eapol_set_bool(sm, EAPOL_eapSuccess, true);

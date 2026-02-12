@@ -61,8 +61,8 @@ static int android_priv_cmd(struct i802_bss *bss, const char *cmd)
 
 	ret = ioctl(drv->global->ioctl_sock, SIOCDEVPRIVATE + 1, &ifr);
 	if (ret < 0) {
-		wpa_printf(MSG_ERROR, "%s: failed to issue private commands",
-			   __func__);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			"%s: failed to issue private commands", __func__);
 		wpa_driver_send_hang_msg(drv);
 		return ret;
 	}
@@ -94,7 +94,7 @@ int android_pno_start(struct i802_bss *bss,
 		if ((bp + WEXT_PNO_SSID_HEADER_SIZE + MAX_SSID_LEN +
 		     WEXT_PNO_NONSSID_SECTIONS_SIZE + 1) >= (int) sizeof(buf))
 			break;
-		wpa_hexdump_ascii(MSG_DEBUG, "For PNO Scan",
+		wpa_hexdump_ascii("For PNO Scan",
 				  params->ssids[i].ssid,
 				  params->ssids[i].ssid_len);
 		buf[bp++] = WEXT_PNO_SSID_SECTION;
@@ -132,8 +132,8 @@ int android_pno_start(struct i802_bss *bss,
 	ret = ioctl(drv->global->ioctl_sock, SIOCDEVPRIVATE + 1, &ifr);
 
 	if (ret < 0) {
-		wpa_printf(MSG_ERROR, "ioctl[SIOCSIWPRIV] (pnosetup): %d",
-			   ret);
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			"ioctl[SIOCSIWPRIV] (pnosetup): %d", ret);
 		wpa_driver_send_hang_msg(drv);
 		return ret;
 	}

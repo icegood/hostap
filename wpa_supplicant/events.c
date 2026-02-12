@@ -3073,7 +3073,7 @@ static int wpas_qos_map_set(struct wpa_supplicant *wpa_s, const u8 *qos_map,
 {
 	int res;
 
-	wpa_hexdump(MSG_DEBUG, "Interworking: QoS Map Set", qos_map, len);
+	wpa_hexdump("Interworking: QoS Map Set", qos_map, len);
 	res = wpa_drv_set_qos_map(wpa_s, qos_map, len);
 	if (res) {
 		wpa_printf(MSG_DEBUG, "Interworking: Failed to configure QoS Map Set to the driver");
@@ -3196,7 +3196,7 @@ static int wpas_fst_update_mbie(struct wpa_supplicant *wpa_s,
 
 		len = 2 + ie[1];
 		if (len > ie_len) {
-			wpa_hexdump(MSG_DEBUG, "FST: Truncated IE found",
+			wpa_hexdump("FST: Truncated IE found",
 				    ie, ie_len);
 			break;
 		}
@@ -3245,7 +3245,7 @@ static int wpa_supplicant_use_own_rsne_params(struct wpa_supplicant *wpa_s,
 	while (p && l >= 2) {
 		len = p[1] + 2;
 		if (len > l) {
-			wpa_hexdump(MSG_DEBUG, "Truncated IE in assoc_info",
+			wpa_hexdump("Truncated IE in assoc_info",
 				    p, l);
 			break;
 		}
@@ -3266,7 +3266,7 @@ static int wpa_supplicant_use_own_rsne_params(struct wpa_supplicant *wpa_s,
 		return 0;
 	}
 
-	wpa_hexdump(MSG_DEBUG,
+	wpa_hexdump(
 		    "WPA: Update cipher suite selection based on IEs in driver-generated WPA/RSNE in AssocReq",
 		    p, l);
 
@@ -3479,10 +3479,10 @@ static int wpa_supplicant_event_associnfo(struct wpa_supplicant *wpa_s,
 #endif /* CONFIG_SAE */
 	bssid_known = wpa_drv_get_bssid(wpa_s, bssid) == 0;
 	if (data->assoc_info.req_ies)
-		wpa_hexdump(MSG_DEBUG, "req_ies", data->assoc_info.req_ies,
+		wpa_hexdump("req_ies", data->assoc_info.req_ies,
 			    data->assoc_info.req_ies_len);
 	if (data->assoc_info.resp_ies) {
-		wpa_hexdump(MSG_DEBUG, "resp_ies", data->assoc_info.resp_ies,
+		wpa_hexdump("resp_ies", data->assoc_info.resp_ies,
 			    data->assoc_info.resp_ies_len);
 #ifdef CONFIG_TDLS
 		wpa_tdls_assoc_resp_ies(wpa_s->wpa, data->assoc_info.resp_ies,
@@ -3503,7 +3503,7 @@ static int wpa_supplicant_event_associnfo(struct wpa_supplicant *wpa_s,
 					    data->assoc_info.resp_ies_len);
 	}
 	if (data->assoc_info.beacon_ies)
-		wpa_hexdump(MSG_DEBUG, "beacon_ies",
+		wpa_hexdump("beacon_ies",
 			    data->assoc_info.beacon_ies,
 			    data->assoc_info.beacon_ies_len);
 	if (data->assoc_info.freq)
@@ -3547,7 +3547,7 @@ static int wpa_supplicant_event_associnfo(struct wpa_supplicant *wpa_s,
 	while (p && l >= 2) {
 		len = p[1] + 2;
 		if (len > l) {
-			wpa_hexdump(MSG_DEBUG, "Truncated IE in assoc_info",
+			wpa_hexdump("Truncated IE in assoc_info",
 				    p, l);
 			break;
 		}
@@ -3709,7 +3709,7 @@ no_pfs:
 	while (p && l >= 2) {
 		len = p[1] + 2;
 		if (len > l) {
-			wpa_hexdump(MSG_DEBUG, "Truncated IE in assoc_info",
+			wpa_hexdump("Truncated IE in assoc_info",
 				    p, l);
 			break;
 		}
@@ -3766,7 +3766,7 @@ no_pfs:
 	while (p && l >= 2) {
 		len = p[1] + 2;
 		if (len > l) {
-			wpa_hexdump(MSG_DEBUG, "Truncated IE in beacon_ies",
+			wpa_hexdump("Truncated IE in beacon_ies",
 				    p, l);
 			break;
 		}
@@ -4176,7 +4176,7 @@ static unsigned int wpas_ml_parse_assoc(struct wpa_supplicant *wpa_s,
 			goto out;
 		}
 
-		wpa_hexdump(MSG_MSGDUMP, "MLD: STA profile", pos, sub_elem_len);
+		wpa_hexdump("MLD: STA profile", pos, sub_elem_len);
 		ml_info[i].status = WPA_GET_LE16(pos + 2);
 
 		pos += sub_elem_len;
@@ -5137,7 +5137,7 @@ static void ft_rx_action(struct wpa_supplicant *wpa_s, const u8 *data,
 	const u8 *sta_addr, *target_ap_addr;
 	u16 status;
 
-	wpa_hexdump(MSG_MSGDUMP, "FT: RX Action", data, len);
+	wpa_hexdump("FT: RX Action", data, len);
 	if (!(wpa_s->drv_flags & WPA_DRIVER_FLAGS_SME))
 		return; /* only SME case supported for now */
 	if (len < 1 + 2 * ETH_ALEN + 2)
@@ -5275,7 +5275,7 @@ static void wpas_event_disassoc(struct wpa_supplicant *wpa_s,
 		if (addr)
 			wpa_dbg(wpa_s, MSG_DEBUG, " * address " MACSTR,
 				MAC2STR(addr));
-		wpa_hexdump(MSG_DEBUG, "Disassociation frame IE(s)",
+		wpa_hexdump("Disassociation frame IE(s)",
 			    ie, ie_len);
 	}
 
@@ -5331,7 +5331,7 @@ static void wpas_event_deauth(struct wpa_supplicant *wpa_s,
 			wpa_dbg(wpa_s, MSG_DEBUG, " * address " MACSTR,
 				MAC2STR(addr));
 		}
-		wpa_hexdump(MSG_DEBUG, "Deauthentication frame IE(s)",
+		wpa_hexdump("Deauthentication frame IE(s)",
 			    ie, ie_len);
 	}
 
@@ -6142,7 +6142,7 @@ static void wpas_setup_link_reconfig(struct wpa_supplicant *wpa_s,
 		return;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "MLD: Reconfiguration Status List",
+	wpa_hexdump("MLD: Reconfiguration Status List",
 		    info->status_list, info->count * 3);
 	for (i = 0; i < info->count; i++) {
 		if (WPA_GET_LE16(info->status_list + i * 3 + 1) ==
@@ -6164,7 +6164,7 @@ static void wpas_setup_link_reconfig(struct wpa_supplicant *wpa_s,
 
 		key_data_len = key_data[0];
 		key_data++;
-		wpa_hexdump_key(MSG_DEBUG,
+		wpa_hexdump_key(
 				"MLD: Link reconfig resp - Group Key Data",
 				key_data, key_data_len);
 
@@ -6179,7 +6179,7 @@ static void wpas_setup_link_reconfig(struct wpa_supplicant *wpa_s,
 
 	ies = key_data + key_data_len;
 	end = info->resp_ie + info->resp_ie_len;
-	wpa_hexdump(MSG_DEBUG, "MLD: Link reconfig resp - IEs", ies, end - ies);
+	wpa_hexdump("MLD: Link reconfig resp - IEs", ies, end - ies);
 
 	wpa_msg(wpa_s, MSG_INFO, WPA_EVENT_LINK_RECONFIG "valid_links=0x%x",
 		wpa_s->valid_links);

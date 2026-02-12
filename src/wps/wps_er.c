@@ -255,7 +255,7 @@ static void wps_er_ap_unsubscribe(struct wps_er *er, struct wps_er_ap *ap)
 		      "\r\n",
 		      path, inet_ntoa(dst.sin_addr), ntohs(dst.sin_port), sid);
 	os_free(url);
-	wpa_hexdump_ascii(MSG_MSGDUMP, "WPS ER: Unsubscription request",
+	wpa_hexdump_ascii("WPS ER: Unsubscription request",
 			  wpabuf_head(req), wpabuf_len(req));
 
 	ap->http = http_client_addr(&dst, req, 1000,
@@ -461,7 +461,7 @@ static void wps_er_subscribe(struct wps_er_ap *ap)
 		      ap->er->ip_addr_text, ap->er->http_port,
 		      ap->er->event_id, ap->id, 1800);
 	os_free(url);
-	wpa_hexdump_ascii(MSG_MSGDUMP, "WPS ER: Subscription request",
+	wpa_hexdump_ascii("WPS ER: Subscription request",
 			  wpabuf_head(req), wpabuf_len(req));
 
 	ap->http = http_client_addr(&dst, req, 1000, wps_er_http_subscribe_cb,
@@ -536,7 +536,7 @@ static void wps_er_parse_device_description(struct wps_er_ap *ap,
 	const char *tmp, *data = wpabuf_head(reply);
 	char *pos;
 
-	wpa_hexdump_ascii(MSG_MSGDUMP, "WPS ER: Device info",
+	wpa_hexdump_ascii("WPS ER: Device info",
 			  wpabuf_head(reply), wpabuf_len(reply));
 
 	/*
@@ -841,7 +841,7 @@ static void wps_er_process_wlanevent_probe_req(struct wps_er_ap *ap,
 
 	wpa_printf(MSG_DEBUG, "WPS ER: WLANEvent - Probe Request - from "
 		   MACSTR, MAC2STR(addr));
-	wpa_hexdump_buf(MSG_MSGDUMP, "WPS ER: WLANEvent - Enrollee's message "
+	wpa_hexdump_buf("WPS ER: WLANEvent - Enrollee's message "
 			"(TLVs from Probe Request)", msg);
 
 	if (wps_validate_probe_req(msg, addr) < 0) {
@@ -1073,7 +1073,7 @@ static void wps_er_process_wlanevent_eap(struct wps_er_ap *ap, const u8 *addr,
 
 	wpa_printf(MSG_DEBUG, "WPS ER: WLANEvent - EAP - from " MACSTR,
 		   MAC2STR(addr));
-	wpa_hexdump_buf(MSG_MSGDUMP, "WPS ER: WLANEvent - Enrollee's message "
+	wpa_hexdump_buf("WPS ER: WLANEvent - Enrollee's message "
 			"(TLVs from EAP-WSC)", msg);
 
 	if (wps_parse_msg(msg, &attr) < 0) {
@@ -1116,7 +1116,7 @@ static void wps_er_process_wlanevent(struct wps_er_ap *ap,
 	u8 wlan_event_mac[ETH_ALEN];
 	struct wpabuf msg;
 
-	wpa_hexdump(MSG_MSGDUMP, "WPS ER: Received WLANEvent",
+	wpa_hexdump("WPS ER: Received WLANEvent",
 		    wpabuf_head(event), wpabuf_len(event));
 	if (wpabuf_len(event) < 1 + 17) {
 		wpa_printf(MSG_DEBUG, "WPS ER: Too short WLANEvent");

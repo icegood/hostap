@@ -270,7 +270,7 @@ void hostapd_2040_coex_action(struct hostapd_data *hapd,
 		   MACSTR, MAC2STR(mgmt->sa));
 
 	hostapd_logger(hapd, mgmt->sa, HOSTAPD_MODULE_IEEE80211,
-		       HOSTAPD_LEVEL_DEBUG, "hostapd_public_action - action=%d",
+		       MSG_DEBUG, "hostapd_public_action - action=%d",
 		       mgmt->u.action.u.public_action.action);
 
 	if (!(iface->conf->ht_capab & HT_CAP_INFO_SUPP_CHANNEL_WIDTH_SET)) {
@@ -327,7 +327,7 @@ void hostapd_2040_coex_action(struct hostapd_data *hapd,
 
 		hostapd_logger(hapd, mgmt->sa,
 			       HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG,
+			       MSG_DEBUG,
 			       "20 MHz BSS width request bit is set in BSS coexistence information field");
 		is_ht40_allowed = 0;
 	}
@@ -337,7 +337,7 @@ void hostapd_2040_coex_action(struct hostapd_data *hapd,
 		 */
 		hostapd_logger(hapd, mgmt->sa,
 			       HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG,
+			       MSG_DEBUG,
 			       "40 MHz intolerant bit is set in BSS coexistence information field");
 		is_ht40_allowed = 0;
 	}
@@ -368,7 +368,7 @@ void hostapd_2040_coex_action(struct hostapd_data *hapd,
 				continue; /* not within affected channels */
 			hostapd_logger(hapd, mgmt->sa,
 				       HOSTAPD_MODULE_IEEE80211,
-				       HOSTAPD_LEVEL_DEBUG,
+				       MSG_DEBUG,
 				       "20_40_INTOLERANT channel %d reported",
 				       chan);
 			is_ht40_allowed = 0;
@@ -384,7 +384,7 @@ void hostapd_2040_coex_action(struct hostapd_data *hapd,
 		if (iface->conf->secondary_channel) {
 			hostapd_logger(hapd, mgmt->sa,
 				       HOSTAPD_MODULE_IEEE80211,
-				       HOSTAPD_LEVEL_INFO,
+				       MSG_INFO,
 				       "Switching to 20 MHz operation");
 			iface->conf->secondary_channel = 0;
 			ieee802_11_set_beacons(iface);

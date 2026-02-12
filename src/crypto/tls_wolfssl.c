@@ -896,7 +896,7 @@ static int tls_match_suffix_helper(WOLFSSL_X509 *cert, const char *match,
 		if (!gen || gen->type != ASN_DNS_TYPE)
 			continue;
 		dns_name++;
-		wpa_hexdump_ascii(MSG_DEBUG, "TLS: Certificate dNSName",
+		wpa_hexdump_ascii("TLS: Certificate dNSName",
 				  wolfSSL_ASN1_STRING_data(gen->d.ia5),
 				  wolfSSL_ASN1_STRING_length(gen->d.ia5));
 		if (domain_suffix_match(
@@ -931,7 +931,7 @@ static int tls_match_suffix_helper(WOLFSSL_X509 *cert, const char *match,
 		cn = wolfSSL_X509_NAME_ENTRY_get_data(e);
 		if (!cn)
 			continue;
-		wpa_hexdump_ascii(MSG_DEBUG, "TLS: Certificate commonName",
+		wpa_hexdump_ascii("TLS: Certificate commonName",
 				  cn->data, cn->length);
 		if (domain_suffix_match(cn->data, cn->length,
 					match, match_len, full) == 1) {
@@ -2150,7 +2150,7 @@ static struct wpabuf * wolfssl_get_appl_data(struct tls_connection *conn,
 	}
 
 	wpabuf_put(appl_data, res);
-	wpa_hexdump_buf_key(MSG_MSGDUMP,
+	wpa_hexdump_buf_key(
 			    "SSL: Application Data in Finished message",
 			    appl_data);
 	return appl_data;

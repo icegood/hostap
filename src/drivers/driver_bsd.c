@@ -565,7 +565,7 @@ bsd_send_eapol(void *priv, const u8 *addr, const u8 *data, size_t data_len,
 {
 	struct bsd_driver_data *drv = priv;
 
-	wpa_hexdump(MSG_MSGDUMP, "TX EAPOL", data, data_len);
+	wpa_hexdump("TX EAPOL", data, data_len);
 
 	return l2_packet_send(drv->sock_xmit, addr, ETH_P_EAPOL, data,
 			      data_len);

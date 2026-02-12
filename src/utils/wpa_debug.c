@@ -72,32 +72,25 @@ static int wpa_to_android_level(int level)
 
 void wpa_debug_print_timestamp(void)
 {
-#ifndef CONFIG_ANDROID_LOG
 	struct os_time tv;
 
 	if (!wpa_debug_timestamp)
 		return;
 
 	os_get_time(&tv);
-#ifdef CONFIG_DEBUG_FILE
-	if (out_file)
-		fprintf(out_file, "%ld.%06u: ", (long) tv.sec,
+	fprintf(out_file ? out_file : stdout, "%ld.%06u: ", (long) tv.sec,
 			(unsigned int) tv.usec);
-#endif /* CONFIG_DEBUG_FILE */
-	if (!out_file && !wpa_debug_syslog)
-		printf("%ld.%06u: ", (long) tv.sec, (unsigned int) tv.usec);
-#endif /* CONFIG_ANDROID_LOG */
 }
 
 
-#ifdef CONFIG_DEBUG_SYSLOG
+#if defined(CONFIG_DEBUG_SYSLOG) && ! defined(CONFIG_NATIVE_WINDOWS)
 #ifndef LOG_HOSTAPD
 #define LOG_HOSTAPD LOG_DAEMON
 #endif /* LOG_HOSTAPD */
 
 void wpa_debug_open_syslog(void)
 {
-	openlog("wpa_supplicant", LOG_PID | LOG_NDELAY, LOG_HOSTAPD);
+	openlog("wpa_supplicant", LOG_PID | LOG_CONS | LOG_NDELAY, LOG_HOSTAPD);
 	wpa_debug_syslog++;
 }
 
@@ -113,16 +106,17 @@ static int syslog_priority(int level)
 {
 	switch (level) {
 	case MSG_MSGDUMP:
+	case MSG_EXCESSIVE:
 	case MSG_DEBUG:
 		return LOG_DEBUG;
-	case MSG_INFO:
-		return LOG_NOTICE;
+		case MSG_INFO:
+		return LOG_INFO;
 	case MSG_WARNING:
 		return LOG_WARNING;
 	case MSG_ERROR:
 		return LOG_ERR;
 	}
-	return LOG_INFO;
+	return LOG_DEBUG;
 }
 #endif /* CONFIG_DEBUG_SYSLOG */
 
@@ -210,7 +204,7 @@ void wpa_debug_close_linux_tracing(void)
  *
  * Note: New line '\n' is added to the end of the text when printing to stdout.
  */
-void wpa_printf(int level, const char *fmt, ...)
+void wpa_printf_dest(int level, int dest, const char *fmt, ...)
 {
 	va_list ap;
 
@@ -218,38 +212,6 @@ void wpa_printf(int level, const char *fmt, ...)
 		va_start(ap, fmt);
 		wpa_printf_hook(level, fmt, ap);
 		va_end(ap);
-	}
-
-	if (level >= wpa_debug_level) {
-#ifdef CONFIG_ANDROID_LOG
-		va_start(ap, fmt);
-		__android_log_vprint(wpa_to_android_level(level),
-				     ANDROID_LOG_NAME, fmt, ap);
-		va_end(ap);
-#else /* CONFIG_ANDROID_LOG */
-#ifdef CONFIG_DEBUG_SYSLOG
-		if (wpa_debug_syslog) {
-			va_start(ap, fmt);
-			vsyslog(syslog_priority(level), fmt, ap);
-			va_end(ap);
-		}
-#endif /* CONFIG_DEBUG_SYSLOG */
-		wpa_debug_print_timestamp();
-#ifdef CONFIG_DEBUG_FILE
-		if (out_file) {
-			va_start(ap, fmt);
-			vfprintf(out_file, fmt, ap);
-			fprintf(out_file, "\n");
-			va_end(ap);
-		}
-#endif /* CONFIG_DEBUG_FILE */
-		if (!wpa_debug_syslog && !out_file) {
-			va_start(ap, fmt);
-			vprintf(fmt, ap);
-			printf("\n");
-			va_end(ap);
-		}
-#endif /* CONFIG_ANDROID_LOG */
 	}
 
 #ifdef CONFIG_DEBUG_LINUX_TRACING
@@ -262,22 +224,49 @@ void wpa_printf(int level, const char *fmt, ...)
 		va_end(ap);
 	}
 #endif /* CONFIG_DEBUG_LINUX_TRACING */
+
+	if (level < wpa_debug_level) {
+		return;
+	}
+#ifdef CONFIG_ANDROID_LOG
+		va_start(ap, fmt);
+		__android_log_vprint(wpa_to_android_level(level),
+				     ANDROID_LOG_NAME, fmt, ap);
+		va_end(ap);
+		return;
+#endif /* CONFIG_ANDROID_LOG */
+
+#if defined(CONFIG_DEBUG_SYSLOG) && ! defined(CONFIG_NATIVE_WINDOWS)
+		if (wpa_debug_syslog && (dest & WPA_DEST_SYSLOG)) {
+			va_start(ap, fmt);
+			vsyslog(syslog_priority(level), fmt, ap);
+			va_end(ap);
+		}
+#endif /* CONFIG_DEBUG_SYSLOG */
+	if (dest & WPA_DEST_FILE) {
+		FILE* descr = out_file ? out_file : stdout;
+		
+		wpa_debug_print_timestamp();
+		va_start(ap, fmt);
+		vfprintf(descr, fmt, ap);
+		fprintf(descr, "\n");
+		va_end(ap);
+	}
 }
 
-
-static void _wpa_hexdump(int level, const char *title, const u8 *buf,
+static void _wpa_hexdump(const char *title, const u8 *buf,
 			 size_t len, int show, int only_syslog)
 {
 	size_t i;
 
 	if (wpa_hexdump_hook)
-		wpa_hexdump_hook(level, title, buf, len);
+		wpa_hexdump_hook(MSG_MSGDUMP, title, buf, len);
 
 #ifdef CONFIG_DEBUG_LINUX_TRACING
 	if (wpa_debug_tracing_file != NULL) {
 		fprintf(wpa_debug_tracing_file,
 			WPAS_TRACE_PFX "%s - hexdump(len=%lu):",
-			level, title, (unsigned long) len);
+			MSG_MSGDUMP, title, (unsigned long) len);
 		if (buf == NULL) {
 			fprintf(wpa_debug_tracing_file, " [NULL]\n");
 		} else if (!show) {
@@ -291,7 +280,7 @@ static void _wpa_hexdump(int level, const char *title, const u8 *buf,
 	}
 #endif /* CONFIG_DEBUG_LINUX_TRACING */
 
-	if (level < wpa_debug_level)
+	if (MSG_MSGDUMP < wpa_debug_level)
 		return;
 #ifdef CONFIG_ANDROID_LOG
 	{
@@ -322,7 +311,7 @@ static void _wpa_hexdump(int level, const char *title, const u8 *buf,
 			display = " [REMOVED]";
 		}
 
-		__android_log_print(wpa_to_android_level(level),
+		__android_log_print(wpa_to_android_level(MSG_MSGDUMP),
 				    ANDROID_LOG_NAME,
 				    "%s - hexdump(len=%lu):%s%s",
 				    title, (long unsigned int) len, display,
@@ -330,8 +319,9 @@ static void _wpa_hexdump(int level, const char *title, const u8 *buf,
 		bin_clear_free(strbuf, 1 + 3 * slen);
 		return;
 	}
-#else /* CONFIG_ANDROID_LOG */
-#ifdef CONFIG_DEBUG_SYSLOG
+#endif /* CONFIG_ANDROID_LOG */
+
+#if defined(CONFIG_DEBUG_SYSLOG) && ! defined(CONFIG_NATIVE_WINDOWS)
 	if (wpa_debug_syslog) {
 		const char *display;
 		char *strbuf = NULL;
@@ -357,7 +347,7 @@ static void _wpa_hexdump(int level, const char *title, const u8 *buf,
 			display = " [REMOVED]";
 		}
 
-		syslog(syslog_priority(level), "%s - hexdump(len=%lu):%s",
+		syslog(syslog_priority(MSG_MSGDUMP), "%s - hexdump(len=%lu):%s",
 		       title, (unsigned long) len, display);
 		bin_clear_free(strbuf, 1 + 3 * len);
 		if (only_syslog)
@@ -365,49 +355,32 @@ static void _wpa_hexdump(int level, const char *title, const u8 *buf,
 	}
 #endif /* CONFIG_DEBUG_SYSLOG */
 	wpa_debug_print_timestamp();
-#ifdef CONFIG_DEBUG_FILE
-	if (out_file) {
-		fprintf(out_file, "%s - hexdump(len=%lu):",
-			title, (unsigned long) len);
-		if (buf == NULL) {
-			fprintf(out_file, " [NULL]");
-		} else if (show) {
-			for (i = 0; i < len; i++)
-				fprintf(out_file, " %02x", buf[i]);
-		} else {
-			fprintf(out_file, " [REMOVED]");
-		}
-		fprintf(out_file, "\n");
+	FILE* descr = out_file ? out_file : stdout;
+	fprintf(descr, "%s - hexdump(len=%lu):", title, (unsigned long) len);
+	if (buf == NULL) {
+		fprintf(descr, " [NULL]");
+	} else if (show) {
+		for (i = 0; i < len; i++)
+			fprintf(descr, " %02x", buf[i]);
+	} else {
+		fprintf(descr, " [REMOVED]");
 	}
-#endif /* CONFIG_DEBUG_FILE */
-	if (!wpa_debug_syslog && !out_file) {
-		printf("%s - hexdump(len=%lu):", title, (unsigned long) len);
-		if (buf == NULL) {
-			printf(" [NULL]");
-		} else if (show) {
-			for (i = 0; i < len; i++)
-				printf(" %02x", buf[i]);
-		} else {
-			printf(" [REMOVED]");
-		}
-		printf("\n");
-	}
-#endif /* CONFIG_ANDROID_LOG */
+	fprintf(descr, "\n");
 }
 
-void wpa_hexdump(int level, const char *title, const void *buf, size_t len)
+void wpa_hexdump(const char *title, const void *buf, size_t len)
 {
-	_wpa_hexdump(level, title, buf, len, 1, 0);
+	_wpa_hexdump(title, buf, len, 1, 0);
 }
 
 
-void wpa_hexdump_key(int level, const char *title, const void *buf, size_t len)
+void wpa_hexdump_key(const char *title, const void *buf, size_t len)
 {
-	_wpa_hexdump(level, title, buf, len, wpa_debug_show_keys, 0);
+	_wpa_hexdump(title, buf, len, wpa_debug_show_keys, 0);
 }
 
 
-static void _wpa_hexdump_ascii(int level, const char *title, const void *buf,
+static void _wpa_hexdump_ascii(const char *title, const void *buf,
 			       size_t len, int show)
 {
 	size_t i, llen;
@@ -418,7 +391,7 @@ static void _wpa_hexdump_ascii(int level, const char *title, const void *buf,
 	if (wpa_debug_tracing_file != NULL) {
 		fprintf(wpa_debug_tracing_file,
 			WPAS_TRACE_PFX "%s - hexdump_ascii(len=%lu):",
-			level, title, (unsigned long) len);
+			MSG_MSGDUMP, title, (unsigned long) len);
 		if (buf == NULL) {
 			fprintf(wpa_debug_tracing_file, " [NULL]\n");
 		} else if (!show) {
@@ -433,104 +406,61 @@ static void _wpa_hexdump_ascii(int level, const char *title, const void *buf,
 	}
 #endif /* CONFIG_DEBUG_LINUX_TRACING */
 
-	if (level < wpa_debug_level)
+	if (MSG_MSGDUMP < wpa_debug_level)
 		return;
 #ifdef CONFIG_ANDROID_LOG
-	_wpa_hexdump(level, title, buf, len, show, 0);
-#else /* CONFIG_ANDROID_LOG */
-#ifdef CONFIG_DEBUG_SYSLOG
+	_wpa_hexdump(title, buf, len, show, 0);
+	return;
+#endif /* CONFIG_ANDROID_LOG */
+#if defined(CONFIG_DEBUG_SYSLOG) && ! defined(CONFIG_NATIVE_WINDOWS)
 	if (wpa_debug_syslog)
-		_wpa_hexdump(level, title, buf, len, show, 1);
+		_wpa_hexdump(title, buf, len, show, 1);
 #endif /* CONFIG_DEBUG_SYSLOG */
 	wpa_debug_print_timestamp();
-#ifdef CONFIG_DEBUG_FILE
-	if (out_file) {
-		if (!show) {
-			fprintf(out_file,
-				"%s - hexdump_ascii(len=%lu): [REMOVED]\n",
-				title, (unsigned long) len);
-			goto file_done;
-		}
-		if (buf == NULL) {
-			fprintf(out_file,
-				"%s - hexdump_ascii(len=%lu): [NULL]\n",
-				title, (unsigned long) len);
-			goto file_done;
-		}
-		fprintf(out_file, "%s - hexdump_ascii(len=%lu):\n",
-			title, (unsigned long) len);
-		while (len) {
-			llen = len > line_len ? line_len : len;
-			fprintf(out_file, "    ");
-			for (i = 0; i < llen; i++)
-				fprintf(out_file, " %02x", pos[i]);
-			for (i = llen; i < line_len; i++)
-				fprintf(out_file, "   ");
-			fprintf(out_file, "   ");
-			for (i = 0; i < llen; i++) {
-				if (isprint(pos[i]))
-					fprintf(out_file, "%c", pos[i]);
-				else
-					fprintf(out_file, "_");
-			}
-			for (i = llen; i < line_len; i++)
-				fprintf(out_file, " ");
-			fprintf(out_file, "\n");
-			pos += llen;
-			len -= llen;
-		}
+	FILE* descr = out_file ? out_file : stdout;
+	if (!show) {
+		fprintf(descr, "%s - hexdump_ascii(len=%lu): [REMOVED]\n", title, (unsigned long) len);
+		return;
 	}
-file_done:
-#endif /* CONFIG_DEBUG_FILE */
-	if (!wpa_debug_syslog && !out_file) {
-		if (!show) {
-			printf("%s - hexdump_ascii(len=%lu): [REMOVED]\n",
-			       title, (unsigned long) len);
-			return;
-		}
-		if (buf == NULL) {
-			printf("%s - hexdump_ascii(len=%lu): [NULL]\n",
-			       title, (unsigned long) len);
-			return;
-		}
-		printf("%s - hexdump_ascii(len=%lu):\n", title,
-		       (unsigned long) len);
-		while (len) {
-			llen = len > line_len ? line_len : len;
-			printf("    ");
-			for (i = 0; i < llen; i++)
-				printf(" %02x", pos[i]);
-			for (i = llen; i < line_len; i++)
-				printf("   ");
-			printf("   ");
-			for (i = 0; i < llen; i++) {
-				if (isprint(pos[i]))
-					printf("%c", pos[i]);
-				else
-					printf("_");
-			}
-			for (i = llen; i < line_len; i++)
-				printf(" ");
-			printf("\n");
-			pos += llen;
-			len -= llen;
-		}
+	if (buf == NULL) {
+		fprintf(descr, "%s - hexdump_ascii(len=%lu): [NULL]\n", title, (unsigned long) len);
+		return;
 	}
-#endif /* CONFIG_ANDROID_LOG */
+	fprintf(descr, "%s - hexdump_ascii(len=%lu):\n", title, (unsigned long) len);
+	while (len) {
+		llen = len > line_len ? line_len : len;
+		fprintf(descr, "    ");
+		for (i = 0; i < llen; i++)
+			fprintf(descr, " %02x", pos[i]);
+		for (i = llen; i < line_len; i++)
+			fprintf(descr, "   ");
+		fprintf(descr, "   ");
+		for (i = 0; i < llen; i++) {
+			if (isprint(pos[i]))
+				fprintf(descr, "%c", pos[i]);
+			else
+				fprintf(descr, "_");
+		}
+		for (i = llen; i < line_len; i++)
+			fprintf(descr, " ");
+		fprintf(descr, "\n");
+		pos += llen;
+		len -= llen;
+	}
 }
 
 
-void wpa_hexdump_ascii(int level, const char *title, const void *buf,
+void wpa_hexdump_ascii(const char *title, const void *buf,
 		       size_t len)
 {
-	_wpa_hexdump_ascii(level, title, buf, len, 1);
+	_wpa_hexdump_ascii(title, buf, len, 1);
 }
 
 
-void wpa_hexdump_ascii_key(int level, const char *title, const void *buf,
+void wpa_hexdump_ascii_key(const char *title, const void *buf,
 			   size_t len)
 {
-	_wpa_hexdump_ascii(level, title, buf, len, wpa_debug_show_keys);
+	_wpa_hexdump_ascii(title, buf, len, wpa_debug_show_keys);
 }
 
 
@@ -671,8 +601,7 @@ void wpa_msg(void *ctx, int level, const char *fmt, ...)
 
 	buf = os_malloc(buflen);
 	if (buf == NULL) {
-		wpa_printf(MSG_ERROR, "wpa_msg: Failed to allocate message "
-			   "buffer");
+		wpa_printf(MSG_ERROR, "wpa_msg: Failed to allocate message buffer");
 		return;
 	}
 	va_start(ap, fmt);
@@ -857,22 +786,52 @@ void hostapd_logger(void *ctx, const u8 *addr, unsigned int module, int level,
 
 	buf = os_malloc(buflen);
 	if (buf == NULL) {
-		wpa_printf(MSG_ERROR, "hostapd_logger: Failed to allocate "
-			   "message buffer");
+		wpa_printf(MSG_ERROR, "hostapd_logger: Failed to allocate message buffer");
 		return;
 	}
 	va_start(ap, fmt);
 	len = vsnprintf(buf, buflen, fmt, ap);
 	va_end(ap);
-	if (hostapd_logger_cb)
+	if (hostapd_logger_cb) {
 		hostapd_logger_cb(ctx, addr, module, level, buf, len);
-	else if (addr)
-		wpa_printf(MSG_DEBUG, "hostapd_logger: STA " MACSTR " - %s",
-			   MAC2STR(addr), buf);
+	} else if (addr)
+		wpa_printf(level, "hostapd_logger: STA " MACSTR " - %s", MAC2STR(addr), buf);
 	else
-		wpa_printf(MSG_DEBUG, "hostapd_logger: %s", buf);
+		wpa_printf(level, "hostapd_logger: %s", buf);
 	bin_clear_free(buf, buflen);
 }
+
+const char* hostapd_module_name(int module) {
+	const char *module_str;
+	switch (module) {
+		case HOSTAPD_MODULE_IEEE80211:
+			module_str = "IEEE 802.11";
+			break;
+		case HOSTAPD_MODULE_IEEE8021X:
+			module_str = "IEEE 802.1X";
+			break;
+		case HOSTAPD_MODULE_RADIUS:
+			module_str = "RADIUS";
+			break;
+		case HOSTAPD_MODULE_WPA:
+			module_str = "WPA";
+			break;
+		case HOSTAPD_MODULE_DRIVER:
+			module_str = "DRIVER";
+			break;
+		case HOSTAPD_MODULE_MLME:
+			module_str = "MLME";
+			break;
+		case HOSTAPD_MODULE_NL80211:
+			module_str = "NL80211";
+			break;
+		default:
+			module_str = NULL;
+			break;
+	}
+	return module_str;
+}
+
 #endif /* CONFIG_NO_HOSTAPD_LOGGER */
 
 

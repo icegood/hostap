@@ -31,7 +31,7 @@ static void test_send_eapol(void *eloop_data, void *user_ctx)
 	u8 wpa_ie[200];
 	size_t wpa_ie_len;
 
-	wpa_hexdump(MSG_MSGDUMP, "fuzzer - EAPOL", ctx->data, ctx->data_len);
+	wpa_hexdump("fuzzer - EAPOL", ctx->data, ctx->data_len);
 
 	eapol_sm_notify_portEnabled(ctx->eapol, true);
 

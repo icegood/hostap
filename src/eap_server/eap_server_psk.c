@@ -64,7 +64,7 @@ static struct wpabuf * eap_psk_build_1(struct eap_sm *sm,
 		data->state = FAILURE;
 		return NULL;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "EAP-PSK: RAND_S (server rand)",
+	wpa_hexdump("EAP-PSK: RAND_S (server rand)",
 		    data->rand_s, EAP_PSK_RAND_LEN);
 
 	req = eap_msg_alloc(EAP_VENDOR_IETF, EAP_TYPE_PSK,
@@ -126,22 +126,22 @@ static struct wpabuf * eap_psk_build_3(struct eap_sm *sm,
 	if (eap_psk_derive_keys(data->kdk, data->rand_p, data->tek, data->msk,
 				data->emsk))
 		goto fail;
-	wpa_hexdump_key(MSG_DEBUG, "EAP-PSK: TEK", data->tek, EAP_PSK_TEK_LEN);
-	wpa_hexdump_key(MSG_DEBUG, "EAP-PSK: MSK", data->msk, EAP_MSK_LEN);
-	wpa_hexdump_key(MSG_DEBUG, "EAP-PSK: EMSK", data->emsk, EAP_EMSK_LEN);
+	wpa_hexdump_key("EAP-PSK: TEK", data->tek, EAP_PSK_TEK_LEN);
+	wpa_hexdump_key("EAP-PSK: MSK", data->msk, EAP_MSK_LEN);
+	wpa_hexdump_key("EAP-PSK: EMSK", data->emsk, EAP_EMSK_LEN);
 
 	os_memset(nonce, 0, sizeof(nonce));
 	pchannel = wpabuf_put(req, 4 + 16 + 1);
 	os_memcpy(pchannel, nonce + 12, 4);
 	os_memset(pchannel + 4, 0, 16); /* Tag */
 	pchannel[4 + 16] = EAP_PSK_R_FLAG_DONE_SUCCESS << 6;
-	wpa_hexdump(MSG_DEBUG, "EAP-PSK: PCHANNEL (plaintext)",
+	wpa_hexdump("EAP-PSK: PCHANNEL (plaintext)",
 		    pchannel, 4 + 16 + 1);
 	if (aes_128_eax_encrypt(data->tek, nonce, sizeof(nonce),
 				wpabuf_head(req), 22,
 				pchannel + 4 + 16, 1, pchannel + 4))
 		goto fail;
-	wpa_hexdump(MSG_DEBUG, "EAP-PSK: PCHANNEL (encrypted)",
+	wpa_hexdump("EAP-PSK: PCHANNEL (encrypted)",
 		    pchannel, 4 + 16 + 1);
 
 	return req;
@@ -243,11 +243,11 @@ static void eap_psk_process_2(struct eap_sm *sm,
 		return;
 	}
 	data->id_p_len = left;
-	wpa_hexdump_ascii(MSG_MSGDUMP, "EAP-PSK: ID_P",
+	wpa_hexdump_ascii("EAP-PSK: ID_P",
 			  data->id_p, data->id_p_len);
 
 	if (eap_user_get(sm, data->id_p, data->id_p_len, 0) < 0) {
-		wpa_hexdump_ascii(MSG_DEBUG, "EAP-PSK: unknown ID_P",
+		wpa_hexdump_ascii("EAP-PSK: unknown ID_P",
 				  data->id_p, data->id_p_len);
 		data->state = FAILURE;
 		return;
@@ -266,7 +266,7 @@ static void eap_psk_process_2(struct eap_sm *sm,
 	if (i >= EAP_MAX_METHODS ||
 	    sm->user->methods[i].vendor != EAP_VENDOR_IETF ||
 	    sm->user->methods[i].method != EAP_TYPE_PSK) {
-		wpa_hexdump_ascii(MSG_DEBUG,
+		wpa_hexdump_ascii(
 				  "EAP-PSK: EAP-PSK not enabled for ID_P",
 				  data->id_p, data->id_p_len);
 		data->state = FAILURE;
@@ -275,7 +275,7 @@ static void eap_psk_process_2(struct eap_sm *sm,
 
 	if (sm->user->password == NULL ||
 	    sm->user->password_len != EAP_PSK_PSK_LEN) {
-		wpa_hexdump_ascii(MSG_DEBUG, "EAP-PSK: invalid password in "
+		wpa_hexdump_ascii("EAP-PSK: invalid password in "
 				  "user database for ID_P",
 				  data->id_p, data->id_p_len);
 		data->state = FAILURE;
@@ -285,10 +285,10 @@ static void eap_psk_process_2(struct eap_sm *sm,
 		data->state = FAILURE;
 		return;
 	}
-	wpa_hexdump_key(MSG_DEBUG, "EAP-PSK: AK", data->ak, EAP_PSK_AK_LEN);
-	wpa_hexdump_key(MSG_DEBUG, "EAP-PSK: KDK", data->kdk, EAP_PSK_KDK_LEN);
+	wpa_hexdump_key("EAP-PSK: AK", data->ak, EAP_PSK_AK_LEN);
+	wpa_hexdump_key("EAP-PSK: KDK", data->kdk, EAP_PSK_KDK_LEN);
 
-	wpa_hexdump(MSG_MSGDUMP, "EAP-PSK: RAND_P (client rand)",
+	wpa_hexdump("EAP-PSK: RAND_P (client rand)",
 		    resp->rand_p, EAP_PSK_RAND_LEN);
 	os_memcpy(data->rand_p, resp->rand_p, EAP_PSK_RAND_LEN);
 
@@ -312,10 +312,10 @@ static void eap_psk_process_2(struct eap_sm *sm,
 		return;
 	}
 	os_free(buf);
-	wpa_hexdump(MSG_DEBUG, "EAP-PSK: MAC_P", resp->mac_p, EAP_PSK_MAC_LEN);
+	wpa_hexdump("EAP-PSK: MAC_P", resp->mac_p, EAP_PSK_MAC_LEN);
 	if (os_memcmp_const(mac, resp->mac_p, EAP_PSK_MAC_LEN) != 0) {
 		wpa_printf(MSG_INFO, "EAP-PSK: Invalid MAC_P");
-		wpa_hexdump(MSG_MSGDUMP, "EAP-PSK: Expected MAC_P",
+		wpa_hexdump("EAP-PSK: Expected MAC_P",
 			    mac, EAP_PSK_MAC_LEN);
 		data->state = FAILURE;
 		return;
@@ -348,7 +348,7 @@ static void eap_psk_process_4(struct eap_sm *sm,
 	pos = (const u8 *) (resp + 1);
 	left -= sizeof(*resp);
 
-	wpa_hexdump(MSG_MSGDUMP, "EAP-PSK: Encrypted PCHANNEL", pos, left);
+	wpa_hexdump("EAP-PSK: Encrypted PCHANNEL", pos, left);
 
 	if (left < 4 + 16 + 1) {
 		wpa_printf(MSG_INFO, "EAP-PSK: Too short PCHANNEL data in "
@@ -382,7 +382,7 @@ static void eap_psk_process_4(struct eap_sm *sm,
 		data->state = FAILURE;
 		return;
 	}
-	wpa_hexdump(MSG_DEBUG, "EAP-PSK: Decrypted PCHANNEL message",
+	wpa_hexdump("EAP-PSK: Decrypted PCHANNEL message",
 		    decrypted, left);
 
 	/* Verify R flag */
@@ -497,7 +497,7 @@ static u8 * eap_psk_get_session_id(struct eap_sm *sm, void *priv, size_t *len)
 	id[0] = EAP_TYPE_PSK;
 	os_memcpy(id + 1, data->rand_p, EAP_PSK_RAND_LEN);
 	os_memcpy(id + 1 + EAP_PSK_RAND_LEN, data->rand_s, EAP_PSK_RAND_LEN);
-	wpa_hexdump(MSG_DEBUG, "EAP-PSK: Derived Session-Id", id, *len);
+	wpa_hexdump("EAP-PSK: Derived Session-Id", id, *len);
 
 	return id;
 }

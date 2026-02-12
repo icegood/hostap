@@ -135,7 +135,7 @@ int wpa_sm_set_ft_params(struct wpa_sm *sm, const u8 *ies, size_t ies_len)
 		return -1;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "FT: Mobility domain",
+	wpa_hexdump("FT: Mobility domain",
 		    ft.mdie, MOBILITY_DOMAIN_ID_LEN);
 	os_memcpy(sm->mobility_domain, ft.mdie, MOBILITY_DOMAIN_ID_LEN);
 	sm->mdie_ft_capab = ft.mdie[MOBILITY_DOMAIN_ID_LEN];
@@ -143,7 +143,7 @@ int wpa_sm_set_ft_params(struct wpa_sm *sm, const u8 *ies, size_t ies_len)
 		   sm->mdie_ft_capab);
 
 	if (ft.r0kh_id) {
-		wpa_hexdump(MSG_DEBUG, "FT: R0KH-ID",
+		wpa_hexdump("FT: R0KH-ID",
 			    ft.r0kh_id, ft.r0kh_id_len);
 		os_memcpy(sm->r0kh_id, ft.r0kh_id, ft.r0kh_id_len);
 		sm->r0kh_id_len = ft.r0kh_id_len;
@@ -157,7 +157,7 @@ int wpa_sm_set_ft_params(struct wpa_sm *sm, const u8 *ies, size_t ies_len)
 	}
 
 	if (ft.r1kh_id) {
-		wpa_hexdump(MSG_DEBUG, "FT: R1KH-ID",
+		wpa_hexdump("FT: R1KH-ID",
 			    ft.r1kh_id, FT_R1KH_ID_LEN);
 		os_memcpy(sm->r1kh_id, ft.r1kh_id, FT_R1KH_ID_LEN);
 	} else
@@ -176,7 +176,7 @@ int wpa_sm_set_ft_params(struct wpa_sm *sm, const u8 *ies, size_t ies_len)
 			pos += ft.ftie_len + 2;
 		}
 		sm->assoc_resp_ies_len = pos - sm->assoc_resp_ies;
-		wpa_hexdump(MSG_DEBUG, "FT: Stored MDIE and FTIE from "
+		wpa_hexdump("FT: Stored MDIE and FTIE from "
 			    "(Re)Association Response",
 			    sm->assoc_resp_ies, sm->assoc_resp_ies_len);
 	}
@@ -597,8 +597,8 @@ int wpa_ft_process_response(struct wpa_sm *sm, const u8 *ies, size_t ies_len,
 
 	os_memset(&parse, 0, sizeof(parse));
 
-	wpa_hexdump(MSG_DEBUG, "FT: Response IEs", ies, ies_len);
-	wpa_hexdump(MSG_DEBUG, "FT: RIC IEs", ric_ies, ric_ies_len);
+	wpa_hexdump("FT: Response IEs", ies, ies_len);
+	wpa_hexdump("FT: RIC IEs", ric_ies, ric_ies_len);
 
 	if (ft_action) {
 		if (!sm->over_the_ds_in_progress) {
@@ -642,9 +642,9 @@ int wpa_ft_process_response(struct wpa_sm *sm, const u8 *ies, size_t ies_len,
 
 	if (os_memcmp(parse.fte_snonce, sm->snonce, WPA_NONCE_LEN) != 0) {
 		wpa_printf(MSG_DEBUG, "FT: SNonce mismatch in FTIE");
-		wpa_hexdump(MSG_DEBUG, "FT: Received SNonce",
+		wpa_hexdump("FT: Received SNonce",
 			    parse.fte_snonce, WPA_NONCE_LEN);
-		wpa_hexdump(MSG_DEBUG, "FT: Expected SNonce",
+		wpa_hexdump("FT: Expected SNonce",
 			    sm->snonce, WPA_NONCE_LEN);
 		goto fail;
 	}
@@ -659,9 +659,9 @@ int wpa_ft_process_response(struct wpa_sm *sm, const u8 *ies, size_t ies_len,
 	{
 		wpa_printf(MSG_DEBUG, "FT: R0KH-ID in FTIE did not match with "
 			   "the current R0KH-ID");
-		wpa_hexdump(MSG_DEBUG, "FT: R0KH-ID in FTIE",
+		wpa_hexdump("FT: R0KH-ID in FTIE",
 			    parse.r0kh_id, parse.r0kh_id_len);
-		wpa_hexdump(MSG_DEBUG, "FT: The current R0KH-ID",
+		wpa_hexdump("FT: The current R0KH-ID",
 			    sm->r0kh_id, sm->r0kh_id_len);
 		goto fail;
 	}
@@ -686,9 +686,9 @@ int wpa_ft_process_response(struct wpa_sm *sm, const u8 *ies, size_t ies_len,
 	}
 
 	os_memcpy(sm->r1kh_id, parse.r1kh_id, FT_R1KH_ID_LEN);
-	wpa_hexdump(MSG_DEBUG, "FT: R1KH-ID", sm->r1kh_id, FT_R1KH_ID_LEN);
-	wpa_hexdump(MSG_DEBUG, "FT: SNonce", sm->snonce, WPA_NONCE_LEN);
-	wpa_hexdump(MSG_DEBUG, "FT: ANonce", parse.fte_anonce, WPA_NONCE_LEN);
+	wpa_hexdump("FT: R1KH-ID", sm->r1kh_id, FT_R1KH_ID_LEN);
+	wpa_hexdump("FT: SNonce", sm->snonce, WPA_NONCE_LEN);
+	wpa_hexdump("FT: ANonce", parse.fte_anonce, WPA_NONCE_LEN);
 	os_memcpy(sm->anonce, parse.fte_anonce, WPA_NONCE_LEN);
 	if (wpa_derive_pmk_r1(sm->pmk_r0, sm->pmk_r0_len, sm->pmk_r0_name,
 			      sm->r1kh_id, sm->own_addr, sm->pmk_r1,
@@ -819,7 +819,7 @@ static int wpa_ft_process_gtk_subelem(struct wpa_sm *sm, const u8 *gtk_elem,
 		return 0;
 	}
 
-	wpa_hexdump_key(MSG_DEBUG, "FT: Received GTK in Reassoc Resp",
+	wpa_hexdump_key("FT: Received GTK in Reassoc Resp",
 			gtk_elem, gtk_elem_len);
 
 	if (gtk_elem_len < 11 + 24 || (gtk_elem_len - 11) % 8 ||
@@ -860,7 +860,7 @@ static int wpa_ft_process_gtk_subelem(struct wpa_sm *sm, const u8 *gtk_elem,
 		return -1;
 	}
 
-	wpa_hexdump_key(MSG_DEBUG, "FT: GTK from Reassoc Resp", gtk, keylen);
+	wpa_hexdump_key("FT: GTK from Reassoc Resp", gtk, keylen);
 	if (sm->group_cipher == WPA_CIPHER_TKIP) {
 		/* Swap Tx/Rx keys for Michael MIC */
 		u8 tmp[8];
@@ -908,7 +908,7 @@ static int wpa_ft_process_igtk_subelem(struct wpa_sm *sm, const u8 *igtk_elem,
 		return 0;
 	}
 
-	wpa_hexdump_key(MSG_DEBUG, "FT: Received IGTK in Reassoc Resp",
+	wpa_hexdump_key("FT: Received IGTK in Reassoc Resp",
 			igtk_elem, igtk_elem_len);
 
 	igtk_len = wpa_cipher_key_len(sm->mgmt_group_cipher);
@@ -933,7 +933,7 @@ static int wpa_ft_process_igtk_subelem(struct wpa_sm *sm, const u8 *igtk_elem,
 
 	keyidx = WPA_GET_LE16(igtk_elem);
 
-	wpa_hexdump_key(MSG_DEBUG, "FT: IGTK from Reassoc Resp", igtk,
+	wpa_hexdump_key("FT: IGTK from Reassoc Resp", igtk,
 			igtk_len);
 	if (wpa_sm_set_key(sm, -1, wpa_cipher_to_alg(sm->mgmt_group_cipher),
 			   broadcast_ether_addr, keyidx, 0,
@@ -974,7 +974,7 @@ static int wpa_ft_process_bigtk_subelem(struct wpa_sm *sm, const u8 *bigtk_elem,
 		kek_len = sm->ptk.kek_len;
 	}
 
-	wpa_hexdump_key(MSG_DEBUG, "FT: Received BIGTK in Reassoc Resp",
+	wpa_hexdump_key("FT: Received BIGTK in Reassoc Resp",
 			bigtk_elem, bigtk_elem_len);
 
 	bigtk_len = wpa_cipher_key_len(sm->mgmt_group_cipher);
@@ -1001,7 +1001,7 @@ static int wpa_ft_process_bigtk_subelem(struct wpa_sm *sm, const u8 *bigtk_elem,
 
 	keyidx = WPA_GET_LE16(bigtk_elem);
 
-	wpa_hexdump_key(MSG_DEBUG, "FT: BIGTK from Reassoc Resp", bigtk,
+	wpa_hexdump_key("FT: BIGTK from Reassoc Resp", bigtk,
 			bigtk_len);
 	if (wpa_sm_set_key(sm, -1, wpa_cipher_to_alg(sm->mgmt_group_cipher),
 			   broadcast_ether_addr, keyidx, 0,
@@ -1033,7 +1033,7 @@ int wpa_ft_validate_reassoc_resp(struct wpa_sm *sm, const u8 *ies,
 
 	os_memset(&parse, 0, sizeof(parse));
 
-	wpa_hexdump(MSG_DEBUG, "FT: Response IEs", ies, ies_len);
+	wpa_hexdump("FT: Response IEs", ies, ies_len);
 
 	if (!wpa_key_mgmt_ft(sm->key_mgmt)) {
 		wpa_printf(MSG_DEBUG, "FT: Reject FT IEs since FT is not "
@@ -1079,18 +1079,18 @@ int wpa_ft_validate_reassoc_resp(struct wpa_sm *sm, const u8 *ies,
 
 	if (os_memcmp(parse.fte_snonce, sm->snonce, WPA_NONCE_LEN) != 0) {
 		wpa_printf(MSG_DEBUG, "FT: SNonce mismatch in FTIE");
-		wpa_hexdump(MSG_DEBUG, "FT: Received SNonce",
+		wpa_hexdump("FT: Received SNonce",
 			    parse.fte_snonce, WPA_NONCE_LEN);
-		wpa_hexdump(MSG_DEBUG, "FT: Expected SNonce",
+		wpa_hexdump("FT: Expected SNonce",
 			    sm->snonce, WPA_NONCE_LEN);
 		goto fail;
 	}
 
 	if (os_memcmp(parse.fte_anonce, sm->anonce, WPA_NONCE_LEN) != 0) {
 		wpa_printf(MSG_DEBUG, "FT: ANonce mismatch in FTIE");
-		wpa_hexdump(MSG_DEBUG, "FT: Received ANonce",
+		wpa_hexdump("FT: Received ANonce",
 			    parse.fte_anonce, WPA_NONCE_LEN);
-		wpa_hexdump(MSG_DEBUG, "FT: Expected ANonce",
+		wpa_hexdump("FT: Expected ANonce",
 			    sm->anonce, WPA_NONCE_LEN);
 		goto fail;
 	}
@@ -1105,9 +1105,9 @@ int wpa_ft_validate_reassoc_resp(struct wpa_sm *sm, const u8 *ies,
 	{
 		wpa_printf(MSG_DEBUG, "FT: R0KH-ID in FTIE did not match with "
 			   "the current R0KH-ID");
-		wpa_hexdump(MSG_DEBUG, "FT: R0KH-ID in FTIE",
+		wpa_hexdump("FT: R0KH-ID in FTIE",
 			    parse.r0kh_id, parse.r0kh_id_len);
-		wpa_hexdump(MSG_DEBUG, "FT: The current R0KH-ID",
+		wpa_hexdump("FT: The current R0KH-ID",
 			    sm->r0kh_id, sm->r0kh_id_len);
 		goto fail;
 	}
@@ -1166,9 +1166,9 @@ int wpa_ft_validate_reassoc_resp(struct wpa_sm *sm, const u8 *ies,
 
 	if (os_memcmp_const(mic, parse.fte_mic, mic_len) != 0) {
 		wpa_printf(MSG_DEBUG, "FT: Invalid MIC in FTIE");
-		wpa_hexdump(MSG_MSGDUMP, "FT: Received MIC",
+		wpa_hexdump("FT: Received MIC",
 			    parse.fte_mic, mic_len);
-		wpa_hexdump(MSG_MSGDUMP, "FT: Calculated MIC", mic, mic_len);
+		wpa_hexdump("FT: Calculated MIC", mic, mic_len);
 		goto fail;
 	}
 
@@ -1196,9 +1196,9 @@ int wpa_ft_validate_reassoc_resp(struct wpa_sm *sm, const u8 *ies,
 			       parse.rsn - 2, parse.rsn_len + 2)) {
 		wpa_msg(sm->ctx->msg_ctx, MSG_INFO,
 			"FT: RSNE mismatch between Beacon/ProbeResp and FT protocol Reassociation Response frame");
-		wpa_hexdump(MSG_INFO, "RSNE in Beacon/ProbeResp",
+		wpa_hexdump("RSNE in Beacon/ProbeResp",
 			    sm->ap_rsn_ie, sm->ap_rsn_ie_len);
-		wpa_hexdump(MSG_INFO,
+		wpa_hexdump(
 			    "RSNE in FT protocol Reassociation Response frame",
 			    parse.rsn ? parse.rsn - 2 : NULL,
 			    parse.rsn ? parse.rsn_len + 2 : 0);
@@ -1216,9 +1216,9 @@ int wpa_ft_validate_reassoc_resp(struct wpa_sm *sm, const u8 *ies,
 			sm->ap_rsnxe_len) != 0))) {
 		wpa_msg(sm->ctx->msg_ctx, MSG_INFO,
 			"FT: RSNXE mismatch between Beacon/ProbeResp and FT protocol Reassociation Response frame");
-		wpa_hexdump(MSG_INFO, "RSNXE in Beacon/ProbeResp",
+		wpa_hexdump("RSNXE in Beacon/ProbeResp",
 			    sm->ap_rsnxe, sm->ap_rsnxe_len);
-		wpa_hexdump(MSG_INFO,
+		wpa_hexdump(
 			    "RSNXE in FT protocol Reassociation Response frame",
 			    parse.rsnxe ? parse.rsnxe - 2 : NULL,
 			    parse.rsnxe ? parse.rsnxe_len + 2 : 0);
@@ -1262,7 +1262,7 @@ int wpa_ft_validate_reassoc_resp(struct wpa_sm *sm, const u8 *ies,
 	}
 
 	if (parse.ric) {
-		wpa_hexdump(MSG_MSGDUMP, "FT: RIC Response",
+		wpa_hexdump("FT: RIC Response",
 			    parse.ric, parse.ric_len);
 		/* TODO: parse response and inform driver about results when
 		 * using wpa_supplicant SME */
@@ -1396,8 +1396,8 @@ int wpa_pasn_ft_derive_pmk_r1(struct wpa_sm *sm, int akmp, const u8 *bssid,
 
 	*pmk_r1_len = sm->pmk_r0_len;
 
-	wpa_hexdump_key(MSG_DEBUG, "PASN: FT: PMK-R1", pmk_r1, sm->pmk_r0_len);
-	wpa_hexdump(MSG_DEBUG, "PASN: FT: PMKR1Name", pmk_r1_name,
+	wpa_hexdump_key("PASN: FT: PMK-R1", pmk_r1, sm->pmk_r0_len);
+	wpa_hexdump("PASN: FT: PMKR1Name", pmk_r1_name,
 		    WPA_PMK_NAME_LEN);
 
 	return 0;

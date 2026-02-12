@@ -116,9 +116,9 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 		req = wpabuf_alloc_copy(pos, flen);
 		if (!req)
 			break;
-		wpa_hexdump_buf(MSG_MSGDUMP, "fuzzer - request", req);
+		wpa_hexdump_buf("fuzzer - request", req);
 		buf = registered_eap_method->process(sm, priv, &ret, req);
-		wpa_hexdump_buf(MSG_MSGDUMP, "fuzzer - local response", buf);
+		wpa_hexdump_buf("fuzzer - local response", buf);
 		wpabuf_free(req);
 		wpabuf_free(buf);
 		pos += flen;

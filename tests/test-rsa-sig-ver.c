@@ -149,7 +149,7 @@ static int cavp_rsa_sig_ver(const char *fname)
 			}
 
 			printf("\nExpected result: %s\n", pos);
-			wpa_hexdump(MSG_INFO, "Hash(Msg)", hash, hash_len);
+			wpa_hexdump("Hash(Msg)", hash, hash_len);
 
 			pk = crypto_public_key_import_parts(n, n_len,
 							    e, e_len);

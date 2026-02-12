@@ -359,7 +359,7 @@ int eap_example_peer_step(void)
 			const u8 *key;
 			size_t key_len;
 			key = eap_get_eapKeyData(eap_ctx.eap, &key_len);
-			wpa_hexdump(MSG_DEBUG, "EAP keying material",
+			wpa_hexdump("EAP keying material",
 				    key, key_len);
 		}
 	}

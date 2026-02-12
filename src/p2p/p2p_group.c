@@ -529,14 +529,14 @@ void p2p_group_update_ies(struct p2p_group *group)
 	probe_resp_ie = p2p_group_build_probe_resp_ie(group);
 	if (probe_resp_ie == NULL)
 		return;
-	wpa_hexdump_buf(MSG_MSGDUMP, "P2P: Update GO Probe Response P2P IE",
+	wpa_hexdump_buf("P2P: Update GO Probe Response P2P IE",
 			probe_resp_ie);
 
 	if (group->beacon_update) {
 		beacon_ie = p2p_group_build_beacon_ie(group);
 		if (beacon_ie)
 			group->beacon_update = 0;
-		wpa_hexdump_buf(MSG_MSGDUMP, "P2P: Update GO Beacon P2P IE",
+		wpa_hexdump_buf("P2P: Update GO Beacon P2P IE",
 				beacon_ie);
 	} else
 		beacon_ie = NULL;
@@ -1023,7 +1023,7 @@ u8 p2p_group_presence_req(struct p2p_group *group,
 		return P2P_SC_FAIL_UNABLE_TO_ACCOMMODATE;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "P2P: Presence Request NoA", noa, noa_len);
+	wpa_hexdump("P2P: Presence Request NoA", noa, noa_len);
 
 	if (group->p2p->cfg->get_noa)
 		curr_noa_len = group->p2p->cfg->get_noa(
@@ -1036,7 +1036,7 @@ u8 p2p_group_presence_req(struct p2p_group *group,
 	else if (curr_noa_len == 0)
 		p2p_dbg(group->p2p, "No NoA being advertized");
 	else
-		wpa_hexdump(MSG_DEBUG, "P2P: Current NoA", curr_noa,
+		wpa_hexdump("P2P: Current NoA", curr_noa,
 			    curr_noa_len);
 
 	/* TODO: properly process request and store copy */

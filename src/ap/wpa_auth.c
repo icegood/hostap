@@ -324,7 +324,7 @@ static inline int wpa_auth_get_seqnum(struct wpa_authenticator *wpa_auth,
 	res = wpa_auth->cb->get_seqnum(wpa_auth->cb_ctx, addr, idx, seq);
 #ifdef CONFIG_TESTING_OPTIONS
 	if (!addr && idx < 4 && wpa_auth->conf.gtk_rsc_override_set) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "TESTING: Override GTK RSC %016llx --> %016llx",
 			   (long long unsigned) WPA_GET_LE64(seq),
 			   (long long unsigned)
@@ -334,7 +334,7 @@ static inline int wpa_auth_get_seqnum(struct wpa_authenticator *wpa_auth,
 	}
 	if (!addr && idx >= 4 && idx <= 5 &&
 	    wpa_auth->conf.igtk_rsc_override_set) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "TESTING: Override IGTK RSC %016llx --> %016llx",
 			   (long long unsigned) WPA_GET_LE64(seq),
 			   (long long unsigned)
@@ -465,7 +465,7 @@ static void wpa_sta_disconnect(struct wpa_authenticator *wpa_auth,
 {
 	if (!wpa_auth->cb->disconnect)
 		return;
-	wpa_printf(MSG_DEBUG, "wpa_sta_disconnect STA " MACSTR " (reason %u)",
+	hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "wpa_sta_disconnect STA " MACSTR " (reason %u)",
 		   MAC2STR(addr), reason);
 	wpa_auth->cb->disconnect(wpa_auth->cb_ctx, addr, reason);
 }
@@ -496,11 +496,11 @@ static void wpa_rekey_gmk(void *eloop_ctx, void *timeout_ctx)
 	struct wpa_authenticator *wpa_auth = eloop_ctx;
 
 	if (random_get_bytes(wpa_auth->group->GMK, WPA_GMK_LEN)) {
-		wpa_printf(MSG_ERROR,
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_ERROR,
 			   "Failed to get random data for WPA initialization.");
 	} else {
 		wpa_auth_logger(wpa_auth, NULL, LOGGER_DEBUG, "GMK rekeyd");
-		wpa_hexdump_key(MSG_DEBUG, "GMK",
+		wpa_hexdump_key("GMK",
 				wpa_auth->group->GMK, WPA_GMK_LEN);
 	}
 
@@ -518,7 +518,7 @@ static void wpa_rekey_all_groups(struct wpa_authenticator *wpa_auth)
 	wpa_auth_logger(wpa_auth, NULL, LOGGER_DEBUG, "rekeying GTK");
 	group = wpa_auth->group;
 	while (group) {
-		wpa_printf(MSG_DEBUG, "GTK rekey start for authenticator ("
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "GTK rekey start for authenticator ("
 			   MACSTR "), group vlan %d",
 			   MAC2STR(wpa_auth->addr), group->vlan_id);
 		wpa_group_get(wpa_auth, group);
@@ -591,7 +591,7 @@ static void wpa_rekey_gtk(void *eloop_ctx, void *timeout_ctx)
 		 * never started and shouldn't fire. Check and warn just in
 		 * case. */
 		if (!wpa_auth->primary_auth) {
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 				   "RSN: Cannot start GTK rekey on non-primary ML authenticator");
 			return;
 		}
@@ -633,9 +633,8 @@ static void wpa_rekey_ptk(void *eloop_ctx, void *timeout_ctx)
 void wpa_auth_set_ptk_rekey_timer(struct wpa_state_machine *sm)
 {
 	if (sm && sm->wpa_auth->conf.wpa_ptk_rekey) {
-		wpa_printf(MSG_DEBUG, "WPA: Start PTK rekeying timer for "
-			   MACSTR " (%d seconds)",
-			   MAC2STR(wpa_auth_get_spa(sm)),
+		hostapd_logger(sm->wpa_auth->cb_ctx, wpa_auth_get_spa(sm), HOSTAPD_MODULE_WPA, MSG_DEBUG,
+			"Start PTK rekeying timer (%d seconds)",
 			   sm->wpa_auth->conf.wpa_ptk_rekey);
 		eloop_cancel_timeout(wpa_rekey_ptk, ELOOP_ALL_CTX, sm);
 		eloop_register_timeout(sm->wpa_auth->conf.wpa_ptk_rekey, 0,
@@ -675,7 +674,7 @@ static int wpa_group_init_gmk_and_counter(struct wpa_authenticator *wpa_auth,
 
 	if (random_get_bytes(group->GMK, WPA_GMK_LEN) < 0)
 		return -1;
-	wpa_hexdump_key(MSG_DEBUG, "GMK", group->GMK, WPA_GMK_LEN);
+	wpa_hexdump_key("GMK", group->GMK, WPA_GMK_LEN);
 
 	/*
 	 * Counter = PRF-256(Random number, "Init Counter",
@@ -695,7 +694,7 @@ static int wpa_group_init_gmk_and_counter(struct wpa_authenticator *wpa_auth,
 	if (sha1_prf(rkey, sizeof(rkey), "Init Counter", buf, sizeof(buf),
 		     group->Counter, WPA_NONCE_LEN) < 0)
 		return -1;
-	wpa_hexdump_key(MSG_DEBUG, "Key Counter",
+	wpa_hexdump_key("Key Counter",
 			group->Counter, WPA_NONCE_LEN);
 
 	return 0;
@@ -716,8 +715,8 @@ static struct wpa_group * wpa_group_init(struct wpa_authenticator *wpa_auth,
 	group->GTK_len = wpa_cipher_key_len(wpa_auth->conf.wpa_group);
 
 	if (random_pool_ready() != 1) {
-		wpa_printf(MSG_INFO,
-			   "WPA: Not enough entropy in random pool for secure operations - update keys later when the first station connects");
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_INFO,
+			   "Not enough entropy in random pool for secure operations - update keys later when the first station connects");
 	}
 
 	/*
@@ -727,7 +726,7 @@ static struct wpa_group * wpa_group_init(struct wpa_authenticator *wpa_auth,
 	 * on embedded devices.
 	 */
 	if (wpa_group_init_gmk_and_counter(wpa_auth, group) < 0) {
-		wpa_printf(MSG_ERROR,
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_ERROR,
 			   "Failed to get random data for WPA initialization.");
 		os_free(group);
 		return NULL;
@@ -735,8 +734,8 @@ static struct wpa_group * wpa_group_init(struct wpa_authenticator *wpa_auth,
 
 	group->GInit = true;
 	if (delay_init) {
-		wpa_printf(MSG_DEBUG,
-			   "WPA: Delay group state machine start until Beacon frames have been configured");
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
+			   "Delay group state machine start until Beacon frames have been configured");
 		/* Initialization is completed in wpa_init_keys(). */
 	} else {
 		wpa_group_sm_step(wpa_auth, group);
@@ -792,10 +791,11 @@ struct wpa_authenticator * wpa_init(const u8 *addr,
 #endif /* CONFIG_IEEE80211BE */
 
 	wpa_auth->cb = cb;
-	wpa_auth->cb_ctx = cb_ctx;
+	wpa_auth->cb_ctx = cb_ctx; // it is a hostapd_data in case of hostapd
+	wpa_printf(MSG_DEBUG, "wpa_init");
 
 	if (wpa_auth_gen_wpa_ie(wpa_auth)) {
-		wpa_printf(MSG_ERROR, "Could not generate WPA IE.");
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_ERROR, "Could not generate WPA IE.");
 		goto fail;
 	}
 
@@ -807,7 +807,7 @@ struct wpa_authenticator * wpa_init(const u8 *addr,
 	wpa_auth->pmksa = pmksa_cache_auth_init(wpa_auth_pmksa_free_cb,
 						wpa_auth);
 	if (!wpa_auth->pmksa) {
-		wpa_printf(MSG_ERROR, "PMKSA cache initialization failed.");
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_ERROR, "PMKSA cache initialization failed.");
 		goto fail;
 	}
 
@@ -817,7 +817,7 @@ struct wpa_authenticator * wpa_init(const u8 *addr,
 		wpa_auth->ml_pmksa = pmksa_cache_auth_init(
 			wpa_auth_pmksa_free_cb, wpa_auth);
 		if (!wpa_auth->ml_pmksa) {
-			wpa_printf(MSG_ERROR,
+			hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_ERROR,
 				   "MLD-level PMKSA cache initialization failed.");
 			goto fail;
 		}
@@ -825,7 +825,7 @@ struct wpa_authenticator * wpa_init(const u8 *addr,
 		struct wpa_authenticator *pa = wpa_get_primary_auth(wpa_auth);
 
 		if (!pa) {
-			wpa_printf(MSG_ERROR,
+			hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_ERROR,
 				   "Could not find primary authenticator.");
 			goto fail;
 		}
@@ -836,7 +836,7 @@ struct wpa_authenticator * wpa_init(const u8 *addr,
 #ifdef CONFIG_IEEE80211R_AP
 	wpa_auth->ft_pmk_cache = wpa_ft_pmk_cache_init();
 	if (!wpa_auth->ft_pmk_cache) {
-		wpa_printf(MSG_ERROR, "FT PMK cache initialization failed.");
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_ERROR, "FT PMK cache initialization failed.");
 		goto fail;
 	}
 #endif /* CONFIG_IEEE80211R_AP */
@@ -898,8 +898,8 @@ int wpa_init_keys(struct wpa_authenticator *wpa_auth)
 {
 	struct wpa_group *group = wpa_auth->group;
 
-	wpa_printf(MSG_DEBUG,
-		   "WPA: Start group state machine to set initial keys");
+	hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
+		   "Start group state machine to set initial keys");
 	wpa_group_sm_step(wpa_auth, group);
 	group->GInit = false;
 	wpa_group_sm_step(wpa_auth, group);
@@ -988,7 +988,7 @@ int wpa_reconfig(struct wpa_authenticator *wpa_auth,
 	wpa_auth_free_conf(&wpa_auth->conf);
 	os_memcpy(&wpa_auth->conf, conf, sizeof(*conf));
 	if (wpa_auth_gen_wpa_ie(wpa_auth)) {
-		wpa_printf(MSG_ERROR, "Could not generate WPA IE.");
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_ERROR, "Could not generate WPA IE.");
 		return -1;
 	}
 
@@ -1107,7 +1107,7 @@ static void wpa_free_sta_sm(struct wpa_state_machine *sm)
 
 #ifdef CONFIG_P2P
 	if (WPA_GET_BE32(sm->ip_addr)) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(sm->wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "P2P: Free assigned IP address %u.%u.%u.%u from "
 			   MACSTR " (bit %u)",
 			   sm->ip_addr[0], sm->ip_addr[1],
@@ -1180,12 +1180,16 @@ void wpa_auth_sta_deinit(struct wpa_state_machine *sm)
 	if (sm->in_step_loop) {
 		/* Must not free state machine while wpa_sm_step() is running.
 		 * Freeing will be completed in the end of wpa_sm_step(). */
-		wpa_printf(MSG_DEBUG,
-			   "WPA: Registering pending STA state machine deinit for "
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
+			   "Registering pending STA state machine deinit for "
 			   MACSTR, MAC2STR(wpa_auth_get_spa(sm)));
 		sm->pending_deinit = 1;
 	} else
 		wpa_free_sta_sm(sm);
+}
+
+static void* get_log_context(struct wpa_state_machine *sm) {
+	return sm && sm->wpa_auth ? sm->wpa_auth->cb_ctx : NULL;
 }
 
 
@@ -1193,10 +1197,12 @@ static void wpa_request_new_ptk(struct wpa_state_machine *sm)
 {
 	if (!sm)
 		return;
+	
+	void *log_ctx = get_log_context(sm);
 
 	if (!sm->use_ext_key_id && sm->wpa_auth->conf.wpa_deny_ptk0_rekey) {
-		wpa_printf(MSG_INFO,
-			   "WPA: PTK0 rekey not allowed, disconnect " MACSTR,
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_INFO,
+			   "PTK0 rekey not allowed, disconnect " MACSTR,
 			   MAC2STR(wpa_auth_get_spa(sm)));
 		sm->Disconnect = true;
 		/* Try to encourage the STA to reconnect */
@@ -1255,13 +1261,13 @@ static int ft_check_msg_2_of_4(struct wpa_authenticator *wpa_auth,
 
 	if (wpa_parse_wpa_ie_rsn(kde->rsn_ie, kde->rsn_ie_len, &ie) < 0 ||
 	    ie.num_pmkid < 1 || !ie.pmkid) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "FT: No PMKR1Name in FT 4-way handshake message 2/4");
 		return -1;
 	}
 
 	if (wpa_parse_wpa_ie_rsn(sm->wpa_ie, sm->wpa_ie_len, &assoc_ie) < 0) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "FT: Could not parse (Re)Association Request frame RSNE");
 		os_memset(&assoc_ie, 0, sizeof(assoc_ie));
 		/* Continue to allow PMKR1Name matching to be done to cover the
@@ -1273,7 +1279,7 @@ static int ft_check_msg_2_of_4(struct wpa_authenticator *wpa_auth,
 
 		if (os_memcmp_const(pmkid, sm->pmk_r1_name,
 				    WPA_PMK_NAME_LEN) == 0) {
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 				   "FT: RSNE[PMKID[%u]] from supplicant matches PMKR1Name",
 				   i);
 			found = true;
@@ -1286,13 +1292,13 @@ static int ft_check_msg_2_of_4(struct wpa_authenticator *wpa_auth,
 			}
 
 			if (j == assoc_ie.num_pmkid) {
-				wpa_printf(MSG_DEBUG,
+				hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 					   "FT: RSNE[PMKID[%u]] from supplicant is neither PMKR1Name nor included in AssocReq",
 					   i);
 				found = false;
 				break;
 			}
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 				   "FT: RSNE[PMKID[%u]] from supplicant is not PMKR1Name, but matches a PMKID in AssocReq",
 				   i);
 		}
@@ -1302,16 +1308,16 @@ static int ft_check_msg_2_of_4(struct wpa_authenticator *wpa_auth,
 		wpa_auth_logger(sm->wpa_auth, wpa_auth_get_spa(sm),
 				LOGGER_DEBUG,
 				"PMKR1Name mismatch in FT 4-way handshake");
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "FT: PMKIDs/PMKR1Name from Supplicant",
 			    ie.pmkid, ie.num_pmkid * PMKID_LEN);
-		wpa_hexdump(MSG_DEBUG, "FT: Derived PMKR1Name",
+		wpa_hexdump("FT: Derived PMKR1Name",
 			    sm->pmk_r1_name, WPA_PMK_NAME_LEN);
 		return -1;
 	}
 
 	if (!kde->mdie || !kde->ftie) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "FT: No %s in FT 4-way handshake message 2/4",
 			   kde->mdie ? "FTIE" : "MDIE");
 		return -1;
@@ -1321,7 +1327,7 @@ static int ft_check_msg_2_of_4(struct wpa_authenticator *wpa_auth,
 	if (kde->mdie[1] < sizeof(struct rsn_mdie) ||
 	    os_memcmp(wpa_auth->conf.mobility_domain, mdie->mobility_domain,
 		      MOBILITY_DOMAIN_ID_LEN) != 0) {
-		wpa_printf(MSG_DEBUG, "FT: MDIE mismatch");
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "FT: MDIE mismatch");
 		return -1;
 	}
 
@@ -1329,10 +1335,10 @@ static int ft_check_msg_2_of_4(struct wpa_authenticator *wpa_auth,
 	    (kde->ftie[1] != sm->assoc_resp_ftie[1] ||
 	     os_memcmp(kde->ftie, sm->assoc_resp_ftie,
 		       2 + sm->assoc_resp_ftie[1]) != 0)) {
-		wpa_printf(MSG_DEBUG, "FT: FTIE mismatch");
-		wpa_hexdump(MSG_DEBUG, "FT: FTIE in EAPOL-Key msg 2/4",
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "FT: FTIE mismatch");
+		wpa_hexdump("FT: FTIE in EAPOL-Key msg 2/4",
 			    kde->ftie, kde->ftie_len);
-		wpa_hexdump(MSG_DEBUG, "FT: FTIE in (Re)AssocResp",
+		wpa_hexdump("FT: FTIE in (Re)AssocResp",
 			    sm->assoc_resp_ftie, 2 + sm->assoc_resp_ftie[1]);
 		return -1;
 	}
@@ -1376,6 +1382,7 @@ static int wpa_receive_error_report(struct wpa_authenticator *wpa_auth,
 static int wpa_try_alt_snonce(struct wpa_state_machine *sm, u8 *data,
 			      size_t data_len)
 {
+	void *log_ctx = get_log_context(sm);
 	struct wpa_ptk PTK;
 	int ok = 0;
 	const u8 *pmk = NULL;
@@ -1427,13 +1434,13 @@ static int wpa_try_alt_snonce(struct wpa_state_machine *sm, u8 *data,
 	}
 
 	if (!ok) {
-		wpa_printf(MSG_DEBUG,
-			   "WPA: Earlier SNonce did not result in matching MIC");
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
+			   "Earlier SNonce did not result in matching MIC");
 		goto fail;
 	}
 
-	wpa_printf(MSG_DEBUG,
-		   "WPA: Earlier SNonce resulted in matching MIC");
+	hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
+		   "Earlier SNonce resulted in matching MIC");
 	sm->alt_snonce_valid = 0;
 
 	if (vlan_id && wpa_key_mgmt_wpa_psk(sm->wpa_key_mgmt) &&
@@ -1442,7 +1449,7 @@ static int wpa_try_alt_snonce(struct wpa_state_machine *sm, u8 *data,
 
 #ifdef CONFIG_IEEE80211R_AP
 	if (wpa_key_mgmt_ft(sm->wpa_key_mgmt) && !sm->ft_completed) {
-		wpa_printf(MSG_DEBUG, "FT: Store PMK-R0/PMK-R1");
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "FT: Store PMK-R0/PMK-R1");
 		wpa_auth_ft_store_keys(sm, pmk_r0, pmk_r1, pmk_r0_name,
 				       key_len);
 	}
@@ -1479,7 +1486,7 @@ static bool wpa_auth_valid_key_desc_ver(struct wpa_authenticator *wpa_auth,
 					struct wpa_state_machine *sm, u16 ver)
 {
 	if (ver > WPA_KEY_INFO_TYPE_AES_128_CMAC) {
-		wpa_printf(MSG_INFO, "RSN: " MACSTR
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_INFO, "RSN: " MACSTR
 			   " used undefined Key Descriptor Version %d",
 			   MAC2STR(wpa_auth_get_spa(sm)), ver);
 		return false;
@@ -1605,11 +1612,11 @@ static bool wpa_auth_valid_counter(struct wpa_authenticator *wpa_auth,
 	for (i = 0; i < RSNA_MAX_EAPOL_RETRIES; i++) {
 		if (!sm->key_replay[i].valid)
 			break;
-		wpa_hexdump(MSG_DEBUG, "pending replay counter",
+		wpa_hexdump("pending replay counter",
 			    sm->key_replay[i].counter,
 			    WPA_REPLAY_COUNTER_LEN);
 	}
-	wpa_hexdump(MSG_DEBUG, "received replay counter",
+	wpa_hexdump("received replay counter",
 		    key->replay_counter, WPA_REPLAY_COUNTER_LEN);
 	return false;
 }
@@ -1633,13 +1640,13 @@ void wpa_receive(struct wpa_authenticator *wpa_auth,
 	if (!wpa_auth || !wpa_auth->conf.wpa || !sm)
 		return;
 
-	wpa_hexdump(MSG_MSGDUMP, "WPA: RX EAPOL data", data, data_len);
+	wpa_hexdump("RX EAPOL data", data, data_len);
 
 	mic_len = wpa_mic_len(sm->wpa_key_mgmt, sm->pmk_len);
 	keyhdrlen = sizeof(*key) + mic_len + 2;
 
 	if (data_len < sizeof(*hdr) + keyhdrlen) {
-		wpa_printf(MSG_DEBUG, "WPA: Ignore too short EAPOL-Key frame");
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "Ignore too short EAPOL-Key frame");
 		return;
 	}
 
@@ -1649,18 +1656,18 @@ void wpa_receive(struct wpa_authenticator *wpa_auth,
 	key_info = WPA_GET_BE16(key->key_info);
 	key_data = mic + mic_len + 2;
 	key_data_length = WPA_GET_BE16(mic + mic_len);
-	wpa_printf(MSG_DEBUG, "WPA: Received EAPOL-Key from " MACSTR
+	hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "Received EAPOL-Key from " MACSTR
 		   " key_info=0x%x type=%u mic_len=%zu key_data_length=%u",
 		   MAC2STR(wpa_auth_get_spa(sm)), key_info, key->type,
 		   mic_len, key_data_length);
-	wpa_hexdump(MSG_MSGDUMP,
-		    "WPA: EAPOL-Key header (ending before Key MIC)",
+	wpa_hexdump(
+		    "EAPOL-Key header (ending before Key MIC)",
 		    key, sizeof(*key));
-	wpa_hexdump(MSG_MSGDUMP, "WPA: EAPOL-Key Key MIC",
+	wpa_hexdump("EAPOL-Key Key MIC",
 		    mic, mic_len);
 	if (key_data_length > data_len - sizeof(*hdr) - keyhdrlen) {
-		wpa_printf(MSG_INFO,
-			   "WPA: Invalid EAPOL-Key frame - key_data overflow (%d > %zu)",
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_INFO,
+			   "Invalid EAPOL-Key frame - key_data overflow (%d > %zu)",
 			   key_data_length,
 			   data_len - sizeof(*hdr) - keyhdrlen);
 		return;
@@ -1672,33 +1679,33 @@ void wpa_receive(struct wpa_authenticator *wpa_auth,
 			 * Some deployed station implementations seem to send
 			 * msg 4/4 with incorrect type value in WPA2 mode.
 			 */
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 				   "Workaround: Allow EAPOL-Key with unexpected WPA type in RSN mode");
 		} else if (key->type != EAPOL_KEY_TYPE_RSN) {
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 				   "Ignore EAPOL-Key with unexpected type %d in RSN mode",
 				   key->type);
 			return;
 		}
 	} else {
 		if (key->type != EAPOL_KEY_TYPE_WPA) {
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 				   "Ignore EAPOL-Key with unexpected type %d in WPA mode",
 				   key->type);
 			return;
 		}
 	}
 
-	wpa_hexdump(MSG_DEBUG, "WPA: Received Key Nonce", key->key_nonce,
+	wpa_hexdump("Received Key Nonce", key->key_nonce,
 		    WPA_NONCE_LEN);
-	wpa_hexdump(MSG_DEBUG, "WPA: Received Replay Counter",
+	wpa_hexdump("Received Replay Counter",
 		    key->replay_counter, WPA_REPLAY_COUNTER_LEN);
 
 	/* FIX: verify that the EAPOL-Key frame was encrypted if pairwise keys
 	 * are set */
 
 	if (key_info & WPA_KEY_INFO_SMK_MESSAGE) {
-		wpa_printf(MSG_DEBUG, "WPA: Ignore SMK message");
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "Ignore SMK message");
 		return;
 	}
 
@@ -1718,12 +1725,12 @@ void wpa_receive(struct wpa_authenticator *wpa_auth,
 		key_data_buf_len = key_data_length;
 		if (aes_unwrap(sm->PTK.kek, sm->PTK.kek_len,
 			       key_data_length / 8, key_data, key_data_buf)) {
-			wpa_printf(MSG_INFO,
+			hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_INFO,
 				   "RSN: AES unwrap failed - could not decrypt EAPOL-Key key data");
 			goto out;
 		}
 		key_data = key_data_buf;
-		wpa_hexdump_key(MSG_DEBUG, "RSN: Decrypted EAPOL-Key Key Data",
+		wpa_hexdump_key("RSN: Decrypted EAPOL-Key Key Data",
 				key_data, key_data_length);
 	}
 
@@ -1755,7 +1762,7 @@ void wpa_receive(struct wpa_authenticator *wpa_auth,
 	if (sm->wpa == WPA_VERSION_WPA2 && mic_len == 0 &&
 	    !(key_info & WPA_KEY_INFO_ENCR_KEY_DATA)) {
 		wpa_auth_vlogger(wpa_auth, wpa_auth_get_spa(sm), LOGGER_DEBUG,
-				 "WPA: Encr Key Data bit not set even though AEAD cipher is supposed to be used - drop frame");
+				 "Encr Key Data bit not set even though AEAD cipher is supposed to be used - drop frame");
 		goto out;
 	}
 #endif /* CONFIG_FILS */
@@ -1783,8 +1790,8 @@ void wpa_receive(struct wpa_authenticator *wpa_auth,
 			 * Counter update and the station will be allowed to
 			 * continue.
 			 */
-			wpa_printf(MSG_DEBUG,
-				   "WPA: Reject 4-way handshake to collect more entropy for random number generation");
+			hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
+				   "Reject 4-way handshake to collect more entropy for random number generation");
 			random_mark_pool_ready();
 			wpa_sta_disconnect(wpa_auth, sm->addr,
 					   WLAN_REASON_PREV_AUTH_NOT_VALID);
@@ -1861,7 +1868,7 @@ void wpa_receive(struct wpa_authenticator *wpa_auth,
 					LOGGER_INFO,
 					"received EAPOL-Key with invalid MIC");
 #ifdef TEST_FUZZ
-			wpa_printf(MSG_INFO,
+			hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_INFO,
 				   "TEST: Ignore Key MIC failure for fuzz testing");
 			goto continue_fuzz;
 #endif /* TEST_FUZZ */
@@ -1875,7 +1882,7 @@ void wpa_receive(struct wpa_authenticator *wpa_auth,
 					LOGGER_INFO,
 					"received EAPOL-Key with invalid MIC");
 #ifdef TEST_FUZZ
-			wpa_printf(MSG_INFO,
+			hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_INFO,
 				   "TEST: Ignore Key MIC failure for fuzz testing");
 			goto continue_fuzz;
 #endif /* TEST_FUZZ */
@@ -2081,8 +2088,8 @@ void __wpa_send_eapol(struct wpa_authenticator *wpa_auth,
 
 	pairwise = !!(key_info & WPA_KEY_INFO_KEY_TYPE);
 
-	wpa_printf(MSG_DEBUG,
-		   "WPA: Send EAPOL(version=%d secure=%d mic=%d ack=%d install=%d pairwise=%d kde_len=%zu keyidx=%d encr=%d)",
+	hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
+		   "Send EAPOL(version=%d secure=%d mic=%d ack=%d install=%d pairwise=%d kde_len=%zu keyidx=%d encr=%d)",
 		   version,
 		   (key_info & WPA_KEY_INFO_SECURE) ? 1 : 0,
 		   (key_info & WPA_KEY_INFO_MIC) ? 1 : 0,
@@ -2139,7 +2146,7 @@ void __wpa_send_eapol(struct wpa_authenticator *wpa_auth,
 	inc_byte_array(sm->key_replay[0].counter, WPA_REPLAY_COUNTER_LEN);
 	os_memcpy(key->replay_counter, sm->key_replay[0].counter,
 		  WPA_REPLAY_COUNTER_LEN);
-	wpa_hexdump(MSG_DEBUG, "WPA: Replay Counter",
+	wpa_hexdump("Replay Counter",
 		    key->replay_counter, WPA_REPLAY_COUNTER_LEN);
 	sm->key_replay[0].valid = true;
 
@@ -2164,10 +2171,10 @@ void __wpa_send_eapol(struct wpa_authenticator *wpa_auth,
 		size_t aad_len[1];
 
 		WPA_PUT_BE16(key_mic, AES_BLOCK_SIZE + kde_len);
-		wpa_hexdump_key(MSG_DEBUG, "Plaintext EAPOL-Key Key Data",
+		wpa_hexdump_key("Plaintext EAPOL-Key Key Data",
 				kde, kde_len);
 
-		wpa_hexdump_key(MSG_DEBUG, "WPA: KEK",
+		wpa_hexdump_key("KEK",
 				sm->PTK.kek, sm->PTK.kek_len);
 		/* AES-SIV AAD from EAPOL protocol version field (inclusive) to
 		 * to Key Data (exclusive). */
@@ -2175,11 +2182,11 @@ void __wpa_send_eapol(struct wpa_authenticator *wpa_auth,
 		aad_len[0] = key_mic + 2 - (u8 *) hdr;
 		if (aes_siv_encrypt(sm->PTK.kek, sm->PTK.kek_len, kde, kde_len,
 				    1, aad, aad_len, key_mic + 2) < 0) {
-			wpa_printf(MSG_DEBUG, "WPA: AES-SIV encryption failed");
+			hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "AES-SIV encryption failed");
 			return;
 		}
 
-		wpa_hexdump(MSG_DEBUG, "WPA: Encrypted Key Data from SIV",
+		wpa_hexdump("Encrypted Key Data from SIV",
 			    key_mic + 2, AES_BLOCK_SIZE + kde_len);
 #endif /* CONFIG_FILS */
 	} else if (encr && kde) {
@@ -2195,13 +2202,13 @@ void __wpa_send_eapol(struct wpa_authenticator *wpa_auth,
 		if (pad_len)
 			*pos++ = 0xdd;
 
-		wpa_hexdump_key(MSG_DEBUG,
+		wpa_hexdump_key(
 				"Plaintext EAPOL-Key Key Data (+ padding)",
 				buf, key_data_len);
 		if (version == WPA_KEY_INFO_TYPE_HMAC_SHA1_AES ||
 		    wpa_use_aes_key_wrap(sm->wpa_key_mgmt) ||
 		    version == WPA_KEY_INFO_TYPE_AES_128_CMAC) {
-			wpa_hexdump_key(MSG_DEBUG, "RSN: AES-WRAP using KEK",
+			wpa_hexdump_key("RSN: AES-WRAP using KEK",
 					sm->PTK.kek, sm->PTK.kek_len);
 			if (aes_wrap(sm->PTK.kek, sm->PTK.kek_len,
 				     (key_data_len - 8) / 8, buf, key_data)) {
@@ -2209,7 +2216,7 @@ void __wpa_send_eapol(struct wpa_authenticator *wpa_auth,
 				bin_clear_free(buf, key_data_len);
 				return;
 			}
-			wpa_hexdump(MSG_DEBUG,
+			wpa_hexdump(
 				    "RSN: Encrypted Key Data from AES-WRAP",
 				    key_data, key_data_len);
 			WPA_PUT_BE16(key_mic + mic_len, key_data_len);
@@ -2217,8 +2224,8 @@ void __wpa_send_eapol(struct wpa_authenticator *wpa_auth,
 		} else if (sm->PTK.kek_len == 16) {
 			u8 ek[32];
 
-			wpa_printf(MSG_DEBUG,
-				   "WPA: Encrypt Key Data using RC4");
+			hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
+				   "Encrypt Key Data using RC4");
 			os_memcpy(key->key_iv,
 				  sm->group->Counter + WPA_NONCE_LEN - 16, 16);
 			inc_byte_array(sm->group->Counter, WPA_NONCE_LEN);
@@ -2264,7 +2271,7 @@ void __wpa_send_eapol(struct wpa_authenticator *wpa_auth,
 	}
 
 	wpa_auth_set_eapol(wpa_auth, sm->addr, WPA_EAPOL_inc_EapolFramesTx, 1);
-	wpa_hexdump(MSG_DEBUG, "Send EAPOL-Key msg", hdr, len);
+	wpa_hexdump("Send EAPOL-Key msg", hdr, len);
 	wpa_auth_send_eapol(wpa_auth, sm->addr, (u8 *) hdr, len,
 			    sm->pairwise_set);
 	os_free(hdr);
@@ -2330,8 +2337,8 @@ skip_tx:
 #ifdef TEST_FUZZ
 	timeout_ms = 1;
 #endif /* TEST_FUZZ */
-	wpa_printf(MSG_DEBUG,
-		   "WPA: Use EAPOL-Key timeout of %u ms (retry counter %u)",
+	hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
+		   "Use EAPOL-Key timeout of %u ms (retry counter %u)",
 		   timeout_ms, ctr);
 	eloop_register_timeout(timeout_ms / 1000, (timeout_ms % 1000) * 1000,
 			       wpa_send_eapol_timeout, wpa_auth, sm);
@@ -2371,17 +2378,18 @@ void wpa_remove_ptk(struct wpa_state_machine *sm)
 {
 	sm->PTK_valid = false;
 	os_memset(&sm->PTK, 0, sizeof(sm->PTK));
+	void *log_ctx = get_log_context(sm);
 
 	wpa_auth_remove_ptksa(sm->wpa_auth, sm->addr, sm->pairwise);
 
 	if (wpa_auth_set_key(sm->wpa_auth, 0, WPA_ALG_NONE, sm->addr, 0, NULL,
 			     0, KEY_FLAG_PAIRWISE))
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "RSN: PTK removal from the driver failed");
 	if (sm->use_ext_key_id &&
 	    wpa_auth_set_key(sm->wpa_auth, 0, WPA_ALG_NONE, sm->addr, 1, NULL,
 			     0, KEY_FLAG_PAIRWISE))
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "RSN: PTK Key ID 1 removal from the driver failed");
 	sm->pairwise_set = false;
 	eloop_cancel_timeout(wpa_rekey_ptk, ELOOP_ALL_CTX, sm);
@@ -2390,13 +2398,15 @@ void wpa_remove_ptk(struct wpa_state_machine *sm)
 
 int wpa_auth_sm_event(struct wpa_state_machine *sm, enum wpa_event event)
 {
-	int remove_ptk = 1;
-
 	if (!sm)
 		return -1;
 
-	wpa_auth_vlogger(sm->wpa_auth, wpa_auth_get_spa(sm), LOGGER_DEBUG,
-			 "event %d notification", event);
+	void *log_ctx = get_log_context(sm);
+	const u8 *addr = wpa_auth_get_spa(sm);
+	int remove_ptk = 1;
+
+	hostapd_logger(log_ctx, addr, HOSTAPD_MODULE_WPA, MSG_DEBUG,
+		"event %d notification", event);
 
 	switch (event) {
 	case WPA_AUTH:
@@ -2432,7 +2442,7 @@ int wpa_auth_sm_event(struct wpa_state_machine *sm, enum wpa_event event)
 			 * sure that the WPA state machines gets initialized
 			 * properly at this point.
 			 */
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(log_ctx, addr, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 				   "WPA state machine had not been started - initialize now");
 			sm->started = 1;
 			sm->Init = true;
@@ -2441,7 +2451,7 @@ int wpa_auth_sm_event(struct wpa_state_machine *sm, enum wpa_event event)
 			sm->Init = false;
 
 			if (wpa_auth_4way_handshake_offload(sm->wpa_auth))
-				wpa_printf(MSG_DEBUG,
+				hostapd_logger(log_ctx, addr, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 					   "Skip EAPOL for 4-way handshake offload case");
 			else
 				sm->AuthenticationRequest = true;
@@ -2449,8 +2459,8 @@ int wpa_auth_sm_event(struct wpa_state_machine *sm, enum wpa_event event)
 		}
 
 		if (sm->ptkstart_without_success > 3) {
-			wpa_printf(MSG_INFO,
-				   "WPA: Multiple EAP reauth attempts without 4-way handshake completion, disconnect "
+			hostapd_logger(log_ctx, addr, HOSTAPD_MODULE_WPA, MSG_INFO,
+				   "Multiple EAP reauth attempts without 4-way handshake completion, disconnect "
 				   MACSTR, MAC2STR(sm->addr));
 			sm->Disconnect = true;
 			break;
@@ -2458,8 +2468,8 @@ int wpa_auth_sm_event(struct wpa_state_machine *sm, enum wpa_event event)
 
 		if (!sm->use_ext_key_id &&
 		    sm->wpa_auth->conf.wpa_deny_ptk0_rekey) {
-			wpa_printf(MSG_INFO,
-				   "WPA: PTK0 rekey not allowed, disconnect "
+			hostapd_logger(log_ctx, addr, HOSTAPD_MODULE_WPA, MSG_INFO,
+				   "PTK0 rekey not allowed, disconnect "
 				   MACSTR, MAC2STR(wpa_auth_get_spa(sm)));
 			sm->Disconnect = true;
 			/* Try to encourage the STA to reconnect */
@@ -2483,7 +2493,7 @@ int wpa_auth_sm_event(struct wpa_state_machine *sm, enum wpa_event event)
 		break;
 	case WPA_ASSOC_FT:
 #ifdef CONFIG_IEEE80211R_AP
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "FT: Retry PTK configuration after association");
 		wpa_ft_install_ptk(sm, 1);
 
@@ -2496,7 +2506,7 @@ int wpa_auth_sm_event(struct wpa_state_machine *sm, enum wpa_event event)
 #endif /* CONFIG_IEEE80211R_AP */
 	case WPA_ASSOC_FILS:
 #ifdef CONFIG_FILS
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "FILS: TK configuration after association");
 		fils_set_tk(sm);
 		sm->fils_completed = 1;
@@ -2616,11 +2626,11 @@ static void wpa_group_ensure_init(struct wpa_authenticator *wpa_auth,
 	 * GMK and Counter here to improve their strength if there was not
 	 * enough entropy available immediately after system startup.
 	 */
-	wpa_printf(MSG_DEBUG,
-		   "WPA: Re-initialize GMK/Counter on first station");
+	hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
+		   "Re-initialize GMK/Counter on first station");
 	if (random_pool_ready() != 1) {
-		wpa_printf(MSG_INFO,
-			   "WPA: Not enough entropy in random pool to proceed - reject first 4-way handshake");
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_INFO,
+			   "Not enough entropy in random pool to proceed - reject first 4-way handshake");
 		group->reject_4way_hs_for_entropy = true;
 	} else {
 		group->first_sta_seen = true;
@@ -2630,7 +2640,7 @@ static void wpa_group_ensure_init(struct wpa_authenticator *wpa_auth,
 	if (wpa_group_init_gmk_and_counter(wpa_auth, group) < 0 ||
 	    wpa_gtk_update(wpa_auth, group) < 0 ||
 	    wpa_group_config_group_keys(wpa_auth, group) < 0) {
-		wpa_printf(MSG_INFO, "WPA: GMK/GTK setup failed");
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_INFO, "GMK/GTK setup failed");
 		group->first_sta_seen = false;
 		group->reject_4way_hs_for_entropy = true;
 	}
@@ -2640,6 +2650,7 @@ static void wpa_group_ensure_init(struct wpa_authenticator *wpa_auth,
 SM_STATE(WPA_PTK, AUTHENTICATION2)
 {
 	SM_ENTRY_MA(WPA_PTK, AUTHENTICATION2, wpa_ptk);
+	void *log_ctx = get_log_context(sm);
 
 	wpa_group_ensure_init(sm->wpa_auth, sm->group);
 	sm->ReAuthenticationRequest = false;
@@ -2654,12 +2665,12 @@ SM_STATE(WPA_PTK, AUTHENTICATION2)
 	 * stronger protection against potential precomputation attacks.
 	 */
 	if (random_get_bytes(sm->ANonce, WPA_NONCE_LEN)) {
-		wpa_printf(MSG_ERROR,
-			   "WPA: Failed to get random data for ANonce.");
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_ERROR,
+			   "Failed to get random data for ANonce.");
 		sm->Disconnect = true;
 		return;
 	}
-	wpa_hexdump(MSG_DEBUG, "WPA: Assign ANonce", sm->ANonce,
+	wpa_hexdump("Assign ANonce", sm->ANonce,
 		    WPA_NONCE_LEN);
 	/* IEEE 802.11i does not clear TimeoutCtr here, but this is more
 	 * logical place than INITIALIZE since AUTHENTICATION2 can be
@@ -2671,13 +2682,15 @@ SM_STATE(WPA_PTK, AUTHENTICATION2)
 
 static int wpa_auth_sm_ptk_update(struct wpa_state_machine *sm)
 {
+	void *log_ctx = get_log_context(sm);
+
 	if (random_get_bytes(sm->ANonce, WPA_NONCE_LEN)) {
-		wpa_printf(MSG_ERROR,
-			   "WPA: Failed to get random data for ANonce");
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_ERROR,
+			   "Failed to get random data for ANonce");
 		sm->Disconnect = true;
 		return -1;
 	}
-	wpa_hexdump(MSG_DEBUG, "WPA: Assign new ANonce", sm->ANonce,
+	wpa_hexdump("Assign new ANonce", sm->ANonce,
 		    WPA_NONCE_LEN);
 	sm->TimeoutCtr = 0;
 	return 0;
@@ -2688,18 +2701,20 @@ SM_STATE(WPA_PTK, INITPMK)
 {
 	u8 msk[2 * PMK_LEN];
 	size_t len = 2 * PMK_LEN;
+	void *log_ctx = get_log_context(sm);
 
 	SM_ENTRY_MA(WPA_PTK, INITPMK, wpa_ptk);
 #ifdef CONFIG_IEEE80211R_AP
 	sm->xxkey_len = 0;
 #endif /* CONFIG_IEEE80211R_AP */
 	if (sm->pmksa) {
-		wpa_printf(MSG_DEBUG, "WPA: PMK from PMKSA cache");
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
+			"PMK from PMKSA cache");
 		os_memcpy(sm->PMK, sm->pmksa->pmk, sm->pmksa->pmk_len);
 		sm->pmk_len = sm->pmksa->pmk_len;
 #ifdef CONFIG_DPP
 	} else if (sm->wpa_key_mgmt == WPA_KEY_MGMT_DPP) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "DPP: No PMKSA cache entry for STA - reject connection");
 		sm->Disconnect = true;
 		sm->disconnect_reason = WLAN_REASON_INVALID_PMKID;
@@ -2713,12 +2728,12 @@ SM_STATE(WPA_PTK, INITPMK)
 			pmk_len = PMK_LEN_SUITE_B_192;
 		else
 			pmk_len = PMK_LEN;
-		wpa_printf(MSG_DEBUG,
-			   "WPA: PMK from EAPOL state machine (MSK len=%zu PMK len=%u)",
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
+			   "PMK from EAPOL state machine (MSK len=%zu PMK len=%u)",
 			   len, pmk_len);
 		if (len < pmk_len) {
-			wpa_printf(MSG_DEBUG,
-				   "WPA: MSK not long enough (%zu) to create PMK (%u)",
+			hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
+				   "MSK not long enough (%zu) to create PMK (%u)",
 				   len, pmk_len);
 			sm->Disconnect = true;
 			return;
@@ -2737,8 +2752,8 @@ SM_STATE(WPA_PTK, INITPMK)
 		}
 #endif /* CONFIG_IEEE80211R_AP */
 	} else {
-		wpa_printf(MSG_DEBUG, "WPA: Could not get PMK, get_msk: %p",
-			   sm->wpa_auth->cb->get_msk);
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
+			"Could not get PMK, get_msk: %p", sm->wpa_auth->cb->get_msk);
 		sm->Disconnect = true;
 		return;
 	}
@@ -2761,6 +2776,7 @@ SM_STATE(WPA_PTK, INITPSK)
 {
 	const u8 *psk;
 	size_t psk_len;
+	void *log_ctx = get_log_context(sm);
 
 	SM_ENTRY_MA(WPA_PTK, INITPSK, wpa_ptk);
 	psk = wpa_auth_get_psk(sm->wpa_auth, sm->addr, sm->p2p_dev_addr, NULL,
@@ -2781,7 +2797,7 @@ SM_STATE(WPA_PTK, INITPSK)
 	}
 #ifdef CONFIG_SAE
 	if (wpa_auth_uses_sae(sm) && sm->pmksa) {
-		wpa_printf(MSG_DEBUG, "SAE: PMK from PMKSA cache (len=%zu)",
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "SAE: PMK from PMKSA cache (len=%zu)",
 			   sm->pmksa->pmk_len);
 		os_memcpy(sm->PMK, sm->pmksa->pmk, sm->pmksa->pmk_len);
 		sm->pmk_len = sm->pmksa->pmk_len;
@@ -2802,6 +2818,7 @@ SM_STATE(WPA_PTK, PTKSTART)
 	u8 *pmkid = NULL;
 	size_t kde_len = 0;
 	u16 key_info;
+	void *log_ctx = get_log_context(sm);
 #ifdef CONFIG_TESTING_OPTIONS
 	struct wpa_auth_config *conf = &sm->wpa_auth->conf;
 #endif /* CONFIG_TESTING_OPTIONS */
@@ -2858,27 +2875,27 @@ SM_STATE(WPA_PTK, PTKSTART)
 		pmkid[1] = RSN_SELECTOR_LEN + PMKID_LEN;
 		RSN_SELECTOR_PUT(&pmkid[2], RSN_KEY_DATA_PMKID);
 		if (sm->pmksa) {
-			wpa_hexdump(MSG_DEBUG,
+			wpa_hexdump(
 				    "RSN: Message 1/4 PMKID from PMKSA entry",
 				    sm->pmksa->pmkid, PMKID_LEN);
 			os_memcpy(&pmkid[2 + RSN_SELECTOR_LEN],
 				  sm->pmksa->pmkid, PMKID_LEN);
 		} else if (wpa_key_mgmt_suite_b(sm->wpa_key_mgmt)) {
 			/* No KCK available to derive PMKID */
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 				   "RSN: No KCK available to derive PMKID for message 1/4");
 			pmkid = NULL;
 #ifdef CONFIG_FILS
 		} else if (wpa_key_mgmt_fils(sm->wpa_key_mgmt)) {
 			if (sm->pmkid_set) {
-				wpa_hexdump(MSG_DEBUG,
+				wpa_hexdump(
 					    "RSN: Message 1/4 PMKID from FILS/ERP",
 					    sm->pmkid, PMKID_LEN);
 				os_memcpy(&pmkid[2 + RSN_SELECTOR_LEN],
 					  sm->pmkid, PMKID_LEN);
 			} else {
 				/* No PMKID available */
-				wpa_printf(MSG_DEBUG,
+				hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 					   "RSN: No FILS/ERP PMKID available for message 1/4");
 				pmkid = NULL;
 			}
@@ -2886,21 +2903,21 @@ SM_STATE(WPA_PTK, PTKSTART)
 #ifdef CONFIG_IEEE80211R_AP
 		} else if (wpa_key_mgmt_ft(sm->wpa_key_mgmt) &&
 			   sm->ft_completed) {
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 				   "FT: No PMKID in message 1/4 when using FT protocol");
 			pmkid = NULL;
 #endif /* CONFIG_IEEE80211R_AP */
 #ifdef CONFIG_SAE
 		} else if (wpa_key_mgmt_sae(sm->wpa_key_mgmt)) {
 			if (sm->pmkid_set) {
-				wpa_hexdump(MSG_DEBUG,
+				wpa_hexdump(
 					    "RSN: Message 1/4 PMKID from SAE",
 					    sm->pmkid, PMKID_LEN);
 				os_memcpy(&pmkid[2 + RSN_SELECTOR_LEN],
 					  sm->pmkid, PMKID_LEN);
 			} else {
 				/* No PMKID available */
-				wpa_printf(MSG_DEBUG,
+				hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 					   "RSN: No SAE PMKID available for message 1/4");
 				pmkid = NULL;
 			}
@@ -2915,7 +2932,7 @@ SM_STATE(WPA_PTK, PTKSTART)
 				  wpa_auth_get_spa(sm),
 				  &pmkid[2 + RSN_SELECTOR_LEN],
 				  sm->wpa_key_mgmt);
-			wpa_hexdump(MSG_DEBUG,
+			wpa_hexdump(
 				    "RSN: Message 1/4 PMKID derived from PMK",
 				    &pmkid[2 + RSN_SELECTOR_LEN], PMKID_LEN);
 		}
@@ -2925,7 +2942,7 @@ SM_STATE(WPA_PTK, PTKSTART)
 
 #ifdef CONFIG_IEEE80211BE
 	if (sm->mld_assoc_link_id >= 0) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "RSN: MLD: Add MAC Address KDE: kde_len=%zu",
 			   kde_len);
 		wpa_add_kde(buf + kde_len, RSN_KEY_DATA_MAC_ADDR,
@@ -2961,6 +2978,7 @@ static int wpa_derive_ptk(struct wpa_state_machine *sm, const u8 *snonce,
 	size_t z_len = 0, kdk_len;
 	int akmp;
 	int ret;
+	void *log_ctx = get_log_context(sm);
 
 	if (sm->wpa_auth->conf.force_kdk_derivation ||
 	    (!no_kdk && sm->wpa_auth->conf.secure_ltf &&
@@ -2987,7 +3005,7 @@ static int wpa_derive_ptk(struct wpa_state_machine *sm, const u8 *snonce,
 						     kdk_len);
 		}
 		if (ret) {
-			wpa_printf(MSG_ERROR, "FT: PTK derivation failed");
+			hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_ERROR, "FT: PTK derivation failed");
 			return ret;
 		}
 
@@ -2998,7 +3016,7 @@ static int wpa_derive_ptk(struct wpa_state_machine *sm, const u8 *snonce,
 			ret = wpa_ltf_keyseed(ptk, sm->wpa_key_mgmt,
 					      sm->pairwise);
 			if (ret) {
-				wpa_printf(MSG_ERROR,
+				hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_ERROR,
 					   "FT: LTF keyseed derivation failed");
 			}
 		}
@@ -3022,8 +3040,8 @@ static int wpa_derive_ptk(struct wpa_state_machine *sm, const u8 *snonce,
 			     sm->ANonce, snonce, ptk, akmp,
 			     sm->pairwise, z, z_len, kdk_len);
 	if (ret) {
-		wpa_printf(MSG_DEBUG,
-			   "WPA: PTK derivation failed");
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
+			   "PTK derivation failed");
 		return ret;
 	}
 
@@ -3032,8 +3050,8 @@ static int wpa_derive_ptk(struct wpa_state_machine *sm, const u8 *snonce,
 	    ieee802_11_rsnx_capab(sm->rsnxe, WLAN_RSNX_CAPAB_SECURE_LTF)) {
 		ret = wpa_ltf_keyseed(ptk, sm->wpa_key_mgmt, sm->pairwise);
 		if (ret) {
-			wpa_printf(MSG_DEBUG,
-				   "WPA: LTF keyseed derivation failed");
+			hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
+				   "LTF keyseed derivation failed");
 		}
 	}
 #endif /* CONFIG_PASN */
@@ -3053,6 +3071,7 @@ int fils_auth_pmk_to_ptk(struct wpa_state_machine *sm, const u8 *pmk,
 	int res;
 	u8 fils_ft[FILS_FT_MAX_LEN];
 	size_t fils_ft_len = 0, kdk_len;
+	void *log_ctx = get_log_context(sm);
 
 	if (sm->wpa_auth->conf.force_kdk_derivation ||
 	    (sm->wpa_auth->conf.secure_ltf &&
@@ -3075,7 +3094,7 @@ int fils_auth_pmk_to_ptk(struct wpa_state_machine *sm, const u8 *pmk,
 	    ieee802_11_rsnx_capab(sm->rsnxe, WLAN_RSNX_CAPAB_SECURE_LTF)) {
 		res = wpa_ltf_keyseed(&sm->PTK, sm->wpa_key_mgmt, sm->pairwise);
 		if (res) {
-			wpa_printf(MSG_ERROR,
+			hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_ERROR,
 				   "FILS: LTF keyseed derivation failed");
 			return res;
 		}
@@ -3110,7 +3129,7 @@ int fils_auth_pmk_to_ptk(struct wpa_state_machine *sm, const u8 *pmk,
 		forced_memzero(pmk_r0, PMK_LEN_MAX);
 		if (res < 0)
 			return -1;
-		wpa_hexdump(MSG_DEBUG, "FILS+FT: PMKR1Name", sm->pmk_r1_name,
+		wpa_hexdump("FILS+FT: PMKR1Name", sm->pmk_r1_name,
 			    WPA_PMK_NAME_LEN);
 		sm->pmk_r1_name_valid = 1;
 	}
@@ -3146,6 +3165,8 @@ static int wpa_aead_decrypt(struct wpa_state_machine *sm, struct wpa_ptk *ptk,
 	u8 *tmp;
 	const u8 *aad[1];
 	size_t aad_len[1];
+	void *log_ctx = get_log_context(sm);
+	const u8 *addr = wpa_auth_get_spa(sm);
 
 	hdr = (struct ieee802_1x_hdr *) buf;
 	key = (struct wpa_eapol_key *) (hdr + 1);
@@ -3153,7 +3174,7 @@ static int wpa_aead_decrypt(struct wpa_state_machine *sm, struct wpa_ptk *ptk,
 	key_data_len = WPA_GET_BE16(pos);
 	if (key_data_len < AES_BLOCK_SIZE ||
 	    key_data_len > buf_len - sizeof(*hdr) - sizeof(*key) - 2) {
-		wpa_auth_logger(sm->wpa_auth, wpa_auth_get_spa(sm), LOGGER_INFO,
+		hostapd_logger(log_ctx, addr, HOSTAPD_MODULE_WPA, MSG_INFO,
 				"No room for AES-SIV data in the frame");
 		return -1;
 	}
@@ -3169,7 +3190,7 @@ static int wpa_aead_decrypt(struct wpa_state_machine *sm, struct wpa_ptk *ptk,
 	aad_len[0] = pos - buf;
 	if (aes_siv_decrypt(ptk->kek, ptk->kek_len, pos, key_data_len,
 			    1, aad, aad_len, tmp) < 0) {
-		wpa_auth_logger(sm->wpa_auth, wpa_auth_get_spa(sm), LOGGER_INFO,
+		hostapd_logger(log_ctx, addr, HOSTAPD_MODULE_WPA, MSG_INFO,
 				"Invalid AES-SIV data in the frame");
 		bin_clear_free(tmp, key_data_len);
 		return -1;
@@ -3177,7 +3198,7 @@ static int wpa_aead_decrypt(struct wpa_state_machine *sm, struct wpa_ptk *ptk,
 
 	/* AEAD decryption and validation completed successfully */
 	key_data_len -= AES_BLOCK_SIZE;
-	wpa_hexdump_key(MSG_DEBUG, "WPA: Decrypted Key Data",
+	hostapd_logger(log_ctx, addr, HOSTAPD_MODULE_WPA, MSG_DEBUG, "Decrypted Key Data",
 			tmp, key_data_len);
 
 	/* Replace Key Data field with the decrypted version */
@@ -3197,9 +3218,11 @@ const u8 * wpa_fils_validate_fils_session(struct wpa_state_machine *sm,
 {
 	const u8 *ie, *end;
 	const u8 *session = NULL;
+	const u8 *addr = wpa_auth_get_spa(sm);
+	void *log_ctx = get_log_context(sm);
 
 	if (!wpa_key_mgmt_fils(sm->wpa_key_mgmt)) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(log_ctx, addr, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "FILS: Not a FILS AKM - reject association");
 		return NULL;
 	}
@@ -3220,24 +3243,24 @@ const u8 * wpa_fils_validate_fils_session(struct wpa_state_machine *sm,
 	}
 
 	if (!session) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(log_ctx, addr, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "FILS: %s: Could not find FILS Session element in Assoc Req - reject",
 			   __func__);
 		return NULL;
 	}
 
 	if (!fils_session) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(log_ctx, addr, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "FILS: %s: Could not find FILS Session element in STA entry - reject",
 			   __func__);
 		return NULL;
 	}
 
 	if (os_memcmp(fils_session, session + 3, FILS_SESSION_LEN) != 0) {
-		wpa_printf(MSG_DEBUG, "FILS: Session mismatch");
-		wpa_hexdump(MSG_DEBUG, "FILS: Expected FILS Session",
+		hostapd_logger(log_ctx, addr, HOSTAPD_MODULE_WPA, MSG_DEBUG, "FILS: Session mismatch");
+		wpa_hexdump("FILS: Expected FILS Session",
 			    fils_session, FILS_SESSION_LEN);
-		wpa_hexdump(MSG_DEBUG, "FILS: Received FILS Session",
+		wpa_hexdump("FILS: Received FILS Session",
 			    session + 3, FILS_SESSION_LEN);
 		return NULL;
 	}
@@ -3249,25 +3272,26 @@ int wpa_fils_validate_key_confirm(struct wpa_state_machine *sm, const u8 *ies,
 				  size_t ies_len)
 {
 	struct ieee802_11_elems elems;
+	void *log_ctx = get_log_context(sm);
 
 	if (ieee802_11_parse_elems(ies, ies_len, &elems, 1) == ParseFailed) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "FILS: Failed to parse decrypted elements");
 		return -1;
 	}
 
 	if (!elems.fils_session) {
-		wpa_printf(MSG_DEBUG, "FILS: No FILS Session element");
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "FILS: No FILS Session element");
 		return -1;
 	}
 
 	if (!elems.fils_key_confirm) {
-		wpa_printf(MSG_DEBUG, "FILS: No FILS Key Confirm element");
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "FILS: No FILS Key Confirm element");
 		return -1;
 	}
 
 	if (elems.fils_key_confirm_len != sm->fils_key_auth_len) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "FILS: Unexpected Key-Auth length %d (expected %zu)",
 			   elems.fils_key_confirm_len,
 			   sm->fils_key_auth_len);
@@ -3276,10 +3300,10 @@ int wpa_fils_validate_key_confirm(struct wpa_state_machine *sm, const u8 *ies,
 
 	if (os_memcmp(elems.fils_key_confirm, sm->fils_key_auth_sta,
 		      sm->fils_key_auth_len) != 0) {
-		wpa_printf(MSG_DEBUG, "FILS: Key-Auth mismatch");
-		wpa_hexdump(MSG_DEBUG, "FILS: Received Key-Auth",
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "FILS: Key-Auth mismatch");
+		wpa_hexdump("FILS: Received Key-Auth",
 			    elems.fils_key_confirm, elems.fils_key_confirm_len);
-		wpa_hexdump(MSG_DEBUG, "FILS: Expected Key-Auth",
+		wpa_hexdump("FILS: Expected Key-Auth",
 			    sm->fils_key_auth_sta, sm->fils_key_auth_len);
 		return -1;
 	}
@@ -3298,13 +3322,15 @@ int fils_decrypt_assoc(struct wpa_state_machine *sm, const u8 *fils_session,
 	size_t aad_len[5];
 
 	if (!sm || !sm->PTK_valid) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(NULL, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "FILS: No KEK to decrypt Assocication Request frame");
 		return -1;
 	}
 
+	void *log_ctx = get_log_context(sm);
+
 	if (!wpa_key_mgmt_fils(sm->wpa_key_mgmt)) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "FILS: Not a FILS AKM - reject association");
 		return -1;
 	}
@@ -3325,14 +3351,14 @@ int fils_decrypt_assoc(struct wpa_state_machine *sm, const u8 *fils_session,
 	session = wpa_fils_validate_fils_session(sm, ie, end - ie,
 						 fils_session);
 	if (!session) {
-		wpa_printf(MSG_DEBUG, "FILS: Session validation failed");
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "FILS: Session validation failed");
 		return -1;
 	}
 
 	crypt = session + 2 + session[1];
 
 	if (end - crypt < AES_BLOCK_SIZE) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "FILS: Too short frame to include AES-SIV data");
 		return -1;
 	}
@@ -3360,15 +3386,15 @@ int fils_decrypt_assoc(struct wpa_state_machine *sm, const u8 *fils_session,
 
 	if (aes_siv_decrypt(sm->PTK.kek, sm->PTK.kek_len, crypt, end - crypt,
 			    5, aad, aad_len, pos + (crypt - ie_start)) < 0) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "FILS: Invalid AES-SIV data in the frame");
 		return -1;
 	}
-	wpa_hexdump(MSG_DEBUG, "FILS: Decrypted Association Request elements",
+	wpa_hexdump("FILS: Decrypted Association Request elements",
 		    pos, left - AES_BLOCK_SIZE);
 
 	if (wpa_fils_validate_key_confirm(sm, pos, left - AES_BLOCK_SIZE) < 0) {
-		wpa_printf(MSG_DEBUG, "FILS: Key Confirm validation failed");
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "FILS: Key Confirm validation failed");
 		return -1;
 	}
 
@@ -3386,11 +3412,12 @@ int fils_encrypt_assoc(struct wpa_state_machine *sm, u8 *buf,
 	struct wpabuf *plain;
 	const u8 *aad[5];
 	size_t aad_len[5];
-
+	
 	if (!sm || !sm->PTK_valid)
 		return -1;
-
-	wpa_hexdump(MSG_DEBUG,
+	
+	void *log_ctx = get_log_context(sm);
+	wpa_hexdump(
 		    "FILS: Association Response frame before FILS processing",
 		    buf, current_len);
 
@@ -3421,18 +3448,18 @@ int fils_encrypt_assoc(struct wpa_state_machine *sm, u8 *buf,
 	/* The following elements will be encrypted with AES-SIV */
 	plain = fils_prepare_plainbuf(sm, hlp);
 	if (!plain) {
-		wpa_printf(MSG_DEBUG, "FILS: Plain buffer prep failed");
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "FILS: Plain buffer prep failed");
 		return -1;
 	}
 
 	if (pos + wpabuf_len(plain) + AES_BLOCK_SIZE > end) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "FILS: Not enough room for FILS elements");
 		wpabuf_clear_free(plain);
 		return -1;
 	}
 
-	wpa_hexdump_buf_key(MSG_DEBUG, "FILS: Association Response plaintext",
+	wpa_hexdump_buf_key("FILS: Association Response plaintext",
 			    plain);
 
 	if (aes_siv_encrypt(sm->PTK.kek, sm->PTK.kek_len,
@@ -3442,7 +3469,7 @@ int fils_encrypt_assoc(struct wpa_state_machine *sm, u8 *buf,
 		return -1;
 	}
 
-	wpa_hexdump(MSG_DEBUG,
+	wpa_hexdump(
 		    "FILS: Encrypted Association Response elements",
 		    pos, AES_BLOCK_SIZE + wpabuf_len(plain));
 	current_len += wpabuf_len(plain) + AES_BLOCK_SIZE;
@@ -3465,6 +3492,7 @@ static struct wpabuf * fils_prepare_plainbuf(struct wpa_state_machine *sm,
 	struct wpa_group *gsm;
 	size_t plain_len;
 	struct wpa_auth_config *conf = &sm->wpa_auth->conf;
+	void *log_ctx = get_log_context(sm);
 
 	plain_len = 1000 + ieee80211w_kde_len(sm);
 	if (conf->transition_disable)
@@ -3536,14 +3564,14 @@ static struct wpabuf * fils_prepare_plainbuf(struct wpa_state_machine *sm,
 		u8 *pos;
 
 		if (wpa_channel_info(sm->wpa_auth, &ci) != 0) {
-			wpa_printf(MSG_WARNING,
+			hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_WARNING,
 				   "FILS: Failed to get channel info for OCI element");
 			wpabuf_clear_free(plain);
 			return NULL;
 		}
 #ifdef CONFIG_TESTING_OPTIONS
 		if (conf->oci_freq_override_fils_assoc) {
-			wpa_printf(MSG_INFO,
+			hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_INFO,
 				   "TEST: Override OCI frequency %d -> %u MHz",
 				   ci.frequency,
 				   conf->oci_freq_override_fils_assoc);
@@ -3567,23 +3595,24 @@ int fils_set_tk(struct wpa_state_machine *sm)
 {
 	enum wpa_alg alg;
 	int klen;
-
+	
 	if (!sm || !sm->PTK_valid) {
-		wpa_printf(MSG_DEBUG, "FILS: No valid PTK available to set TK");
+		hostapd_logger(NULL, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "FILS: No valid PTK available to set TK");
 		return -1;
 	}
+	void *log_ctx = get_log_context(sm);
 	if (sm->tk_already_set) {
-		wpa_printf(MSG_DEBUG, "FILS: TK already set to the driver");
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "FILS: TK already set to the driver");
 		return -1;
 	}
 
 	alg = wpa_cipher_to_alg(sm->pairwise);
 	klen = wpa_cipher_key_len(sm->pairwise);
 
-	wpa_printf(MSG_DEBUG, "FILS: Configure TK to the driver");
+	hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "FILS: Configure TK to the driver");
 	if (wpa_auth_set_key(sm->wpa_auth, 0, alg, sm->addr, 0,
 			     sm->PTK.tk, klen, KEY_FLAG_PAIRWISE_RX_TX)) {
-		wpa_printf(MSG_DEBUG, "FILS: Failed to set TK to the driver");
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "FILS: Failed to set TK to the driver");
 		return -1;
 	}
 
@@ -3593,7 +3622,7 @@ int fils_set_tk(struct wpa_state_machine *sm)
 	    wpa_auth_set_ltf_keyseed(sm->wpa_auth, sm->addr,
 				     sm->PTK.ltf_keyseed,
 				     sm->PTK.ltf_keyseed_len)) {
-		wpa_printf(MSG_ERROR,
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_ERROR,
 			   "FILS: Failed to set LTF keyseed to driver");
 		return -1;
 	}
@@ -3614,6 +3643,7 @@ u8 * hostapd_eid_assoc_fils_session(struct wpa_state_machine *sm, u8 *buf,
 {
 	struct wpabuf *plain;
 	u8 *pos = buf;
+	void *log_ctx = get_log_context(sm);
 
 	/* FILS Session */
 	*pos++ = WLAN_EID_EXTENSION; /* Element ID */
@@ -3624,14 +3654,14 @@ u8 * hostapd_eid_assoc_fils_session(struct wpa_state_machine *sm, u8 *buf,
 
 	plain = fils_prepare_plainbuf(sm, hlp);
 	if (!plain) {
-		wpa_printf(MSG_DEBUG, "FILS: Plain buffer prep failed");
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "FILS: Plain buffer prep failed");
 		return NULL;
 	}
 
 	os_memcpy(pos, wpabuf_head(plain), wpabuf_len(plain));
 	pos += wpabuf_len(plain);
 
-	wpa_printf(MSG_DEBUG, "%s: plain buf_len: %zu", __func__,
+	hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "%s: plain buf_len: %zu", __func__,
 		   wpabuf_len(plain));
 	wpabuf_clear_free(plain);
 	sm->fils_completed = 1;
@@ -3662,6 +3692,7 @@ static int wpa_auth_validate_ml_kdes_m2(struct wpa_state_machine *sm,
 #ifdef CONFIG_IEEE80211BE
 	int i;
 	unsigned int n_links = 0;
+	void *log_ctx = get_log_context(sm);
 
 	if (sm->mld_assoc_link_id < 0)
 		return 0;
@@ -3669,7 +3700,7 @@ static int wpa_auth_validate_ml_kdes_m2(struct wpa_state_machine *sm,
 	/* MLD MAC address must be the same */
 	if (!kde->mac_addr ||
 	    !ether_addr_equal(kde->mac_addr, sm->peer_mld_addr)) {
-		wpa_printf(MSG_DEBUG, "RSN: MLD: Invalid MLD address");
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "RSN: MLD: Invalid MLD address");
 		return -1;
 	}
 
@@ -3680,7 +3711,7 @@ static int wpa_auth_validate_ml_kdes_m2(struct wpa_state_machine *sm,
 		 * address.
 		 */
 		if (kde->mlo_link_len[i] != 1 + ETH_ALEN) {
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 				   "RSN: MLD: Invalid MLO Link (ID %u) KDE len=%zu",
 				   i, kde->mlo_link_len[i]);
 			return -1;
@@ -3693,14 +3724,14 @@ static int wpa_auth_validate_ml_kdes_m2(struct wpa_state_machine *sm,
 			continue;
 		}
 		if (!sm->mld_links[i].valid || i == sm->mld_assoc_link_id) {
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 				   "RSN: MLD: Invalid link ID=%u", i);
 			return -1;
 		}
 
 		if (!ether_addr_equal(sm->mld_links[i].peer_addr,
 				      kde->mlo_link[i] + 1)) {
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 				   "RSN: MLD: invalid MAC address=" MACSTR
 				   " expected " MACSTR " (link ID %u)",
 				   MAC2STR(kde->mlo_link[i] + 1),
@@ -3713,7 +3744,7 @@ static int wpa_auth_validate_ml_kdes_m2(struct wpa_state_machine *sm,
 
 	/* Must have the same number of MLO links (excluding the local one) */
 	if (n_links != sm->n_mld_affiliated_links) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "RSN: MLD: Expecting %u MLD links in msg 2, but got %u",
 			   sm->n_mld_affiliated_links, n_links);
 		return -1;
@@ -3781,7 +3812,7 @@ SM_STATE(WPA_PTK, PTKCALCNEGOTIATING)
 		}
 
 		if ((!pmk || !pmk_len) && sm->pmksa) {
-			wpa_printf(MSG_DEBUG, "WPA: Use PMK from PMKSA cache");
+			hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "Use PMK from PMKSA cache");
 			pmk = sm->pmksa->pmk;
 			pmk_len = sm->pmksa->pmk_len;
 		}
@@ -3817,7 +3848,7 @@ SM_STATE(WPA_PTK, PTKCALCNEGOTIATING)
 #ifdef CONFIG_OWE
 		if (sm->wpa_key_mgmt == WPA_KEY_MGMT_OWE && pmk_len > 32 &&
 		    owe_ptk_workaround == 1) {
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 				   "OWE: Try PTK derivation workaround with SHA256");
 			owe_ptk_workaround = 2;
 			continue;
@@ -3830,7 +3861,7 @@ SM_STATE(WPA_PTK, PTKCALCNEGOTIATING)
 		 * a PTK derived without KDK would result in a matching MIC. */
 		if (!sm->wpa_auth->conf.force_kdk_derivation &&
 		    derive_kdk && !no_kdk) {
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 				   "Try new PTK derivation without KDK as a workaround");
 			no_kdk = true;
 			goto try_without_kdk;
@@ -3844,7 +3875,7 @@ SM_STATE(WPA_PTK, PTKCALCNEGOTIATING)
 	if (no_kdk && ok) {
 		/* The workaround worked, so allow the 4-way handshake to be
 		 * completed with the PTK that was derived without the KDK. */
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "PTK without KDK worked - misbehaving STA "
 			   MACSTR, MAC2STR(sm->addr));
 	}
@@ -3852,7 +3883,7 @@ SM_STATE(WPA_PTK, PTKCALCNEGOTIATING)
 	if (!ok && wpa_key_mgmt_wpa_psk_no_sae(sm->wpa_key_mgmt) &&
 	    wpa_auth->conf.radius_psk && wpa_auth->cb->request_radius_psk &&
 	    !sm->waiting_radius_psk) {
-		wpa_printf(MSG_DEBUG, "No PSK available - ask RADIUS server");
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "No PSK available - ask RADIUS server");
 		wpa_auth->cb->request_radius_psk(wpa_auth->cb_ctx, sm->addr,
 						 sm->wpa_key_mgmt,
 						 sm->ANonce,
@@ -3890,13 +3921,13 @@ SM_STATE(WPA_PTK, PTKCALCNEGOTIATING)
 		if (ver != WPA_KEY_INFO_TYPE_HMAC_SHA1_AES &&
 		    ver != WPA_KEY_INFO_TYPE_AES_128_CMAC &&
 		    !wpa_use_aes_key_wrap(sm->wpa_key_mgmt)) {
-			wpa_printf(MSG_INFO,
+			hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_INFO,
 				   "Unsupported EAPOL-Key Key Data field encryption");
 			goto out;
 		}
 
 		if (key_data_length < 8 || key_data_length % 8) {
-			wpa_printf(MSG_INFO,
+			hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_INFO,
 				   "RSN: Unsupported AES-WRAP len %u",
 				   key_data_length);
 			goto out;
@@ -3908,12 +3939,12 @@ SM_STATE(WPA_PTK, PTKCALCNEGOTIATING)
 		key_data_buf_len = key_data_length;
 		if (aes_unwrap(PTK.kek, PTK.kek_len, key_data_length / 8,
 			       key_data, key_data_buf)) {
-			wpa_printf(MSG_INFO,
+			hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_INFO,
 				   "RSN: AES unwrap failed - could not decrypt EAPOL-Key key data");
 			goto out;
 		}
 		key_data = key_data_buf;
-		wpa_hexdump_key(MSG_DEBUG, "RSN: Decrypted EAPOL-Key Key Data",
+		wpa_hexdump_key("RSN: Decrypted EAPOL-Key Key Data",
 				key_data, key_data_length);
 	}
 
@@ -3936,10 +3967,10 @@ SM_STATE(WPA_PTK, PTKCALCNEGOTIATING)
 		wpa_auth_logger(wpa_auth, wpa_auth_get_spa(sm), LOGGER_INFO,
 				"WPA IE from (Re)AssocReq did not match with msg 2/4");
 		if (sm->wpa_ie) {
-			wpa_hexdump(MSG_DEBUG, "WPA IE in AssocReq",
+			wpa_hexdump("WPA IE in AssocReq",
 				    sm->wpa_ie, sm->wpa_ie_len);
 		}
-		wpa_hexdump(MSG_DEBUG, "WPA IE in msg 2/4",
+		wpa_hexdump("WPA IE in msg 2/4",
 			    eapol_key_ie, eapol_key_ie_len);
 		/* MLME-DEAUTHENTICATE.request */
 		wpa_sta_disconnect(wpa_auth, sm->addr,
@@ -3953,9 +3984,9 @@ SM_STATE(WPA_PTK, PTKCALCNEGOTIATING)
 	      os_memcmp(sm->rsnxe, kde.rsnxe, sm->rsnxe_len) != 0))) {
 		wpa_auth_logger(wpa_auth, wpa_auth_get_spa(sm), LOGGER_INFO,
 				"RSNXE from (Re)AssocReq did not match the one in EAPOL-Key msg 2/4");
-		wpa_hexdump(MSG_DEBUG, "RSNXE in AssocReq",
+		wpa_hexdump("RSNXE in AssocReq",
 			    sm->rsnxe, sm->rsnxe_len);
-		wpa_hexdump(MSG_DEBUG, "RSNXE in EAPOL-Key msg 2/4",
+		wpa_hexdump("RSNXE in EAPOL-Key msg 2/4",
 			    kde.rsnxe, kde.rsnxe_len);
 		/* MLME-DEAUTHENTICATE.request */
 		wpa_sta_disconnect(wpa_auth, sm->addr,
@@ -4025,12 +4056,12 @@ SM_STATE(WPA_PTK, PTKCALCNEGOTIATING)
 			 sm->rsn_selection_len) != 0)))) {
 		wpa_auth_logger(wpa_auth, wpa_auth_get_spa(sm), LOGGER_INFO,
 				"RSN Selection element from (Re)AssocReq did not match the one in EAPOL-Key msg 2/4");
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "SNonce cookie for RSN overriding %sused",
 			   rsn_is_snonce_cookie(sm->SNonce) ? "" : "not ");
-		wpa_hexdump(MSG_DEBUG, "RSN Selection in AssocReq",
+		wpa_hexdump("RSN Selection in AssocReq",
 			    sm->rsn_selection, sm->rsn_selection_len);
-		wpa_hexdump(MSG_DEBUG, "RSN Selection in EAPOL-Key msg 2/4",
+		wpa_hexdump("RSN Selection in EAPOL-Key msg 2/4",
 			    kde.rsn_selection, kde.rsn_selection_len);
 		/* MLME-DEAUTHENTICATE.request */
 		wpa_sta_disconnect(wpa_auth, sm->addr,
@@ -4043,7 +4074,7 @@ SM_STATE(WPA_PTK, PTKCALCNEGOTIATING)
 	if (kde.ip_addr_req && kde.ip_addr_req[0] &&
 	    wpa_auth->ip_pool && WPA_GET_BE32(sm->ip_addr) == 0) {
 		int idx;
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "P2P: IP address requested in EAPOL-Key exchange");
 		idx = bitfield_get_first_zero(wpa_auth->ip_pool);
 		if (idx >= 0) {
@@ -4051,7 +4082,7 @@ SM_STATE(WPA_PTK, PTKCALCNEGOTIATING)
 			bitfield_set(wpa_auth->ip_pool, idx);
 			sm->ip_addr_bit = idx;
 			WPA_PUT_BE32(sm->ip_addr, start + idx);
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 				   "P2P: Assigned IP address %u.%u.%u.%u to "
 				   MACSTR " (bit %u)",
 				   sm->ip_addr[0], sm->ip_addr[1],
@@ -4064,14 +4095,14 @@ SM_STATE(WPA_PTK, PTKCALCNEGOTIATING)
 
 #ifdef CONFIG_DPP2
 	if (DPP_VERSION > 1 && kde.dpp_kde) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "DPP: peer Protocol Version %u Flags 0x%x",
 			   kde.dpp_kde[0], kde.dpp_kde[1]);
 		if (sm->wpa_key_mgmt == WPA_KEY_MGMT_DPP &&
 		    wpa_auth->conf.dpp_pfs != 2 &&
 		    (kde.dpp_kde[1] & DPP_KDE_PFS_ALLOWED) &&
 		    !sm->dpp_z) {
-			wpa_printf(MSG_INFO,
+			hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_INFO,
 				   "DPP: Peer indicated it supports PFS and local configuration allows this, but PFS was not negotiated for the association");
 			wpa_sta_disconnect(wpa_auth, sm->addr,
 					   WLAN_REASON_PREV_AUTH_NOT_VALID);
@@ -4108,7 +4139,7 @@ SM_STATE(WPA_PTK, PTKCALCNEGOTIATING)
 
 #ifdef CONFIG_IEEE80211R_AP
 	if (wpa_key_mgmt_ft(sm->wpa_key_mgmt) && !sm->ft_completed) {
-		wpa_printf(MSG_DEBUG, "FT: Store PMK-R0/PMK-R1");
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "FT: Store PMK-R0/PMK-R1");
 		wpa_auth_ft_store_keys(sm, pmk_r0, pmk_r1, pmk_r0_name,
 				       key_len);
 	}
@@ -4233,18 +4264,19 @@ static int ocv_oci_add(struct wpa_state_machine *sm, u8 **argpos,
 {
 #ifdef CONFIG_OCV
 	struct wpa_channel_info ci;
+	void *log_ctx = get_log_context(sm);
 
 	if (!wpa_auth_uses_ocv(sm))
 		return 0;
 
 	if (wpa_channel_info(sm->wpa_auth, &ci) != 0) {
-		wpa_printf(MSG_WARNING,
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_WARNING,
 			   "Failed to get channel info for OCI element");
 		return -1;
 	}
 #ifdef CONFIG_TESTING_OPTIONS
 	if (freq) {
-		wpa_printf(MSG_INFO,
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_INFO,
 			   "TEST: Override OCI KDE frequency %d -> %u MHz",
 			   ci.frequency, freq);
 		ci.frequency = freq;
@@ -4264,9 +4296,10 @@ static u8 * replace_ie(const char *name, const u8 *old_buf, size_t *len, u8 eid,
 {
 	const u8 *elem;
 	u8 *buf;
+	void *log_ctx = get_log_context(sm);
 
-	wpa_printf(MSG_DEBUG, "TESTING: %s EAPOL override", name);
-	wpa_hexdump(MSG_DEBUG, "TESTING: wpa_ie before override",
+	hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "TESTING: %s EAPOL override", name);
+	wpa_hexdump("TESTING: wpa_ie before override",
 		    old_buf, *len);
 	buf = os_malloc(*len + ie_len);
 	if (!buf)
@@ -4282,7 +4315,7 @@ static u8 * replace_ie(const char *name, const u8 *old_buf, size_t *len, u8 eid,
 	}
 	os_memcpy(buf + *len, ie, ie_len);
 	*len += ie_len;
-	wpa_hexdump(MSG_DEBUG, "TESTING: wpa_ie after EAPOL override",
+	wpa_hexdump("TESTING: wpa_ie after EAPOL override",
 		    buf, *len);
 
 	return buf;
@@ -4300,7 +4333,7 @@ void wpa_auth_ml_get_key_info(struct wpa_authenticator *a,
 	struct wpa_group *gsm = a->group;
 	u8 rsc[WPA_KEY_RSC_LEN];
 
-	wpa_printf(MSG_DEBUG,
+	hostapd_logger(a->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 		   "MLD: Get group key info: link_id=%u, IGTK=%u, BIGTK=%u",
 		   info->link_id, mgmt_frame_prot, beacon_prot);
 
@@ -4399,7 +4432,7 @@ size_t wpa_auth_ml_group_kdes_len(struct wpa_state_machine *sm, u16 req_links)
 		kde_len += wpa_cipher_key_len(wpa_auth->conf.group_mgmt_cipher);
 	}
 
-	wpa_printf(MSG_DEBUG, "MLO Group KDEs len = %zu", kde_len);
+	hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "MLO Group KDEs len = %zu", kde_len);
 
 	return kde_len;
 }
@@ -4412,6 +4445,7 @@ u8 * wpa_auth_ml_group_kdes(struct wpa_state_machine *sm, u8 *pos,
 	unsigned int i, link_id;
 	u8 *start = pos;
 	bool rekey = sm->wpa_ptk_group_state == WPA_PTK_GROUP_REKEYNEGOTIATING;
+	void *log_ctx = get_log_context(sm);
 
 	/* First fetch the key information from all the authenticators */
 	os_memset(&ml_key_info, 0, sizeof(ml_key_info));
@@ -4444,8 +4478,8 @@ u8 * wpa_auth_ml_group_kdes(struct wpa_state_machine *sm, u8 *pos,
 		    !ml_key_info.links[i].gtk_len)
 			continue;
 
-		wpa_printf(MSG_DEBUG, "RSN: MLO GTK: link=%u", link_id);
-		wpa_hexdump_key(MSG_DEBUG, "RSN: MLO GTK",
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "RSN: MLO GTK: link=%u", link_id);
+		wpa_hexdump_key("RSN: MLO GTK",
 				ml_key_info.links[i].gtk,
 				ml_key_info.links[i].gtk_len);
 
@@ -4467,7 +4501,7 @@ u8 * wpa_auth_ml_group_kdes(struct wpa_state_machine *sm, u8 *pos,
 	}
 
 	if (!sm->mgmt_frame_prot) {
-		wpa_printf(MSG_DEBUG, "RSN: MLO Group KDE len = %ld",
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "RSN: MLO Group KDE len = %ld",
 			   pos - start);
 		return pos;
 	}
@@ -4480,8 +4514,8 @@ u8 * wpa_auth_ml_group_kdes(struct wpa_state_machine *sm, u8 *pos,
 		    !ml_key_info.links[i].igtk_len)
 			continue;
 
-		wpa_printf(MSG_DEBUG, "RSN: MLO IGTK: link=%u", link_id);
-		wpa_hexdump_key(MSG_DEBUG, "RSN: MLO IGTK",
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "RSN: MLO IGTK: link=%u", link_id);
+		wpa_hexdump_key("RSN: MLO IGTK",
 				ml_key_info.links[i].igtk,
 				ml_key_info.links[i].igtk_len);
 
@@ -4510,7 +4544,7 @@ u8 * wpa_auth_ml_group_kdes(struct wpa_state_machine *sm, u8 *pos,
 	}
 
 	if (!sm->wpa_auth->conf.beacon_prot) {
-		wpa_printf(MSG_DEBUG, "RSN: MLO Group KDE len = %ld",
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "RSN: MLO Group KDE len = %ld",
 			   pos - start);
 		return pos;
 	}
@@ -4524,8 +4558,8 @@ u8 * wpa_auth_ml_group_kdes(struct wpa_state_machine *sm, u8 *pos,
 		    !ml_key_info.links[i].igtk_len)
 			continue;
 
-		wpa_printf(MSG_DEBUG, "RSN: MLO BIGTK: link=%u", link_id);
-		wpa_hexdump_key(MSG_DEBUG, "RSN: MLO BIGTK",
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "RSN: MLO BIGTK: link=%u", link_id);
+		wpa_hexdump_key("RSN: MLO BIGTK",
 				ml_key_info.links[i].bigtk,
 				ml_key_info.links[i].igtk_len);
 
@@ -4553,7 +4587,7 @@ u8 * wpa_auth_ml_group_kdes(struct wpa_state_machine *sm, u8 *pos,
 		pos += ml_key_info.links[i].igtk_len;
 	}
 
-	wpa_printf(MSG_DEBUG, "RSN: MLO Group KDE len = %ld", pos - start);
+	hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "RSN: MLO Group KDE len = %ld", pos - start);
 	return pos;
 }
 
@@ -4629,11 +4663,12 @@ static u8 * wpa_auth_ml_kdes(struct wpa_state_machine *sm, u8 *pos)
 #ifdef CONFIG_IEEE80211BE
 	u8 link_id;
 	u8 *start = pos;
+	void *log_ctx = get_log_context(sm);
 
 	if (sm->mld_assoc_link_id < 0)
 		return pos;
 
-	wpa_printf(MSG_DEBUG, "RSN: MLD: Adding MAC Address KDE");
+	hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "RSN: MLD: Adding MAC Address KDE");
 	pos = wpa_add_kde(pos, RSN_KEY_DATA_MAC_ADDR,
 			  sm->wpa_auth->mld_addr, ETH_ALEN, NULL, 0);
 
@@ -4655,7 +4690,7 @@ static u8 * wpa_auth_ml_kdes(struct wpa_state_machine *sm, u8 *pos)
 			       WLAN_EID_RSNX);
 		rsnxe_len = rsnxe ? 2 + rsnxe[1] : 0;
 
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "RSN: MLO Link: link=%u, len=%zu", link_id,
 			   RSN_SELECTOR_LEN + 1 + ETH_ALEN +
 			   rsne_len + rsnxe_len);
@@ -4704,7 +4739,7 @@ static u8 * wpa_auth_ml_kdes(struct wpa_state_machine *sm, u8 *pos)
 				       RSNXE_OVERRIDE_IE_VENDOR_TYPE);
 		rsnxoe_len = rsnxoe ? 2 + rsnxoe[1] : 0;
 
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "RSN: RSN Override Link KDE: link=%u, len=%zu",
 			   link_id, RSN_SELECTOR_LEN + rsnoe_len + rsno2e_len +
 			   rsnxoe_len);
@@ -4714,7 +4749,7 @@ static u8 * wpa_auth_ml_kdes(struct wpa_state_machine *sm, u8 *pos)
 		kde_len = RSN_SELECTOR_LEN + 1 + rsnoe_len + rsno2e_len +
 			rsnxoe_len;
 		if (kde_len > 255) {
-			wpa_printf(MSG_ERROR,
+			hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_ERROR,
 				   "RSN: RSNOE/RSNO2E/RSNXOE too long (KDE length %zu) to fit in RSN Override Link KDE for link %u",
 				   kde_len, link_id);
 			return NULL;
@@ -4742,7 +4777,7 @@ static u8 * wpa_auth_ml_kdes(struct wpa_state_machine *sm, u8 *pos)
 		}
 	}
 
-	wpa_printf(MSG_DEBUG,
+	hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 		   "RSN: MLO Link KDEs and RSN Override Link KDEs len = %ld",
 		   pos - start);
 	pos = wpa_auth_ml_group_kdes(sm, pos, KDE_ALL_LINKS);
@@ -4762,6 +4797,7 @@ SM_STATE(WPA_PTK, PTKINITNEGOTIATING)
 	u8 *wpa_ie_buf = NULL, *wpa_ie_buf2 = NULL, *wpa_ie_buf3 = NULL;
 	u8 hdr[2];
 	struct wpa_auth_config *conf = &sm->wpa_auth->conf;
+	void *log_ctx = get_log_context(sm);
 #ifdef CONFIG_IEEE80211BE
 	bool is_mld = sm->mld_assoc_link_id >= 0;
 #else /* CONFIG_IEEE80211BE */
@@ -4812,9 +4848,9 @@ SM_STATE(WPA_PTK, PTKINITNEGOTIATING)
 		};
 		int i;
 
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "RSN: Remove RSNE/RSNXE override elements");
-		wpa_hexdump(MSG_DEBUG, "EAPOL-Key msg 3/4 IEs before edits",
+		wpa_hexdump("EAPOL-Key msg 3/4 IEs before edits",
 			    wpa_ie, wpa_ie_len);
 		wpa_ie_buf3 = os_memdup(wpa_ie, wpa_ie_len);
 		if (!wpa_ie_buf3)
@@ -4830,7 +4866,7 @@ SM_STATE(WPA_PTK, PTKINITNEGOTIATING)
 				wpa_ie_len -= ie_len;
 			}
 		}
-		wpa_hexdump(MSG_DEBUG, "EAPOL-Key msg 3/4 IEs after edits",
+		wpa_hexdump("EAPOL-Key msg 3/4 IEs after edits",
 			    wpa_ie, wpa_ie_len);
 	}
 #ifdef CONFIG_TESTING_OPTIONS
@@ -4889,8 +4925,8 @@ SM_STATE(WPA_PTK, PTKINITNEGOTIATING)
 		    wpa_auth_set_ltf_keyseed(sm->wpa_auth, sm->addr,
 					     sm->PTK.ltf_keyseed,
 					     sm->PTK.ltf_keyseed_len)) {
-			wpa_printf(MSG_ERROR,
-				   "WPA: Failed to set LTF keyseed to driver");
+			hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_ERROR,
+				   "Failed to set LTF keyseed to driver");
 			wpa_sta_disconnect(sm->wpa_auth, sm->addr,
 					   WLAN_REASON_PREV_AUTH_NOT_VALID);
 			return;
@@ -4989,7 +5025,7 @@ SM_STATE(WPA_PTK, PTKINITNEGOTIATING)
 		elen = pos - kde;
 		res = wpa_insert_pmkid(kde, &elen, sm->pmk_r1_name, true);
 		if (res < 0) {
-			wpa_printf(MSG_ERROR,
+			hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_ERROR,
 				   "FT: Failed to insert PMKR1Name into RSN IE in EAPOL-Key data");
 			goto done;
 		}
@@ -5032,7 +5068,7 @@ SM_STATE(WPA_PTK, PTKINITNEGOTIATING)
 					     NULL, 0, 0);
 		}
 		if (res < 0) {
-			wpa_printf(MSG_ERROR,
+			hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_ERROR,
 				   "FT: Failed to insert FTIE into EAPOL-Key Key Data");
 			goto done;
 		}
@@ -5086,7 +5122,7 @@ SM_STATE(WPA_PTK, PTKINITNEGOTIATING)
 
 	pos = wpa_auth_ml_kdes(sm, pos);
 	if (!pos) {
-		wpa_printf(MSG_ERROR, "RSN: Failed to add MLO KDEs");
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_ERROR, "RSN: Failed to add MLO KDEs");
 		goto done;
 	}
 
@@ -5132,6 +5168,7 @@ static int wpa_auth_validate_ml_kdes_m4(struct wpa_state_machine *sm)
 	const u8 *key_data, *mic;
 	u16 key_data_length;
 	size_t mic_len;
+	void *log_ctx = get_log_context(sm);
 
 	if (sm->mld_assoc_link_id < 0)
 		return 0;
@@ -5161,12 +5198,12 @@ static int wpa_auth_validate_ml_kdes_m4(struct wpa_state_machine *sm)
 	/* MLD MAC address must be the same */
 	if (!kde.mac_addr ||
 	    !ether_addr_equal(kde.mac_addr, sm->peer_mld_addr)) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "MLD: Mismatching or missing MLD address in EAPOL-Key msg 4/4");
 		return -1;
 	}
 
-	wpa_printf(MSG_DEBUG, "MLD: MLD address in EAPOL-Key msg 4/4: " MACSTR,
+	hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "MLD: MLD address in EAPOL-Key msg 4/4: " MACSTR,
 		   MAC2STR(kde.mac_addr));
 #endif /* CONFIG_IEEE80211BE */
 
@@ -5178,6 +5215,7 @@ SM_STATE(WPA_PTK, PTKINITDONE)
 {
 	SM_ENTRY_MA(WPA_PTK, PTKINITDONE, wpa_ptk);
 	sm->EAPOLKeyReceived = false;
+	void *log_ctx = get_log_context(sm);
 
 	if (wpa_auth_validate_ml_kdes_m4(sm) < 0) {
 		wpa_sta_disconnect(sm->wpa_auth, sm->addr,
@@ -5211,8 +5249,8 @@ SM_STATE(WPA_PTK, PTKINITDONE)
 		    wpa_auth_set_ltf_keyseed(sm->wpa_auth, sm->addr,
 					     sm->PTK.ltf_keyseed,
 					     sm->PTK.ltf_keyseed_len)) {
-			wpa_printf(MSG_ERROR,
-				   "WPA: Failed to set LTF keyseed to driver");
+			hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_ERROR,
+				   "Failed to set LTF keyseed to driver");
 			wpa_sta_disconnect(sm->wpa_auth, sm->addr,
 					   WLAN_REASON_PREV_AUTH_NOT_VALID);
 			return;
@@ -5339,7 +5377,7 @@ SM_STEP(WPA_PTK)
 #endif /* CONFIG_SAE */
 		} else if (wpa_key_mgmt_wpa_psk_no_sae(sm->wpa_key_mgmt) &&
 			   wpa_auth->conf.radius_psk) {
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 				   "INITPSK: No PSK yet available for STA - use RADIUS later");
 			SM_ENTER(WPA_PTK, PTKSTART);
 		} else {
@@ -5666,7 +5704,7 @@ static int wpa_gtk_update(struct wpa_authenticator *wpa_auth,
 			   wpa_auth->addr, group->GNonce,
 			   group->GTK[group->GN - 1], group->GTK_len) < 0)
 		ret = -1;
-	wpa_hexdump_key(MSG_DEBUG, "GTK",
+	wpa_hexdump_key("GTK",
 			group->GTK[group->GN - 1], group->GTK_len);
 
 	if (wpa_auth_pmf_enabled(conf)) {
@@ -5677,7 +5715,7 @@ static int wpa_gtk_update(struct wpa_authenticator *wpa_auth,
 				   wpa_auth->addr, group->GNonce,
 				   group->IGTK[group->GN_igtk - 4], len) < 0)
 			ret = -1;
-		wpa_hexdump_key(MSG_DEBUG, "IGTK",
+		wpa_hexdump_key("IGTK",
 				group->IGTK[group->GN_igtk - 4], len);
 	}
 
@@ -5691,7 +5729,7 @@ static int wpa_gtk_update(struct wpa_authenticator *wpa_auth,
 		group = wpa_auth->conf.tx_bss_auth->group;
 		if (group->bigtk_set)
 			return ret;
-		wpa_printf(MSG_DEBUG, "Set up BIGTK for TX BSS");
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "Set up BIGTK for TX BSS");
 	}
 
 	len = wpa_cipher_key_len(conf->group_mgmt_cipher);
@@ -5702,7 +5740,7 @@ static int wpa_gtk_update(struct wpa_authenticator *wpa_auth,
 			   group->BIGTK[group->GN_bigtk - 6], len) < 0)
 		return -1;
 	group->bigtk_set = true;
-	wpa_hexdump_key(MSG_DEBUG, "BIGTK",
+	wpa_hexdump_key("BIGTK",
 			group->BIGTK[group->GN_bigtk - 6], len);
 
 	return ret;
@@ -5712,8 +5750,8 @@ static int wpa_gtk_update(struct wpa_authenticator *wpa_auth,
 static void wpa_group_gtk_init(struct wpa_authenticator *wpa_auth,
 			       struct wpa_group *group)
 {
-	wpa_printf(MSG_DEBUG,
-		   "WPA: group state machine entering state GTK_INIT (VLAN-ID %d)",
+	hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
+		   "group state machine entering state GTK_INIT (VLAN-ID %d)",
 		   group->vlan_id);
 	group->changed = false; /* GInit is not cleared here; avoid loop */
 	group->wpa_group_state = WPA_GROUP_GTK_INIT;
@@ -5821,6 +5859,7 @@ int wpa_wnmsleep_gtk_subelem(struct wpa_state_machine *sm, u8 *pos)
 	struct wpa_auth_config *conf = &sm->wpa_auth->conf;
 	struct wpa_group *gsm = sm->group;
 	u8 *start = pos;
+	void *log_ctx = get_log_context(sm);
 
 	/*
 	 * GTK subelement:
@@ -5847,9 +5886,9 @@ int wpa_wnmsleep_gtk_subelem(struct wpa_state_machine *sm, u8 *pos)
 	}
 	pos += gsm->GTK_len;
 
-	wpa_printf(MSG_DEBUG, "WNM: GTK Key ID %u in WNM-Sleep Mode exit",
+	hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "WNM: GTK Key ID %u in WNM-Sleep Mode exit",
 		   gsm->GN);
-	wpa_hexdump_key(MSG_DEBUG, "WNM: GTK in WNM-Sleep Mode exit",
+	wpa_hexdump_key("WNM: GTK in WNM-Sleep Mode exit",
 			gsm->GTK[gsm->GN - 1], gsm->GTK_len);
 
 	return pos - start;
@@ -5862,6 +5901,7 @@ int wpa_wnmsleep_igtk_subelem(struct wpa_state_machine *sm, u8 *pos)
 	struct wpa_group *gsm = sm->group;
 	u8 *start = pos;
 	size_t len = wpa_cipher_key_len(sm->wpa_auth->conf.group_mgmt_cipher);
+	void *log_ctx = get_log_context(sm);
 
 	/*
 	 * IGTK subelement:
@@ -5886,9 +5926,9 @@ int wpa_wnmsleep_igtk_subelem(struct wpa_state_machine *sm, u8 *pos)
 	}
 	pos += len;
 
-	wpa_printf(MSG_DEBUG, "WNM: IGTK Key ID %u in WNM-Sleep Mode exit",
+	hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "WNM: IGTK Key ID %u in WNM-Sleep Mode exit",
 		   gsm->GN_igtk);
-	wpa_hexdump_key(MSG_DEBUG, "WNM: IGTK in WNM-Sleep Mode exit",
+	wpa_hexdump_key("WNM: IGTK in WNM-Sleep Mode exit",
 			gsm->IGTK[gsm->GN_igtk - 4], len);
 
 	return pos - start;
@@ -5917,9 +5957,9 @@ int wpa_wnmsleep_bigtk_subelem(struct wpa_state_machine *sm, u8 *pos)
 	os_memcpy(pos, gsm->BIGTK[gsm->GN_bigtk - 6], len);
 	pos += len;
 
-	wpa_printf(MSG_DEBUG, "WNM: BIGTK Key ID %u in WNM-Sleep Mode exit",
+	hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "WNM: BIGTK Key ID %u in WNM-Sleep Mode exit",
 		   gsm->GN_bigtk);
-	wpa_hexdump_key(MSG_DEBUG, "WNM: BIGTK in WNM-Sleep Mode exit",
+	wpa_hexdump_key("WNM: BIGTK in WNM-Sleep Mode exit",
 			gsm->BIGTK[gsm->GN_bigtk - 6], len);
 
 	return pos - start;
@@ -5952,8 +5992,8 @@ static void wpa_group_update_gtk(struct wpa_authenticator *wpa_auth,
 static void wpa_group_setkeys(struct wpa_authenticator *wpa_auth,
 			      struct wpa_group *group)
 {
-	wpa_printf(MSG_DEBUG,
-		   "WPA: group state machine entering state SETKEYS (VLAN-ID %d)",
+	hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
+		   "group state machine entering state SETKEYS (VLAN-ID %d)",
 		   group->vlan_id);
 	group->changed = true;
 	group->wpa_group_state = WPA_GROUP_SETKEYS;
@@ -5967,7 +6007,7 @@ static void wpa_group_setkeys(struct wpa_authenticator *wpa_auth,
 	wpa_group_update_gtk(wpa_auth, group);
 
 	if (group->GKeyDoneStations) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "wpa_group_setkeys: Unexpected GKeyDoneStations=%d when starting new GTK rekey",
 			   group->GKeyDoneStations);
 		group->GKeyDoneStations = 0;
@@ -5977,7 +6017,7 @@ static void wpa_group_setkeys(struct wpa_authenticator *wpa_auth,
 skip_update:
 #endif /* CONFIG_IEEE80211BE */
 	wpa_auth_for_each_sta(wpa_auth, wpa_group_update_sta, group);
-	wpa_printf(MSG_DEBUG, "wpa_group_setkeys: GKeyDoneStations=%d",
+	hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "wpa_group_setkeys: GKeyDoneStations=%d",
 		   group->GKeyDoneStations);
 }
 
@@ -6032,8 +6072,11 @@ static int wpa_group_config_group_keys(struct wpa_authenticator *wpa_auth,
 
 static int wpa_group_disconnect_cb(struct wpa_state_machine *sm, void *ctx)
 {
+	
 	if (sm->group == ctx) {
-		wpa_printf(MSG_DEBUG, "WPA: Mark STA " MACSTR
+		void *log_ctx = get_log_context(sm);
+
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "Mark STA " MACSTR
 			   " for disconnection due to fatal failure",
 			   MAC2STR(wpa_auth_get_spa(sm)));
 		sm->Disconnect = true;
@@ -6046,8 +6089,8 @@ static int wpa_group_disconnect_cb(struct wpa_state_machine *sm, void *ctx)
 static void wpa_group_fatal_failure(struct wpa_authenticator *wpa_auth,
 				    struct wpa_group *group)
 {
-	wpa_printf(MSG_DEBUG,
-		   "WPA: group state machine entering state FATAL_FAILURE");
+	hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
+		   "group state machine entering state FATAL_FAILURE");
 	group->changed = true;
 	group->wpa_group_state = WPA_GROUP_FATAL_FAILURE;
 	wpa_auth_for_each_sta(wpa_auth, wpa_group_disconnect_cb, group);
@@ -6057,8 +6100,8 @@ static void wpa_group_fatal_failure(struct wpa_authenticator *wpa_auth,
 static int wpa_group_setkeysdone(struct wpa_authenticator *wpa_auth,
 				 struct wpa_group *group)
 {
-	wpa_printf(MSG_DEBUG,
-		   "WPA: group state machine entering state SETKEYSDONE (VLAN-ID %d)",
+	hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
+		   "group state machine entering state SETKEYSDONE (VLAN-ID %d)",
 		   group->vlan_id);
 	group->changed = true;
 	group->wpa_group_state = WPA_GROUP_SETKEYSDONE;
@@ -6152,13 +6195,14 @@ static bool wpa_group_sm_changed(struct wpa_state_machine *sm)
 static int wpa_sm_step(struct wpa_state_machine *sm)
 {
 	if (!sm)
-		return 0;
-
+	return 0;
+	
+	void *log_ctx = get_log_context(sm);
 	if (sm->in_step_loop) {
 		/* This should not happen, but if it does, make sure we do not
 		 * end up freeing the state machine too early by exiting the
 		 * recursive call. */
-		wpa_printf(MSG_ERROR, "WPA: wpa_sm_step() called recursively");
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_ERROR, "wpa_sm_step() called recursively");
 		return 0;
 	}
 
@@ -6180,8 +6224,8 @@ static int wpa_sm_step(struct wpa_state_machine *sm)
 	sm->in_step_loop = 0;
 
 	if (sm->pending_deinit) {
-		wpa_printf(MSG_DEBUG,
-			   "WPA: Completing pending STA state machine deinit for "
+		hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
+			   "Completing pending STA state machine deinit for "
 			   MACSTR, MAC2STR(wpa_auth_get_spa(sm)));
 		wpa_free_sta_sm(sm);
 		return 1;
@@ -6518,7 +6562,7 @@ int wpa_auth_pmksa_add(struct wpa_state_machine *sm, const u8 *pmk,
 		pmk_len = PMK_LEN;
 	}
 
-	wpa_hexdump_key(MSG_DEBUG, "RSN: Cache PMK", pmk, pmk_len);
+	wpa_hexdump_key("RSN: Cache PMK", pmk, pmk_len);
 	if (pmksa_cache_auth_add(sm->wpa_auth->pmksa, pmk, pmk_len, NULL,
 				 sm->PTK.kck, sm->PTK.kck_len,
 				 wpa_auth_get_aa(sm),
@@ -6538,7 +6582,7 @@ int wpa_auth_pmksa_add_preauth(struct wpa_authenticator *wpa_auth,
 	if (!wpa_auth)
 		return -1;
 
-	wpa_hexdump_key(MSG_DEBUG, "RSN: Cache PMK from preauth", pmk, len);
+	wpa_hexdump_key("RSN: Cache PMK from preauth", pmk, len);
 	if (pmksa_cache_auth_add(wpa_auth->pmksa, pmk, len, NULL,
 				 NULL, 0,
 				 wpa_auth->addr,
@@ -6561,7 +6605,7 @@ int wpa_auth_pmksa_add_sae(struct wpa_authenticator *wpa_auth, const u8 *addr,
 	if (wpa_auth->conf.disable_pmksa_caching)
 		return -1;
 
-	wpa_hexdump_key(MSG_DEBUG, "RSN: Cache PMK from SAE", pmk, pmk_len);
+	wpa_hexdump_key("RSN: Cache PMK from SAE", pmk, pmk_len);
 	if (!akmp)
 		akmp = WPA_KEY_MGMT_SAE;
 
@@ -6602,7 +6646,7 @@ int wpa_auth_pmksa_add2(struct wpa_authenticator *wpa_auth, const u8 *addr,
 	if (!wpa_auth || wpa_auth->conf.disable_pmksa_caching)
 		return -1;
 
-	wpa_hexdump_key(MSG_DEBUG, "RSN: Cache PMK (3)", pmk, PMK_LEN);
+	wpa_hexdump_key("RSN: Cache PMK (3)", pmk, PMK_LEN);
 	pmksa = wpa_auth->pmksa;
 	aa = wpa_auth->addr;
 #ifdef CONFIG_IEEE80211BE
@@ -6633,7 +6677,7 @@ void wpa_auth_pmksa_remove(struct wpa_authenticator *wpa_auth,
 
 	pmksa = pmksa_cache_auth_get(wpa_auth->pmksa, sta_addr, NULL);
 	if (pmksa) {
-		wpa_printf(MSG_DEBUG, "WPA: Remove PMKSA cache entry for "
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "Remove PMKSA cache entry for "
 			   MACSTR " based on request", MAC2STR(sta_addr));
 		pmksa_cache_free_entry(wpa_auth->pmksa, pmksa);
 	}
@@ -6643,8 +6687,8 @@ void wpa_auth_pmksa_remove(struct wpa_authenticator *wpa_auth,
 		pmksa = pmksa_cache_auth_get(wpa_auth->ml_pmksa,
 					     sta_addr, NULL);
 		if (pmksa) {
-			wpa_printf(MSG_DEBUG,
-				   "WPA: Remove PMKSA cache entry for " MACSTR
+			hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
+				   "Remove PMKSA cache entry for " MACSTR
 				   " based on request (MLD)",
 				   MAC2STR(sta_addr));
 			pmksa_cache_free_entry(wpa_auth->ml_pmksa, pmksa);
@@ -6735,7 +6779,7 @@ int wpa_auth_pmksa_add_entry(struct wpa_authenticator *wpa_auth,
 
 	ret = pmksa_cache_auth_add_entry(wpa_auth->pmksa, entry);
 	if (ret < 0)
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "RSN: Failed to store external PMKSA cache for "
 			   MACSTR, MAC2STR(entry->spa));
 
@@ -6773,7 +6817,7 @@ int wpa_auth_pmksa_get_pmk(struct wpa_authenticator *wpa_auth,
 
 	pmksa = wpa_auth_pmksa_get(wpa_auth, sta_addr, NULL);
 	if (!pmksa) {
-		wpa_printf(MSG_DEBUG, "RSN: Failed to get PMKSA for " MACSTR,
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "RSN: Failed to get PMKSA for " MACSTR,
 			   MAC2STR(sta_addr));
 		return -1;
 	}
@@ -6811,7 +6855,7 @@ static void wpa_group_free(struct wpa_authenticator *wpa_auth,
 {
 	struct wpa_group *prev = wpa_auth->group;
 
-	wpa_printf(MSG_DEBUG, "WPA: Remove group state machine for VLAN-ID %d",
+	hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "Remove group state machine for VLAN-ID %d",
 		   group->vlan_id);
 
 	while (prev) {
@@ -6866,7 +6910,7 @@ wpa_auth_add_group(struct wpa_authenticator *wpa_auth, int vlan_id)
 	if (!wpa_auth || !wpa_auth->group)
 		return NULL;
 
-	wpa_printf(MSG_DEBUG, "WPA: Add group state machine for VLAN-ID %d",
+	hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "Add group state machine for VLAN-ID %d",
 		   vlan_id);
 	group = wpa_group_init(wpa_auth, vlan_id, 0);
 	if (!group)
@@ -6905,8 +6949,8 @@ int wpa_auth_ensure_group(struct wpa_authenticator *wpa_auth, int vlan_id)
 			return -1;
 	}
 
-	wpa_printf(MSG_DEBUG,
-		   "WPA: Ensure group state machine running for VLAN ID %d",
+	hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
+		   "Ensure group state machine running for VLAN ID %d",
 		   vlan_id);
 
 	wpa_group_get(wpa_auth, group);
@@ -6943,13 +6987,13 @@ int wpa_auth_release_group(struct wpa_authenticator *wpa_auth, int vlan_id)
 	if (!group)
 		return -1;
 
-	wpa_printf(MSG_DEBUG,
-		   "WPA: Try stopping group state machine for VLAN ID %d",
+	hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
+		   "Try stopping group state machine for VLAN ID %d",
 		   vlan_id);
 
 	if (group->num_setup_iface <= 0) {
-		wpa_printf(MSG_ERROR,
-			   "WPA: wpa_auth_release_group called more often than wpa_auth_ensure_group for VLAN ID %d, skipping.",
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_ERROR,
+			   "wpa_auth_release_group called more often than wpa_auth_ensure_group for VLAN ID %d, skipping.",
 			   vlan_id);
 		return -1;
 	}
@@ -6959,8 +7003,8 @@ int wpa_auth_release_group(struct wpa_authenticator *wpa_auth, int vlan_id)
 		ret = -1;
 
 	if (group->references > 1) {
-		wpa_printf(MSG_DEBUG,
-			   "WPA: Cannot stop group state machine for VLAN ID %d as references are still hold",
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
+			   "Cannot stop group state machine for VLAN ID %d as references are still hold",
 			   vlan_id);
 		ret = -2;
 	}
@@ -6974,10 +7018,11 @@ int wpa_auth_release_group(struct wpa_authenticator *wpa_auth, int vlan_id)
 int wpa_auth_sta_set_vlan(struct wpa_state_machine *sm, int vlan_id)
 {
 	struct wpa_group *group;
-
+	
 	if (!sm || !sm->wpa_auth)
 		return 0;
-
+	
+	void *log_ctx = get_log_context(sm);
 	group = sm->wpa_auth->group;
 	while (group) {
 		if (group->vlan_id == vlan_id)
@@ -6997,7 +7042,7 @@ int wpa_auth_sta_set_vlan(struct wpa_state_machine *sm, int vlan_id)
 	if (group->wpa_group_state == WPA_GROUP_FATAL_FAILURE)
 		return -1;
 
-	wpa_printf(MSG_DEBUG, "WPA: Moving STA " MACSTR
+	hostapd_logger(log_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "Moving STA " MACSTR
 		   " to use group state machine for VLAN ID %d",
 		   MAC2STR(wpa_auth_get_spa(sm)), vlan_id);
 
@@ -7014,7 +7059,7 @@ void wpa_auth_eapol_key_tx_status(struct wpa_authenticator *wpa_auth,
 {
 	if (!wpa_auth || !sm)
 		return;
-	wpa_printf(MSG_DEBUG, "WPA: EAPOL-Key TX status for STA " MACSTR
+	hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG, "EAPOL-Key TX status for STA " MACSTR
 		   " ack=%d", MAC2STR(wpa_auth_get_spa(sm)), ack);
 	if (sm->pending_1_of_4_timeout && ack) {
 		/*
@@ -7028,8 +7073,8 @@ void wpa_auth_eapol_key_tx_status(struct wpa_authenticator *wpa_auth,
 		 * the station has received the frame.
 		 */
 		int timeout_ms = eapol_key_timeout_subseq;
-		wpa_printf(MSG_DEBUG,
-			   "WPA: Increase initial EAPOL-Key 1/4 timeout by %u ms because of acknowledged frame",
+		hostapd_logger(wpa_auth->cb_ctx, NULL, HOSTAPD_MODULE_WPA, MSG_DEBUG,
+			   "Increase initial EAPOL-Key 1/4 timeout by %u ms because of acknowledged frame",
 			   timeout_ms);
 		eloop_cancel_timeout(wpa_send_eapol_timeout, ELOOP_ALL_CTX, sm);
 		eloop_register_timeout(timeout_ms / 1000,
@@ -7265,6 +7310,8 @@ int wpa_auth_resend_m3(struct wpa_state_machine *sm,
 	u8 *wpa_ie;
 	int wpa_ie_len, secure, gtkidx, encr = 0;
 	u8 hdr[2];
+	void *log_ctx = get_log_context(sm);
+	const u8 *addr = wpa_auth_get_spa(sm);
 
 	/* Send EAPOL(1, 1, 1, Pair, P, RSC, ANonce, MIC(PTK), RSNIE, [MDIE],
 	   GTK[GN], IGTK, [BIGTK], [FTIE], [TIE * 2])
@@ -7286,7 +7333,7 @@ int wpa_auth_resend_m3(struct wpa_state_machine *sm,
 			wpa_ie = wpa_ie + wpa_ie[1] + 2;
 		wpa_ie_len = wpa_ie[1] + 2;
 	}
-	wpa_auth_logger(sm->wpa_auth, wpa_auth_get_spa(sm), LOGGER_DEBUG,
+	hostapd_logger(log_ctx, addr, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			"sending 3/4 msg of 4-Way Handshake (TESTING)");
 	if (sm->wpa == WPA_VERSION_WPA2) {
 		/* WPA2 send GTK in the 4-way handshake */
@@ -7311,8 +7358,7 @@ int wpa_auth_resend_m3(struct wpa_state_machine *sm,
 			 * by setting the Secure bit here even in the case of
 			 * WPA if the supplicant used it first.
 			 */
-			wpa_auth_logger(sm->wpa_auth, wpa_auth_get_spa(sm),
-					LOGGER_DEBUG,
+			hostapd_logger(log_ctx, addr, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 					"STA used Secure bit in WPA msg 2/4 - set Secure for 3/4 as workaround");
 			secure = 1;
 		}
@@ -7346,7 +7392,7 @@ int wpa_auth_resend_m3(struct wpa_state_machine *sm,
 		elen = pos - kde;
 		res = wpa_insert_pmkid(kde, &elen, sm->pmk_r1_name, true);
 		if (res < 0) {
-			wpa_printf(MSG_ERROR,
+			hostapd_logger(log_ctx, addr, HOSTAPD_MODULE_WPA, MSG_ERROR,
 				   "FT: Failed to insert PMKR1Name into RSN IE in EAPOL-Key data");
 			os_free(kde);
 			return -1;
@@ -7398,7 +7444,7 @@ int wpa_auth_resend_m3(struct wpa_state_machine *sm,
 					     NULL, 0, 0);
 		}
 		if (res < 0) {
-			wpa_printf(MSG_ERROR,
+			hostapd_logger(log_ctx, addr, HOSTAPD_MODULE_WPA, MSG_ERROR,
 				   "FT: Failed to insert FTIE into EAPOL-Key Key Data");
 			os_free(kde);
 			return -1;
@@ -7558,15 +7604,18 @@ void wpa_auth_set_ocv_override_freq(struct wpa_authenticator *wpa_auth,
 
 void wpa_auth_sta_radius_psk_resp(struct wpa_state_machine *sm, bool success)
 {
+	void *log_ctx = get_log_context(sm);
+	const u8 *addr = wpa_auth_get_spa(sm);
+
 	if (!sm->waiting_radius_psk) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(log_ctx, addr, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "Ignore RADIUS PSK response for " MACSTR
 			   " that did not wait one",
 			   MAC2STR(sm->addr));
 		return;
 	}
 
-	wpa_printf(MSG_DEBUG, "RADIUS PSK response for " MACSTR " (%s)",
+	hostapd_logger(log_ctx, addr, HOSTAPD_MODULE_WPA, MSG_DEBUG, "RADIUS PSK response for " MACSTR " (%s)",
 		   MAC2STR(sm->addr), success ? "success" : "fail");
 	sm->waiting_radius_psk = 0;
 
@@ -7590,10 +7639,13 @@ void wpa_auth_set_ml_info(struct wpa_state_machine *sm,
 	if (!info)
 		return;
 
+	void *log_ctx = get_log_context(sm);
+	const u8 *addr = wpa_auth_get_spa(sm);
+
 	os_memset(sm->mld_links, 0, sizeof(sm->mld_links));
 	sm->n_mld_affiliated_links = 0;
 
-	wpa_auth_logger(sm->wpa_auth, wpa_auth_get_spa(sm), LOGGER_DEBUG,
+	hostapd_logger(log_ctx, addr, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			"MLD: Initialization");
 
 	os_memcpy(sm->peer_mld_addr, info->common_info.mld_addr, ETH_ALEN);
@@ -7612,7 +7664,7 @@ void wpa_auth_set_ml_info(struct wpa_state_machine *sm,
 
 		os_memcpy(sm_link->peer_addr, link->peer_addr, ETH_ALEN);
 
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(log_ctx, addr, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "WPA_AUTH: MLD: id=%u, peer=" MACSTR,
 			   link_id,
 			   MAC2STR(sm_link->peer_addr));
@@ -7632,7 +7684,7 @@ void wpa_auth_set_ml_info(struct wpa_state_machine *sm,
 		}
 
 		if (!sm_link->wpa_auth)
-			wpa_printf(MSG_ERROR,
+			hostapd_logger(log_ctx, addr, HOSTAPD_MODULE_WPA, MSG_ERROR,
 				   "Unable to find authenticator object for ML STA "
 				   MACSTR " on link id %d",
 				   MAC2STR(sm->wpa_auth->mld_addr),
@@ -7649,19 +7701,22 @@ bool wpa_auth_sm_known_sta_identification(struct wpa_state_machine *sm,
 	size_t exp_mic_len;
 	u8 exp_mic[WPA_EAPOL_KEY_MIC_MAX_LEN];
 	int ver;
-
+	
 	if (!sm)
-		return false;
+	return false;
+
+	void *log_ctx = get_log_context(sm);
+	const u8 *addr = wpa_auth_get_spa(sm);
 
 	if (!sm->PTK_valid || !mic_len || sm->PTK.kck_len == 0) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(log_ctx, addr, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "RSN: No KCK to verify Known STA Identification");
 		return false;
 	}
 
 	exp_mic_len = wpa_mic_len(sm->wpa_key_mgmt, sm->pmk_len);
 	if (mic_len != exp_mic_len) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(log_ctx, addr, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "RSN: MIC length mismatch in Known STA Identification (received %zu, expected %zu)",
 			   mic_len, exp_mic_len);
 		return false;
@@ -7679,7 +7734,7 @@ bool wpa_auth_sm_known_sta_identification(struct wpa_state_machine *sm,
 	if (wpa_eapol_key_mic(sm->PTK.kck, sm->PTK.kck_len, sm->wpa_key_mgmt,
 			      ver, timestamp, 8, exp_mic) ||
 	    os_memcmp_const(mic, exp_mic, exp_mic_len) != 0) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(log_ctx, addr, HOSTAPD_MODULE_WPA, MSG_DEBUG,
 			   "RSN: Invalid MIC in Known STA Identification");
 		return false;
 	}

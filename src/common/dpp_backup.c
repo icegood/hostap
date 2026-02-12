@@ -274,7 +274,7 @@ dpp_build_pw_recipient_info(struct dpp_authentication *auth, size_t hash_len,
 	salt = wpabuf_alloc(64);
 	if (!salt || os_get_random(wpabuf_put(salt, 64), 64) < 0)
 		goto fail;
-	wpa_hexdump_buf(MSG_DEBUG, "DPP: PBKDF2 salt", salt);
+	wpa_hexdump_buf("DPP: PBKDF2 salt", salt);
 
 	key_len = auth->curve->hash_len;
 	/* password = HKDF-Expand(bk, "Enveloped Data Password", length) */
@@ -282,14 +282,14 @@ dpp_build_pw_recipient_info(struct dpp_authentication *auth, size_t hash_len,
 			      "Enveloped Data Password", key, key_len);
 	if (res < 0)
 		goto fail;
-	wpa_hexdump_key(MSG_DEBUG, "DPP: PBKDF2 key", key, key_len);
+	wpa_hexdump_key("DPP: PBKDF2 key", key, key_len);
 
 	if (dpp_pbkdf2(hash_len, key, key_len, wpabuf_head(salt), 64, 1000,
 		       kek, hash_len)) {
 		wpa_printf(MSG_DEBUG, "DPP: PBKDF2 failed");
 		goto fail;
 	}
-	wpa_hexdump_key(MSG_DEBUG, "DPP: key-encryption key from PBKDF2",
+	wpa_hexdump_key("DPP: key-encryption key from PBKDF2",
 			kek, hash_len);
 
 	enc_key = wpabuf_alloc(hash_len + AES_BLOCK_SIZE);
@@ -298,7 +298,7 @@ dpp_build_pw_recipient_info(struct dpp_authentication *auth, size_t hash_len,
 			    wpabuf_len(cont_enc_key), 0, NULL, NULL,
 			    wpabuf_put(enc_key, hash_len + AES_BLOCK_SIZE)) < 0)
 		goto fail;
-	wpa_hexdump_buf(MSG_DEBUG, "DPP: encryptedKey", enc_key);
+	wpa_hexdump_buf("DPP: encryptedKey", enc_key);
 
 	/*
 	 * PasswordRecipientInfo ::= SEQUENCE {
@@ -396,7 +396,7 @@ dpp_build_enc_cont_info(struct dpp_authentication *auth, size_t hash_len,
 	if (!key_pkg || !enc_alg)
 		goto fail;
 
-	wpa_hexdump_buf_key(MSG_MSGDUMP, "DPP: DPPAsymmetricKeyPackage",
+	wpa_hexdump_buf_key("DPP: DPPAsymmetricKeyPackage",
 			    key_pkg);
 
 	enc_cont_len = wpabuf_len(key_pkg) + AES_BLOCK_SIZE;
@@ -442,7 +442,7 @@ static struct wpabuf * dpp_gen_random(size_t len)
 		wpabuf_free(key);
 		key = NULL;
 	}
-	wpa_hexdump_buf_key(MSG_DEBUG, "DPP: content-encryption key", key);
+	wpa_hexdump_buf_key("DPP: content-encryption key", key);
 	return key;
 }
 
@@ -508,7 +508,7 @@ struct wpabuf * dpp_build_enveloped_data(struct dpp_authentication *auth)
 	asn1_put_sequence(env, enc_cont_info);
 
 	env = asn1_encaps(env, ASN1_CLASS_UNIVERSAL, ASN1_TAG_SEQUENCE);
-	wpa_hexdump_buf(MSG_MSGDUMP, "DPP: DPPEnvelopedData", env);
+	wpa_hexdump_buf("DPP: DPPEnvelopedData", env);
 out:
 	wpabuf_clear_free(cont_enc_key);
 	wpabuf_clear_free(recipient_info);
@@ -544,7 +544,7 @@ static int dpp_parse_recipient_infos(const u8 *pos, size_t len,
 	const u8 *params;
 	size_t params_len;
 
-	wpa_hexdump(MSG_MSGDUMP, "DPP: RecipientInfos", pos, len);
+	wpa_hexdump("DPP: RecipientInfos", pos, len);
 
 	/*
 	 * RecipientInfo ::= CHOICE {
@@ -562,7 +562,7 @@ static int dpp_parse_recipient_infos(const u8 *pos, size_t len,
 		asn1_unexpected(&hdr, "DPP: Expected CHOICE [3] (pwri)");
 		return -1;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "DPP: PasswordRecipientInfo",
+	wpa_hexdump("DPP: PasswordRecipientInfo",
 		    hdr.payload, hdr.length);
 	pos = hdr.payload;
 	end = pos + hdr.length;
@@ -589,7 +589,7 @@ static int dpp_parse_recipient_infos(const u8 *pos, size_t len,
 		return -1;
 	}
 
-	wpa_hexdump(MSG_MSGDUMP, "DPP: Remaining PasswordRecipientInfo after version",
+	wpa_hexdump("DPP: Remaining PasswordRecipientInfo after version",
 		    pos, end - pos);
 
 	if (asn1_get_next(pos, end - pos, &hdr) < 0 || !hdr.constructed ||
@@ -639,7 +639,7 @@ static int dpp_parse_recipient_infos(const u8 *pos, size_t len,
 				"DPP: Expected OCTETSTRING (salt.specified)");
 		return -1;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "DPP: salt.specified",
+	wpa_hexdump("DPP: salt.specified",
 		    hdr.payload, hdr.length);
 	if (hdr.length != 64) {
 		wpa_printf(MSG_DEBUG, "DPP: Unexpected salt length %u",
@@ -717,7 +717,7 @@ static int dpp_parse_recipient_infos(const u8 *pos, size_t len,
 				"DPP: Expected OCTETSTRING (pwri.encryptedKey)");
 		return -1;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "DPP: pwri.encryptedKey",
+	wpa_hexdump("DPP: pwri.encryptedKey",
 		    hdr.payload, hdr.length);
 	data->enc_key = hdr.payload;
 	data->enc_key_len = hdr.length;
@@ -740,10 +740,10 @@ static int dpp_parse_encrypted_content_info(const u8 *pos, const u8 *end,
 	 */
 	if (asn1_get_sequence(pos, end - pos, &hdr, &pos) < 0)
 		return -1;
-	wpa_hexdump(MSG_MSGDUMP, "DPP: EncryptedContentInfo",
+	wpa_hexdump("DPP: EncryptedContentInfo",
 		    hdr.payload, hdr.length);
 	if (pos < end) {
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "DPP: Unexpected extra data after EncryptedContentInfo",
 			    pos, end - pos);
 		return -1;
@@ -789,7 +789,7 @@ static int dpp_parse_encrypted_content_info(const u8 *pos, const u8 *end,
 				"DPP: Expected [0] IMPLICIT (EncryptedContent)");
 		return -1;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "DPP: EncryptedContent",
+	wpa_hexdump("DPP: EncryptedContent",
 		    hdr.payload, hdr.length);
 	data->enc_cont = hdr.payload;
 	data->enc_cont_len = hdr.length;
@@ -828,7 +828,7 @@ static int dpp_parse_enveloped_data(const u8 *env_data, size_t env_data_len,
 		return -1;
 	pos = hdr.payload;
 	if (end < env_data + env_data_len) {
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "DPP: Unexpected extra data after DPPEnvelopedData",
 			    end, env_data + env_data_len - end);
 		return -1;
@@ -866,7 +866,7 @@ dpp_parse_one_asymmetric_key(const u8 *buf, size_t len)
 	char txt[80];
 	struct dpp_asymmetric_key *key;
 
-	wpa_hexdump_key(MSG_MSGDUMP, "DPP: OneAsymmetricKey", buf, len);
+	wpa_hexdump_key("DPP: OneAsymmetricKey", buf, len);
 
 	key = os_zalloc(sizeof(*key));
 	if (!key)
@@ -908,7 +908,7 @@ dpp_parse_one_asymmetric_key(const u8 *buf, size_t len)
 			   txt);
 		goto fail;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "DPP: PrivateKeyAlgorithmIdentifier params",
+	wpa_hexdump("DPP: PrivateKeyAlgorithmIdentifier params",
 		    params, params_len);
 	/*
 	 * ECParameters ::= CHOICE {
@@ -936,7 +936,7 @@ dpp_parse_one_asymmetric_key(const u8 *buf, size_t len)
 				"DPP: Expected OCTETSTRING (PrivateKey)");
 		goto fail;
 	}
-	wpa_hexdump_key(MSG_MSGDUMP, "DPP: PrivateKey",
+	wpa_hexdump_key("DPP: PrivateKey",
 			hdr.payload, hdr.length);
 	pos = hdr.payload + hdr.length;
 	key->csign = crypto_ec_key_parse_priv(hdr.payload, hdr.length);
@@ -955,10 +955,10 @@ dpp_parse_one_asymmetric_key(const u8 *buf, size_t len)
 		asn1_unexpected(&hdr, "DPP: Expected [0] Attributes");
 		goto fail;
 	}
-	wpa_hexdump_key(MSG_MSGDUMP, "DPP: Attributes",
+	wpa_hexdump_key("DPP: Attributes",
 			hdr.payload, hdr.length);
 	if (hdr.payload + hdr.length < end) {
-		wpa_hexdump_key(MSG_MSGDUMP,
+		wpa_hexdump_key(
 				"DPP: Ignore additional data at the end of OneAsymmetricKey",
 				hdr.payload + hdr.length,
 				end - (hdr.payload + hdr.length));
@@ -971,7 +971,7 @@ dpp_parse_one_asymmetric_key(const u8 *buf, size_t len)
 		goto fail;
 	}
 	if (hdr.payload + hdr.length < end) {
-		wpa_hexdump_key(MSG_MSGDUMP,
+		wpa_hexdump_key(
 				"DPP: Ignore additional data at the end of OneAsymmetricKey (after SET)",
 				hdr.payload + hdr.length,
 				end - (hdr.payload + hdr.length));
@@ -997,7 +997,7 @@ dpp_parse_one_asymmetric_key(const u8 *buf, size_t len)
 	if (asn1_get_sequence(pos, end - pos, &hdr, &pos) < 0)
 		goto fail;
 	if (pos < end) {
-		wpa_hexdump_key(MSG_MSGDUMP,
+		wpa_hexdump_key(
 				"DPP: Ignore additional data at the end of ATTRIBUTE",
 				pos, end - pos);
 	}
@@ -1027,12 +1027,12 @@ dpp_parse_one_asymmetric_key(const u8 *buf, size_t len)
 	 *    connectorTemplate		UTF8String OPTIONAL}
 	 */
 
-	wpa_hexdump_key(MSG_MSGDUMP, "DPP: DPPConfigurationParameters",
+	wpa_hexdump_key("DPP: DPPConfigurationParameters",
 			pos, end - pos);
 	if (asn1_get_sequence(pos, end - pos, &hdr, &pos) < 0)
 		goto fail;
 	if (pos < end) {
-		wpa_hexdump_key(MSG_MSGDUMP,
+		wpa_hexdump_key(
 				"DPP: Ignore additional data after DPPConfigurationParameters",
 				pos, end - pos);
 	}
@@ -1048,7 +1048,7 @@ dpp_parse_one_asymmetric_key(const u8 *buf, size_t len)
 		asn1_unexpected(&hdr, "DPP: Expected OCTETSTRING (PrivateKey)");
 		goto fail;
 	}
-	wpa_hexdump_key(MSG_MSGDUMP, "DPP: privacyProtectionKey",
+	wpa_hexdump_key("DPP: privacyProtectionKey",
 			hdr.payload, hdr.length);
 	pos = hdr.payload + hdr.length;
 	key->pp_key = crypto_ec_key_parse_priv(hdr.payload, hdr.length);
@@ -1064,7 +1064,7 @@ dpp_parse_one_asymmetric_key(const u8 *buf, size_t len)
 				"DPP: Expected UTF8STRING (configurationTemplate)");
 		goto fail;
 	}
-	wpa_hexdump_ascii_key(MSG_MSGDUMP, "DPP: configurationTemplate",
+	wpa_hexdump_ascii_key("DPP: configurationTemplate",
 			      hdr.payload, hdr.length);
 	key->config_template = os_zalloc(hdr.length + 1);
 	if (!key->config_template)
@@ -1080,7 +1080,7 @@ dpp_parse_one_asymmetric_key(const u8 *buf, size_t len)
 					"DPP: Expected UTF8STRING (connectorTemplate)");
 			goto fail;
 		}
-		wpa_hexdump_ascii_key(MSG_MSGDUMP, "DPP: connectorTemplate",
+		wpa_hexdump_ascii_key("DPP: connectorTemplate",
 				      hdr.payload, hdr.length);
 		key->connector_template = os_zalloc(hdr.length + 1);
 		if (!key->connector_template)
@@ -1103,7 +1103,7 @@ dpp_parse_dpp_asymmetric_key_package(const u8 *key_pkg, size_t key_pkg_len)
 	const u8 *pos = key_pkg, *end = key_pkg + key_pkg_len;
 	struct dpp_asymmetric_key *first = NULL, *last = NULL, *key;
 
-	wpa_hexdump_key(MSG_MSGDUMP, "DPP: DPPAsymmetricKeyPackage",
+	wpa_hexdump_key("DPP: DPPAsymmetricKeyPackage",
 			key_pkg, key_pkg_len);
 
 	/*
@@ -1144,7 +1144,7 @@ int dpp_conf_resp_env_data(struct dpp_authentication *auth,
 	struct dpp_enveloped_data data;
 	struct dpp_asymmetric_key *keys;
 
-	wpa_hexdump(MSG_DEBUG, "DPP: DPPEnvelopedData", env_data, env_data_len);
+	wpa_hexdump("DPP: DPPEnvelopedData", env_data, env_data_len);
 
 	if (dpp_parse_enveloped_data(env_data, env_data_len, &data) < 0)
 		return -1;
@@ -1155,14 +1155,14 @@ int dpp_conf_resp_env_data(struct dpp_authentication *auth,
 			      "Enveloped Data Password", key, key_len);
 	if (res < 0)
 		return -1;
-	wpa_hexdump_key(MSG_DEBUG, "DPP: PBKDF2 key", key, key_len);
+	wpa_hexdump_key("DPP: PBKDF2 key", key, key_len);
 
 	if (dpp_pbkdf2(data.prf_hash_len, key, key_len, data.salt, 64, 1000,
 		       kek, data.pbkdf2_key_len)) {
 		wpa_printf(MSG_DEBUG, "DPP: PBKDF2 failed");
 		return -1;
 	}
-	wpa_hexdump_key(MSG_DEBUG, "DPP: key-encryption key from PBKDF2",
+	wpa_hexdump_key("DPP: key-encryption key from PBKDF2",
 			kek, data.pbkdf2_key_len);
 
 	if (data.enc_key_len < AES_BLOCK_SIZE ||
@@ -1180,7 +1180,7 @@ int dpp_conf_resp_env_data(struct dpp_authentication *auth,
 		return -1;
 	}
 	cont_encr_key_len = data.enc_key_len - AES_BLOCK_SIZE;
-	wpa_hexdump_key(MSG_DEBUG, "DPP: content-encryption key",
+	wpa_hexdump_key("DPP: content-encryption key",
 			cont_encr_key, cont_encr_key_len);
 
 	if (data.enc_cont_len < AES_BLOCK_SIZE)

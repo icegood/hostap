@@ -263,11 +263,11 @@ static int try_pmk(struct wlantest *wt, struct wlantest_bss *bss,
 		 */
 		add_note(wt, MSG_DEBUG, "Derived PTK during rekeying");
 		os_memcpy(&sta->tptk, &ptk, sizeof(ptk));
-		wpa_hexdump(MSG_DEBUG, "TPTK:KCK",
+		wpa_hexdump("TPTK:KCK",
 			    sta->tptk.kck, sta->tptk.kck_len);
-		wpa_hexdump(MSG_DEBUG, "TPTK:KEK",
+		wpa_hexdump("TPTK:KEK",
 			    sta->tptk.kek, sta->tptk.kek_len);
-		wpa_hexdump(MSG_DEBUG, "TPTK:TK",
+		wpa_hexdump("TPTK:TK",
 			    sta->tptk.tk, sta->tptk.tk_len);
 		sta->tptk_set = 1;
 		return 0;
@@ -314,11 +314,11 @@ static void derive_ptk(struct wlantest *wt, struct wlantest_bss *bss,
 			ptk->ptk_len = 32 +
 				wpa_cipher_key_len(sta->pairwise_cipher);
 			os_memcpy(&sta->ptk, &ptk->ptk, sizeof(ptk->ptk));
-			wpa_hexdump(MSG_DEBUG, "PTK:KCK",
+			wpa_hexdump("PTK:KCK",
 				    sta->ptk.kck, sta->ptk.kck_len);
-			wpa_hexdump(MSG_DEBUG, "PTK:KEK",
+			wpa_hexdump("PTK:KEK",
 				    sta->ptk.kek, sta->ptk.kek_len);
-			wpa_hexdump(MSG_DEBUG, "PTK:TK",
+			wpa_hexdump("PTK:TK",
 				    sta->ptk.tk, sta->ptk.tk_len);
 			sta->ptk_set = 1;
 			os_memset(sta->rsc_tods, 0, sizeof(sta->rsc_tods));
@@ -465,16 +465,16 @@ static void rx_data_eapol_key_2_of_4(struct wlantest *wt, const u8 *dst,
 	add_note(wt, MSG_DEBUG, "Valid MIC found in EAPOL-Key 2/4");
 
 	if (ie.wpa_ie) {
-		wpa_hexdump(MSG_MSGDUMP, "EAPOL-Key Key Data - WPA IE",
+		wpa_hexdump("EAPOL-Key Key Data - WPA IE",
 			    ie.wpa_ie, ie.wpa_ie_len);
 		if (os_memcmp(ie.wpa_ie, sta->rsnie, ie.wpa_ie_len) != 0) {
 			add_note(wt, MSG_INFO,
 				 "Mismatch in WPA IE between EAPOL-Key 2/4 "
 				 "and (Re)Association Request from " MACSTR,
 				 MAC2STR(sta->addr));
-			wpa_hexdump(MSG_INFO, "WPA IE in EAPOL-Key",
+			wpa_hexdump("WPA IE in EAPOL-Key",
 				    ie.wpa_ie, ie.wpa_ie_len);
-			wpa_hexdump(MSG_INFO, "WPA IE in (Re)Association "
+			wpa_hexdump("WPA IE in (Re)Association "
 				    "Request",
 				    sta->rsnie,
 				    sta->rsnie[0] ? 2 + sta->rsnie[1] : 0);
@@ -482,16 +482,16 @@ static void rx_data_eapol_key_2_of_4(struct wlantest *wt, const u8 *dst,
 	}
 
 	if (ie.rsn_ie) {
-		wpa_hexdump(MSG_MSGDUMP, "EAPOL-Key Key Data - RSN IE",
+		wpa_hexdump("EAPOL-Key Key Data - RSN IE",
 			    ie.rsn_ie, ie.rsn_ie_len);
 		if (os_memcmp(ie.rsn_ie, sta->rsnie, ie.rsn_ie_len) != 0) {
 			add_note(wt, MSG_INFO,
 				 "Mismatch in RSN IE between EAPOL-Key 2/4 "
 				 "and (Re)Association Request from " MACSTR,
 				 MAC2STR(sta->addr));
-			wpa_hexdump(MSG_INFO, "RSN IE in EAPOL-Key",
+			wpa_hexdump("RSN IE in EAPOL-Key",
 				    ie.rsn_ie, ie.rsn_ie_len);
-			wpa_hexdump(MSG_INFO, "RSN IE in (Re)Association "
+			wpa_hexdump("RSN IE in (Re)Association "
 				    "Request",
 				    sta->rsnie,
 				    sta->rsnie[0] ? 2 + sta->rsnie[1] : 0);
@@ -632,7 +632,7 @@ static void learn_kde_keys_mlo(struct wlantest *wt, struct wlantest_bss *bss,
 				add_note(wt, MSG_INFO,
 					 "MLO GTK KDE: Reserved field set");
 			}
-			wpa_hexdump(MSG_DEBUG, "GTK", key, key_len);
+			wpa_hexdump("GTK", key, key_len);
 			bss->gtk_len[key_id] = key_len;
 			if (sta)
 				sta->gtk_len = key_len;
@@ -648,7 +648,7 @@ static void learn_kde_keys_mlo(struct wlantest *wt, struct wlantest_bss *bss,
 			bss->gtk_idx = key_id;
 			if (sta)
 				sta->gtk_idx = key_id;
-			wpa_hexdump(MSG_DEBUG, "RSC", bss->rsc[key_id], 6);
+			wpa_hexdump("RSC", bss->rsc[key_id], 6);
 		} else {
 			add_note(wt, MSG_INFO,
 				 "Invalid MLO GTK KDE key length %zu",
@@ -668,8 +668,8 @@ static void learn_kde_keys_mlo(struct wlantest *wt, struct wlantest_bss *bss,
 				add_note(wt, MSG_INFO,
 					 "MLO IGTK KDE: Reserved field set");
 			}
-			wpa_hexdump(MSG_DEBUG, "IGTK", key, key_len);
-			wpa_hexdump(MSG_DEBUG, "IPN", pn, 6);
+			wpa_hexdump("IGTK", key, key_len);
+			wpa_hexdump("IPN", pn, 6);
 			bss->igtk_len[key_id] = key_len;
 			os_memcpy(bss->igtk[key_id], key, key_len);
 			bss->ipn[key_id] = WPA_GET_LE48(pn);
@@ -694,8 +694,8 @@ static void learn_kde_keys_mlo(struct wlantest *wt, struct wlantest_bss *bss,
 				add_note(wt, MSG_INFO,
 					 "MLO BIGTK KDE: Reserved field set");
 			}
-			wpa_hexdump(MSG_DEBUG, "BIGTK", key, key_len);
-			wpa_hexdump(MSG_DEBUG, "BIPN", pn, 6);
+			wpa_hexdump("BIGTK", key, key_len);
+			wpa_hexdump("BIPN", pn, 6);
 			bss->igtk_len[key_id] = key_len;
 			os_memcpy(bss->igtk[key_id], key, key_len);
 			bss->ipn[key_id] = WPA_GET_LE48(pn);
@@ -722,12 +722,12 @@ static void learn_kde_keys(struct wlantest *wt, struct wlantest_bss *bss,
 	}
 
 	if (ie.wpa_ie) {
-		wpa_hexdump(MSG_MSGDUMP, "EAPOL-Key Key Data - WPA IE",
+		wpa_hexdump("EAPOL-Key Key Data - WPA IE",
 			    ie.wpa_ie, ie.wpa_ie_len);
 	}
 
 	if (ie.rsn_ie) {
-		wpa_hexdump(MSG_MSGDUMP, "EAPOL-Key Key Data - RSN IE",
+		wpa_hexdump("EAPOL-Key Key Data - RSN IE",
 			    ie.rsn_ie, ie.rsn_ie_len);
 	}
 
@@ -735,7 +735,7 @@ static void learn_kde_keys(struct wlantest *wt, struct wlantest_bss *bss,
 		add_note(wt, MSG_DEBUG, "KeyID %u", ie.key_id[0]);
 
 	if (ie.gtk) {
-		wpa_hexdump(MSG_MSGDUMP, "EAPOL-Key Key Data - GTK KDE",
+		wpa_hexdump("EAPOL-Key Key Data - GTK KDE",
 			    ie.gtk, ie.gtk_len);
 		if (ie.gtk_len >= 2 && ie.gtk_len <= 2 + 32) {
 			int id;
@@ -747,7 +747,7 @@ static void learn_kde_keys(struct wlantest *wt, struct wlantest_bss *bss,
 					 "GTK KDE: Reserved field set: "
 					 "%02x %02x", ie.gtk[0], ie.gtk[1]);
 			}
-			wpa_hexdump(MSG_DEBUG, "GTK", ie.gtk + 2,
+			wpa_hexdump("GTK", ie.gtk + 2,
 				    ie.gtk_len - 2);
 			bss->gtk_len[id] = ie.gtk_len - 2;
 			sta->gtk_len = ie.gtk_len - 2;
@@ -761,7 +761,7 @@ static void learn_kde_keys(struct wlantest *wt, struct wlantest_bss *bss,
 			bss->rsc[id][5] = rsc[0];
 			bss->gtk_idx = id;
 			sta->gtk_idx = id;
-			wpa_hexdump(MSG_DEBUG, "RSC", bss->rsc[id], 6);
+			wpa_hexdump("RSC", bss->rsc[id], 6);
 		} else {
 			add_note(wt, MSG_INFO, "Invalid GTK KDE length %u",
 				 (unsigned) ie.gtk_len);
@@ -769,7 +769,7 @@ static void learn_kde_keys(struct wlantest *wt, struct wlantest_bss *bss,
 	}
 
 	if (ie.igtk) {
-		wpa_hexdump(MSG_MSGDUMP, "EAPOL-Key Key Data - IGTK KDE",
+		wpa_hexdump("EAPOL-Key Key Data - IGTK KDE",
 			    ie.igtk, ie.igtk_len);
 		if (ie.igtk_len == 24) {
 			u16 id;
@@ -780,8 +780,8 @@ static void learn_kde_keys(struct wlantest *wt, struct wlantest_bss *bss,
 			} else {
 				const u8 *ipn;
 				add_note(wt, MSG_DEBUG, "IGTK KeyID %u", id);
-				wpa_hexdump(MSG_DEBUG, "IPN", ie.igtk + 2, 6);
-				wpa_hexdump(MSG_DEBUG, "IGTK", ie.igtk + 8,
+				wpa_hexdump("IPN", ie.igtk + 2, 6);
+				wpa_hexdump("IGTK", ie.igtk + 8,
 					    16);
 				os_memcpy(bss->igtk[id], ie.igtk + 8, 16);
 				bss->igtk_len[id] = 16;
@@ -798,8 +798,8 @@ static void learn_kde_keys(struct wlantest *wt, struct wlantest_bss *bss,
 			} else {
 				const u8 *ipn;
 				add_note(wt, MSG_DEBUG, "IGTK KeyID %u", id);
-				wpa_hexdump(MSG_DEBUG, "IPN", ie.igtk + 2, 6);
-				wpa_hexdump(MSG_DEBUG, "IGTK", ie.igtk + 8,
+				wpa_hexdump("IPN", ie.igtk + 2, 6);
+				wpa_hexdump("IGTK", ie.igtk + 8,
 					    32);
 				os_memcpy(bss->igtk[id], ie.igtk + 8, 32);
 				bss->igtk_len[id] = 32;
@@ -814,7 +814,7 @@ static void learn_kde_keys(struct wlantest *wt, struct wlantest_bss *bss,
 	}
 
 	if (ie.bigtk) {
-		wpa_hexdump(MSG_MSGDUMP, "EAPOL-Key Key Data - BIGTK KDE",
+		wpa_hexdump("EAPOL-Key Key Data - BIGTK KDE",
 			    ie.bigtk, ie.bigtk_len);
 		if (ie.bigtk_len == 24) {
 			u16 id;
@@ -827,8 +827,8 @@ static void learn_kde_keys(struct wlantest *wt, struct wlantest_bss *bss,
 				const u8 *ipn;
 
 				add_note(wt, MSG_DEBUG, "BIGTK KeyID %u", id);
-				wpa_hexdump(MSG_DEBUG, "BIPN", ie.bigtk + 2, 6);
-				wpa_hexdump(MSG_DEBUG, "BIGTK", ie.bigtk + 8,
+				wpa_hexdump("BIPN", ie.bigtk + 2, 6);
+				wpa_hexdump("BIGTK", ie.bigtk + 8,
 					    16);
 				os_memcpy(bss->igtk[id], ie.bigtk + 8, 16);
 				bss->igtk_len[id] = 16;
@@ -847,8 +847,8 @@ static void learn_kde_keys(struct wlantest *wt, struct wlantest_bss *bss,
 				const u8 *ipn;
 
 				add_note(wt, MSG_DEBUG, "BIGTK KeyID %u", id);
-				wpa_hexdump(MSG_DEBUG, "BIPN", ie.bigtk + 2, 6);
-				wpa_hexdump(MSG_DEBUG, "BIGTK", ie.bigtk + 8,
+				wpa_hexdump("BIPN", ie.bigtk + 2, 6);
+				wpa_hexdump("BIGTK", ie.bigtk + 8,
 					    32);
 				os_memcpy(bss->igtk[id], ie.bigtk + 8, 32);
 				bss->igtk_len[id] = 32;
@@ -992,7 +992,7 @@ static void rx_data_eapol_key_3_of_4(struct wlantest *wt, const u8 *dst,
 			return;
 		}
 		decrypted = decrypted_buf;
-		wpa_hexdump(MSG_DEBUG, "Decrypted EAPOL-Key Key Data",
+		wpa_hexdump("Decrypted EAPOL-Key Key Data",
 			    decrypted, decrypted_len);
 	}
 	if ((wt->write_pcap_dumper || wt->pcapng) && decrypted != key_data) {
@@ -1065,9 +1065,9 @@ static void rx_data_eapol_key_3_of_4(struct wlantest *wt, const u8 *dst,
 			 "Mismatch in WPA IE between EAPOL-Key 3/4 and "
 			 "Beacon/Probe Response from " MACSTR,
 			 MAC2STR(bss->bssid));
-		wpa_hexdump(MSG_INFO, "WPA IE in EAPOL-Key",
+		wpa_hexdump("WPA IE in EAPOL-Key",
 			    ie.wpa_ie, ie.wpa_ie_len);
-		wpa_hexdump(MSG_INFO, "WPA IE in Beacon/Probe "
+		wpa_hexdump("WPA IE in Beacon/Probe "
 			    "Response",
 			    bss->wpaie,
 			    bss->wpaie[0] ? 2 + bss->wpaie[1] : 0);
@@ -1110,9 +1110,9 @@ static void rx_data_eapol_key_3_of_4(struct wlantest *wt, const u8 *dst,
 		add_note(wt, MSG_INFO, "Mismatch in RSN IE between EAPOL-Key "
 			 "3/4 and Beacon/Probe Response from " MACSTR,
 			 MAC2STR(bss->bssid));
-		wpa_hexdump(MSG_INFO, "RSN IE in EAPOL-Key",
+		wpa_hexdump("RSN IE in EAPOL-Key",
 			    rsne, rsne_len);
-		wpa_hexdump(MSG_INFO, "RSN IE in Beacon/Probe Response",
+		wpa_hexdump("RSN IE in Beacon/Probe Response",
 			    bss->rsnie,
 			    bss->rsnie[0] ? 2 + bss->rsnie[1] : 0);
 	}
@@ -1268,7 +1268,7 @@ static void rx_data_eapol_key_1_of_2(struct wlantest *wt, const u8 *dst,
 		add_note(wt, MSG_INFO, "Failed to decrypt EAPOL-Key Key Data");
 		return;
 	}
-	wpa_hexdump(MSG_DEBUG, "Decrypted EAPOL-Key Key Data",
+	wpa_hexdump("Decrypted EAPOL-Key Key Data",
 		    decrypted, decrypted_len);
 	if (wt->write_pcap_dumper || wt->pcapng) {
 		/* Fill in a stub Data frame header */
@@ -1321,7 +1321,7 @@ static void rx_data_eapol_key_1_of_2(struct wlantest *wt, const u8 *dst,
 			id = (key_info & WPA_KEY_INFO_KEY_INDEX_MASK) >>
 				WPA_KEY_INFO_KEY_INDEX_SHIFT;
 			add_note(wt, MSG_DEBUG, "GTK key index %d", id);
-			wpa_hexdump(MSG_DEBUG, "GTK", decrypted,
+			wpa_hexdump("GTK", decrypted,
 				    decrypted_len);
 			bss->gtk_len[id] = decrypted_len;
 			os_memcpy(bss->gtk[id], decrypted, decrypted_len);
@@ -1331,7 +1331,7 @@ static void rx_data_eapol_key_1_of_2(struct wlantest *wt, const u8 *dst,
 			bss->rsc[id][3] = rsc[2];
 			bss->rsc[id][4] = rsc[1];
 			bss->rsc[id][5] = rsc[0];
-			wpa_hexdump(MSG_DEBUG, "RSC", bss->rsc[id], 6);
+			wpa_hexdump("RSC", bss->rsc[id], 6);
 		} else {
 			add_note(wt, MSG_INFO, "Unexpected WPA Key Data length "
 				 "in Group Key msg 1/2 from " MACSTR,
@@ -1422,7 +1422,7 @@ static void rx_data_eapol_key(struct wlantest *wt, const u8 *bssid,
 	eapol = (const struct ieee802_1x_hdr *) data;
 	hdr = (const struct wpa_eapol_key *) (eapol + 1);
 
-	wpa_hexdump(MSG_MSGDUMP, "EAPOL-Key",
+	wpa_hexdump("EAPOL-Key",
 		    (const u8 *) hdr, len - sizeof(*eapol));
 	if (len < sizeof(*hdr) + mic_len + 2) {
 		add_note(wt, MSG_INFO, "Too short EAPOL-Key frame from " MACSTR,
@@ -1503,7 +1503,7 @@ group_determined:
 		return;
 	}
 	if (key_data + key_data_length < data + len) {
-		wpa_hexdump(MSG_DEBUG, "Extra data after EAPOL-Key Key Data "
+		wpa_hexdump("Extra data after EAPOL-Key Key Data "
 			    "field", key_data + key_data_length,
 			data + len - key_data - key_data_length);
 	}
@@ -1534,17 +1534,17 @@ group_determined:
 		return;
 	}
 
-	wpa_hexdump(MSG_MSGDUMP, "EAPOL-Key Replay Counter",
+	wpa_hexdump("EAPOL-Key Replay Counter",
 		    hdr->replay_counter, WPA_REPLAY_COUNTER_LEN);
-	wpa_hexdump(MSG_MSGDUMP, "EAPOL-Key Key Nonce",
+	wpa_hexdump("EAPOL-Key Key Nonce",
 		    hdr->key_nonce, WPA_NONCE_LEN);
-	wpa_hexdump(MSG_MSGDUMP, "EAPOL-Key Key IV",
+	wpa_hexdump("EAPOL-Key Key IV",
 		    hdr->key_iv, 16);
-	wpa_hexdump(MSG_MSGDUMP, "EAPOL-Key RSC",
+	wpa_hexdump("EAPOL-Key RSC",
 		    hdr->key_rsc, WPA_KEY_RSC_LEN);
-	wpa_hexdump(MSG_MSGDUMP, "EAPOL-Key Key MIC",
+	wpa_hexdump("EAPOL-Key Key MIC",
 		    mic, mic_len);
-	wpa_hexdump(MSG_MSGDUMP, "EAPOL-Key Key Data",
+	wpa_hexdump("EAPOL-Key Key Data",
 		    key_data, key_data_length);
 
 	if (hdr->type == EAPOL_KEY_TYPE_RSN &&
@@ -1573,14 +1573,14 @@ group_determined:
 		wpa_printf(MSG_INFO, "EAPOL-Key with non-zero Key IV "
 			   "(reserved with ver=%d) field from " MACSTR,
 			   ver, MAC2STR(src));
-		wpa_hexdump(MSG_INFO, "EAPOL-Key Key IV (reserved)",
+		wpa_hexdump("EAPOL-Key Key IV (reserved)",
 			    hdr->key_iv, 16);
 	}
 
 	if (!is_zero(hdr->key_id, 8)) {
 		wpa_printf(MSG_INFO, "EAPOL-Key with non-zero Key ID "
 			   "(reserved) field from " MACSTR, MAC2STR(src));
-		wpa_hexdump(MSG_INFO, "EAPOL-Key Key ID (reserved)",
+		wpa_hexdump("EAPOL-Key Key ID (reserved)",
 			    hdr->key_id, 8);
 	}
 
@@ -1673,7 +1673,7 @@ void rx_data_eapol(struct wlantest *wt, const u8 *bssid, const u8 *sta_addr,
 	u16 length;
 	const u8 *p;
 
-	wpa_hexdump(MSG_EXCESSIVE, "EAPOL", data, len);
+	wpa_hexdump("EAPOL", data, len);
 	if (len < sizeof(*hdr)) {
 		wpa_printf(MSG_INFO, "Too short EAPOL frame from " MACSTR,
 			   MAC2STR(src));
@@ -1704,24 +1704,24 @@ void rx_data_eapol(struct wlantest *wt, const u8 *bssid, const u8 *sta_addr,
 
 	switch (hdr->type) {
 	case IEEE802_1X_TYPE_EAP_PACKET:
-		wpa_hexdump(MSG_MSGDUMP, "EAPOL - EAP packet", p, length);
+		wpa_hexdump("EAPOL - EAP packet", p, length);
 		break;
 	case IEEE802_1X_TYPE_EAPOL_START:
-		wpa_hexdump(MSG_MSGDUMP, "EAPOL-Start", p, length);
+		wpa_hexdump("EAPOL-Start", p, length);
 		break;
 	case IEEE802_1X_TYPE_EAPOL_LOGOFF:
-		wpa_hexdump(MSG_MSGDUMP, "EAPOL-Logoff", p, length);
+		wpa_hexdump("EAPOL-Logoff", p, length);
 		break;
 	case IEEE802_1X_TYPE_EAPOL_KEY:
 		rx_data_eapol_key(wt, bssid, sta_addr, dst, src, data,
 				  sizeof(*hdr) + length, prot);
 		break;
 	case IEEE802_1X_TYPE_EAPOL_ENCAPSULATED_ASF_ALERT:
-		wpa_hexdump(MSG_MSGDUMP, "EAPOL - Encapsulated ASF alert",
+		wpa_hexdump("EAPOL - Encapsulated ASF alert",
 			    p, length);
 		break;
 	default:
-		wpa_hexdump(MSG_MSGDUMP, "Unknown EAPOL payload", p, length);
+		wpa_hexdump("Unknown EAPOL payload", p, length);
 		break;
 	}
 }

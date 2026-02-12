@@ -97,7 +97,7 @@ static void wlantest_add_pmk(struct wlantest *wt, const u8 *pmk, size_t pmk_len)
 	os_memcpy(p->pmk, pmk, pmk_len);
 	p->pmk_len = pmk_len;
 	dl_list_add(&wt->pmk, &p->list);
-	wpa_hexdump(MSG_INFO, "Add PMK", pmk, pmk_len);
+	wpa_hexdump("Add PMK", pmk, pmk_len);
 }
 
 
@@ -131,9 +131,9 @@ static void process_radius_access_accept(struct wlantest *wt, u32 dst, u32 src,
 			u8 pmk[PMK_LEN_MAX];
 			size_t pmk_len, len2;
 
-			wpa_hexdump_key(MSG_DEBUG, "MS-MPPE-Send-Key",
+			wpa_hexdump_key("MS-MPPE-Send-Key",
 					keys->send, keys->send_len);
-			wpa_hexdump_key(MSG_DEBUG, "MS-MPPE-Recv-Key",
+			wpa_hexdump_key("MS-MPPE-Recv-Key",
 					keys->recv, keys->recv_len);
 			pmk_len = keys->recv_len;
 			if (pmk_len > PMK_LEN_MAX)
@@ -279,7 +279,7 @@ void wlantest_process_wired(struct wlantest *wt, const u8 *data, size_t len)
 	const struct ether_header *eth;
 	u16 ethertype;
 
-	wpa_hexdump(MSG_EXCESSIVE, "Process wired frame", data, len);
+	wpa_hexdump("Process wired frame", data, len);
 
 	if (len < sizeof(*eth))
 		return;

@@ -257,9 +257,9 @@ wpa_printf(MSG_DEBUG, "RADIUS SRV: " args)
 #define RADIUS_ERROR(args...) \
 wpa_printf(MSG_ERROR, "RADIUS SRV: " args)
 #define RADIUS_DUMP(args...) \
-wpa_hexdump(MSG_MSGDUMP, "RADIUS SRV: " args)
+wpa_hexdump("RADIUS SRV: " args)
 #define RADIUS_DUMP_ASCII(args...) \
-wpa_hexdump_ascii(MSG_MSGDUMP, "RADIUS SRV: " args)
+wpa_hexdump_ascii("RADIUS SRV: " args)
 
 
 static void radius_server_session_timeout(void *eloop_ctx, void *timeout_ctx);

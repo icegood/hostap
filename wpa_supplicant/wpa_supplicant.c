@@ -1616,7 +1616,7 @@ static int wpa_supplicant_get_psk(struct wpa_supplicant *wpa_s,
 				  u8 *psk)
 {
 	if (ssid->psk_set) {
-		wpa_hexdump_key(MSG_MSGDUMP, "PSK (set in config)",
+		wpa_hexdump_key("PSK (set in config)",
 				ssid->psk, PMK_LEN);
 		os_memcpy(psk, ssid->psk, PMK_LEN);
 		return 0;
@@ -1629,7 +1629,7 @@ static int wpa_supplicant_get_psk(struct wpa_supplicant *wpa_s,
 			wpa_msg(wpa_s, MSG_WARNING, "Error in pbkdf2_sha1()");
 			return -1;
 		}
-		wpa_hexdump_key(MSG_MSGDUMP, "PSK (from passphrase)",
+		wpa_hexdump_key("PSK (from passphrase)",
 				psk, PMK_LEN);
 		return 0;
 	}
@@ -1669,7 +1669,7 @@ static int wpa_supplicant_get_psk(struct wpa_supplicant *wpa_s,
 				ext_password_free(pw);
 				return -1;
 			}
-			wpa_hexdump_key(MSG_MSGDUMP,
+			wpa_hexdump_key(
 					"PSK (from external passphrase)",
 					psk, PMK_LEN);
 		} else
@@ -1682,7 +1682,7 @@ static int wpa_supplicant_get_psk(struct wpa_supplicant *wpa_s,
 				ext_password_free(pw);
 				return -1;
 			}
-			wpa_hexdump_key(MSG_MSGDUMP, "PSK (from external PSK)",
+			wpa_hexdump_key("PSK (from external PSK)",
 					psk, PMK_LEN);
 		} else {
 			wpa_msg(wpa_s, MSG_INFO,
@@ -1876,7 +1876,7 @@ int wpa_supplicant_set_suites(struct wpa_supplicant *wpa_s,
 			bss_wpa ? " WPA" : "",
 			bss_rsn ? " RSN" : "");
 		if (bss_rsn) {
-			wpa_hexdump(MSG_DEBUG, "RSN", bss_rsn, 2 + bss_rsn[1]);
+			wpa_hexdump("RSN", bss_rsn, 2 + bss_rsn[1]);
 			if (wpa_parse_wpa_ie(bss_rsn, 2 + bss_rsn[1], &ie)) {
 				wpa_dbg(wpa_s, MSG_DEBUG,
 					"Could not parse RSN element");
@@ -1888,7 +1888,7 @@ int wpa_supplicant_set_suites(struct wpa_supplicant *wpa_s,
 			}
 		}
 		if (bss_wpa) {
-			wpa_hexdump(MSG_DEBUG, "WPA", bss_wpa, 2 + bss_wpa[1]);
+			wpa_hexdump("WPA", bss_wpa, 2 + bss_wpa[1]);
 			if (wpa_parse_wpa_ie(bss_wpa, 2 + bss_wpa[1], &ie)) {
 				wpa_dbg(wpa_s, MSG_DEBUG,
 					"Could not parse WPA element");
@@ -3707,7 +3707,7 @@ int wpas_populate_wfa_capa(struct wpa_supplicant *wpa_s, struct wpa_bss *bss,
 
 	wfa_ie_len = wpabuf_len(wfa_ie);
 	if (wpa_ie_len + wfa_ie_len <= max_wpa_ie_len) {
-		wpa_hexdump_buf(MSG_MSGDUMP, "WFA Capabilities element",
+		wpa_hexdump_buf("WFA Capabilities element",
 				wfa_ie);
 		os_memcpy(wpa_ie + wpa_ie_len, wpabuf_head(wfa_ie),
 			  wfa_ie_len);
@@ -4197,7 +4197,7 @@ pfs_fail:
 
 		wpas_populate_mscs_descriptor_ie(&wpa_s->robust_av, mscs_ie);
 		if ((wpa_ie_len + wpabuf_len(mscs_ie)) <= max_wpa_ie_len) {
-			wpa_hexdump_buf(MSG_MSGDUMP, "MSCS IE", mscs_ie);
+			wpa_hexdump_buf("MSCS IE", mscs_ie);
 			mscs_ie_len = wpabuf_len(mscs_ie);
 			os_memcpy(wpa_ie + wpa_ie_len, wpabuf_head(mscs_ie),
 				  mscs_ie_len);
@@ -4268,7 +4268,7 @@ mscs_end:
 		WPA_PUT_BE32(pos, RSN_SELECTION_IE_VENDOR_TYPE);
 		pos += 4;
 		*pos++ = variant;
-		wpa_hexdump(MSG_MSGDUMP, "RSN Selection", start, pos - start);
+		wpa_hexdump("RSN Selection", start, pos - start);
 		wpa_ie_len += pos - start;
 	}
 
@@ -6010,7 +6010,7 @@ void wpa_supplicant_rx_eapol(void *ctx, const u8 *src_addr,
 
 	wpa_dbg(wpa_s, MSG_DEBUG, "RX EAPOL from " MACSTR " (encrypted=%d)",
 		MAC2STR(src_addr), encrypted);
-	wpa_hexdump(MSG_MSGDUMP, "RX EAPOL", buf, len);
+	wpa_hexdump("RX EAPOL", buf, len);
 
 	if (wpa_s->own_disconnect_req) {
 		wpa_printf(MSG_DEBUG,
@@ -6946,7 +6946,7 @@ static void wpas_fst_set_ies_cb(void *ctx, const struct wpabuf *fst_ies)
 {
 	struct wpa_supplicant *wpa_s = ctx;
 
-	wpa_hexdump_buf(MSG_DEBUG, "FST: Set IEs", fst_ies);
+	wpa_hexdump_buf("FST: Set IEs", fst_ies);
 	wpa_s->fst_ies = fst_ies;
 }
 
@@ -9016,7 +9016,7 @@ void fils_connection_failure(struct wpa_supplicant *wpa_s)
 	    !realm)
 		return;
 
-	wpa_hexdump_ascii(MSG_DEBUG,
+	wpa_hexdump_ascii(
 			  "FILS: Store last connection failure realm",
 			  realm, realm_len);
 	os_free(wpa_s->last_con_fail_realm);
@@ -9075,7 +9075,7 @@ int wpa_supplicant_ctrl_iface_ctrl_rsp_handle(struct wpa_supplicant *wpa_s,
 	struct eap_peer_config *eap = &ssid->eap;
 
 	wpa_printf(MSG_DEBUG, "CTRL_IFACE: response handle field=%s", field);
-	wpa_hexdump_ascii_key(MSG_DEBUG, "CTRL_IFACE: response value",
+	wpa_hexdump_ascii_key("CTRL_IFACE: response value",
 			      (const u8 *) value, os_strlen(value));
 
 	switch (wpa_supplicant_ctrl_req_from_string(field)) {
@@ -9653,7 +9653,7 @@ void wpas_vendor_elem_update(struct wpa_supplicant *wpa_s)
 
 			res = os_snprintf(buf, sizeof(buf), "frame[%u]", i);
 			if (!os_snprintf_error(sizeof(buf), res)) {
-				wpa_hexdump_buf(MSG_DEBUG, buf,
+				wpa_hexdump_buf(buf,
 						wpa_s->vendor_elem[i]);
 			}
 		}

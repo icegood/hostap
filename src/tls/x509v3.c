@@ -275,7 +275,7 @@ static int x509_parse_public_key(const u8 *buf, size_t len,
 		return -1;
 	}
 	cert->public_key_len = hdr.length - 1;
-	wpa_hexdump(MSG_MSGDUMP, "X509: subjectPublicKey",
+	wpa_hexdump("X509: subjectPublicKey",
 		    cert->public_key, cert->public_key_len);
 
 	return 0;
@@ -422,10 +422,10 @@ int x509_parse_name(const u8 *buf, size_t len, struct x509_name *name,
 		}
 
 		if (type == X509_NAME_ATTR_NOT_USED) {
-			wpa_hexdump(MSG_DEBUG, "X509: Unrecognized OID",
+			wpa_hexdump("X509: Unrecognized OID",
 				    (u8 *) oid.oid,
 				    oid.len * sizeof(oid.oid[0]));
-			wpa_hexdump_ascii(MSG_MSGDUMP, "X509: Attribute Data",
+			wpa_hexdump_ascii("X509: Attribute Data",
 					  hdr.payload, hdr.length);
 			continue;
 		}
@@ -587,13 +587,13 @@ int x509_parse_time(const u8 *buf, size_t len, u8 asn1_tag, os_time_t *val)
 	switch (asn1_tag) {
 	case ASN1_TAG_UTCTIME:
 		if (len != 13 || buf[12] != 'Z') {
-			wpa_hexdump_ascii(MSG_DEBUG, "X509: Unrecognized "
+			wpa_hexdump_ascii("X509: Unrecognized "
 					  "UTCTime format", buf, len);
 			return -1;
 		}
 		year = parse_uint2(pos, end - pos);
 		if (year < 0) {
-			wpa_hexdump_ascii(MSG_DEBUG, "X509: Failed to parse "
+			wpa_hexdump_ascii("X509: Failed to parse "
 					  "UTCTime year", buf, len);
 			return -1;
 		}
@@ -605,13 +605,13 @@ int x509_parse_time(const u8 *buf, size_t len, u8 asn1_tag, os_time_t *val)
 		break;
 	case ASN1_TAG_GENERALIZEDTIME:
 		if (len != 15 || buf[14] != 'Z') {
-			wpa_hexdump_ascii(MSG_DEBUG, "X509: Unrecognized "
+			wpa_hexdump_ascii("X509: Unrecognized "
 					  "GeneralizedTime format", buf, len);
 			return -1;
 		}
 		year = parse_uint4(pos, end - pos);
 		if (year < 0) {
-			wpa_hexdump_ascii(MSG_DEBUG, "X509: Failed to parse "
+			wpa_hexdump_ascii("X509: Failed to parse "
 					  "GeneralizedTime year", buf, len);
 			return -1;
 		}
@@ -625,7 +625,7 @@ int x509_parse_time(const u8 *buf, size_t len, u8 asn1_tag, os_time_t *val)
 
 	month = parse_uint2(pos, end - pos);
 	if (month < 0) {
-		wpa_hexdump_ascii(MSG_DEBUG, "X509: Failed to parse Time "
+		wpa_hexdump_ascii("X509: Failed to parse Time "
 				  "(month)", buf, len);
 		return -1;
 	}
@@ -633,7 +633,7 @@ int x509_parse_time(const u8 *buf, size_t len, u8 asn1_tag, os_time_t *val)
 
 	day = parse_uint2(pos, end - pos);
 	if (day < 0) {
-		wpa_hexdump_ascii(MSG_DEBUG, "X509: Failed to parse Time "
+		wpa_hexdump_ascii("X509: Failed to parse Time "
 				  "(day)", buf, len);
 		return -1;
 	}
@@ -641,7 +641,7 @@ int x509_parse_time(const u8 *buf, size_t len, u8 asn1_tag, os_time_t *val)
 
 	hour = parse_uint2(pos, end - pos);
 	if (hour < 0) {
-		wpa_hexdump_ascii(MSG_DEBUG, "X509: Failed to parse Time "
+		wpa_hexdump_ascii("X509: Failed to parse Time "
 				  "(hour)", buf, len);
 		return -1;
 	}
@@ -649,7 +649,7 @@ int x509_parse_time(const u8 *buf, size_t len, u8 asn1_tag, os_time_t *val)
 
 	min = parse_uint2(pos, end - pos);
 	if (min < 0) {
-		wpa_hexdump_ascii(MSG_DEBUG, "X509: Failed to parse Time "
+		wpa_hexdump_ascii("X509: Failed to parse Time "
 				  "(min)", buf, len);
 		return -1;
 	}
@@ -657,13 +657,13 @@ int x509_parse_time(const u8 *buf, size_t len, u8 asn1_tag, os_time_t *val)
 
 	sec = parse_uint2(pos, end - pos);
 	if (sec < 0) {
-		wpa_hexdump_ascii(MSG_DEBUG, "X509: Failed to parse Time "
+		wpa_hexdump_ascii("X509: Failed to parse Time "
 				  "(sec)", buf, len);
 		return -1;
 	}
 
 	if (os_mktime(year, month, day, hour, min, sec, val) < 0) {
-		wpa_hexdump_ascii(MSG_DEBUG, "X509: Failed to convert Time",
+		wpa_hexdump_ascii("X509: Failed to convert Time",
 				  buf, len);
 		if (year < 1970) {
 			/*
@@ -718,7 +718,7 @@ static int x509_parse_validity(const u8 *buf, size_t len,
 	    (!asn1_is_utctime(&hdr) && !asn1_is_generalizedtime(&hdr)) ||
 	    x509_parse_time(hdr.payload, hdr.length, hdr.tag,
 			    &cert->not_before) < 0) {
-		wpa_hexdump_ascii(MSG_DEBUG, "X509: Failed to parse notBefore "
+		wpa_hexdump_ascii("X509: Failed to parse notBefore "
 				  "Time", hdr.payload, hdr.length);
 		return -1;
 	}
@@ -730,7 +730,7 @@ static int x509_parse_validity(const u8 *buf, size_t len,
 	    (!asn1_is_utctime(&hdr) && !asn1_is_generalizedtime(&hdr)) ||
 	    x509_parse_time(hdr.payload, hdr.length, hdr.tag,
 			    &cert->not_after) < 0) {
-		wpa_hexdump_ascii(MSG_DEBUG, "X509: Failed to parse notAfter "
+		wpa_hexdump_ascii("X509: Failed to parse notAfter "
 				  "Time", hdr.payload, hdr.length);
 		return -1;
 	}
@@ -874,7 +874,7 @@ static int x509_parse_alt_name_rfc8222(struct x509_name *name,
 				       const u8 *pos, size_t len)
 {
 	/* rfc822Name IA5String */
-	wpa_hexdump_ascii(MSG_MSGDUMP, "X509: altName - rfc822Name", pos, len);
+	wpa_hexdump_ascii("X509: altName - rfc822Name", pos, len);
 	os_free(name->alt_email);
 	name->alt_email = os_zalloc(len + 1);
 	if (name->alt_email == NULL)
@@ -896,7 +896,7 @@ static int x509_parse_alt_name_dns(struct x509_name *name,
 				   const u8 *pos, size_t len)
 {
 	/* dNSName IA5String */
-	wpa_hexdump_ascii(MSG_MSGDUMP, "X509: altName - dNSName", pos, len);
+	wpa_hexdump_ascii("X509: altName - dNSName", pos, len);
 	os_free(name->dns);
 	name->dns = os_zalloc(len + 1);
 	if (name->dns == NULL)
@@ -918,7 +918,7 @@ static int x509_parse_alt_name_uri(struct x509_name *name,
 				   const u8 *pos, size_t len)
 {
 	/* uniformResourceIdentifier IA5String */
-	wpa_hexdump_ascii(MSG_MSGDUMP,
+	wpa_hexdump_ascii(
 			  "X509: altName - uniformResourceIdentifier",
 			  pos, len);
 	os_free(name->uri);
@@ -942,7 +942,7 @@ static int x509_parse_alt_name_ip(struct x509_name *name,
 				       const u8 *pos, size_t len)
 {
 	/* iPAddress OCTET STRING */
-	wpa_hexdump(MSG_MSGDUMP, "X509: altName - iPAddress", pos, len);
+	wpa_hexdump("X509: altName - iPAddress", pos, len);
 	os_free(name->ip);
 	name->ip = os_memdup(pos, len);
 	if (name->ip == NULL)
@@ -1170,7 +1170,7 @@ static int x509_parse_ext_certificate_policies(struct x509_certificate *cert,
 	pos = hdr.payload;
 	end = pos + hdr.length;
 
-	wpa_hexdump(MSG_MSGDUMP, "X509: certificatePolicies", pos, end - pos);
+	wpa_hexdump("X509: certificatePolicies", pos, end - pos);
 
 	while (pos < end) {
 		const u8 *pol_end;
@@ -1187,7 +1187,7 @@ static int x509_parse_ext_certificate_policies(struct x509_certificate *cert,
 			return -1;
 		pos = hdr.payload;
 		pol_end = pos + hdr.length;
-		wpa_hexdump(MSG_MSGDUMP, "X509: PolicyInformation",
+		wpa_hexdump("X509: PolicyInformation",
 			    pos, pol_end - pos);
 
 		if (asn1_get_oid(pos, pol_end - pos, &oid, &pos))
@@ -1290,7 +1290,7 @@ static int x509_parse_ext_ext_key_usage(struct x509_certificate *cert,
 	pos = hdr.payload;
 	end = pos + hdr.length;
 
-	wpa_hexdump(MSG_MSGDUMP, "X509: ExtKeyUsageSyntax", pos, end - pos);
+	wpa_hexdump("X509: ExtKeyUsageSyntax", pos, end - pos);
 
 	while (pos < end) {
 		char buf[80];
@@ -1411,7 +1411,7 @@ static int x509_parse_extension(struct x509_certificate *cert,
 	asn1_oid_to_str(&oid, buf, sizeof(buf));
 	wpa_printf(MSG_DEBUG, "X509: Extension: extnID=%s critical=%d",
 		   buf, critical_ext);
-	wpa_hexdump(MSG_MSGDUMP, "X509: extnValue", hdr.payload, hdr.length);
+	wpa_hexdump("X509: extnValue", hdr.payload, hdr.length);
 
 	res = x509_parse_extension_data(cert, &oid, hdr.payload, hdr.length);
 	if (res < 0)
@@ -1531,7 +1531,7 @@ static int x509_parse_tbs_certificate(const u8 *buf, size_t len,
 	}
 	os_memcpy(cert->serial_number, hdr.payload, hdr.length);
 	cert->serial_number_len = hdr.length;
-	wpa_hexdump(MSG_MSGDUMP, "X509: serialNumber", cert->serial_number,
+	wpa_hexdump("X509: serialNumber", cert->serial_number,
 		    cert->serial_number_len);
 
 	/* signature AlgorithmIdentifier */
@@ -1633,7 +1633,7 @@ static int x509_parse_tbs_certificate(const u8 *buf, size_t len,
 
 	pos = hdr.payload + hdr.length;
 	if (pos < end) {
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "X509: Ignored extra tbsCertificate data",
 			    pos, end - pos);
 	}
@@ -1757,7 +1757,7 @@ struct x509_certificate * x509_certificate_parse(const u8 *buf, size_t len)
 	}
 
 	if (hdr.length < end - pos) {
-		wpa_hexdump(MSG_MSGDUMP, "X509: Ignoring extra data after DER "
+		wpa_hexdump("X509: Ignoring extra data after DER "
 			    "encoded certificate",
 			    pos + hdr.length, end - (pos + hdr.length));
 		end = pos + hdr.length;
@@ -1811,7 +1811,7 @@ struct x509_certificate * x509_certificate_parse(const u8 *buf, size_t len)
 		return NULL;
 	}
 	cert->sign_value_len = hdr.length - 1;
-	wpa_hexdump(MSG_MSGDUMP, "X509: signature",
+	wpa_hexdump("X509: signature",
 		    cert->sign_value, cert->sign_value_len);
 
 	return cert;
@@ -1880,7 +1880,7 @@ int x509_check_signature(struct x509_certificate *issuer,
 	}
 	crypto_public_key_free(pk);
 
-	wpa_hexdump(MSG_MSGDUMP, "X509: Signature data D", data, data_len);
+	wpa_hexdump("X509: Signature data D", data, data_len);
 
 	/*
 	 * PKCS #1 v1.5, 10.1.2:
@@ -1901,7 +1901,7 @@ int x509_check_signature(struct x509_certificate *issuer,
 		os_free(data);
 		return -1;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "X509: DigestInfo", hdr.payload, hdr.length);
+	wpa_hexdump("X509: DigestInfo", hdr.payload, hdr.length);
 
 	pos = hdr.payload;
 	end = pos + hdr.length;
@@ -1921,7 +1921,7 @@ int x509_check_signature(struct x509_certificate *issuer,
 		os_free(data);
 		return -1;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "X509: DigestAlgorithmIdentifier",
+	wpa_hexdump("X509: DigestAlgorithmIdentifier",
 		    hdr.payload, hdr.length);
 	da_end = hdr.payload + hdr.length;
 
@@ -1930,7 +1930,7 @@ int x509_check_signature(struct x509_certificate *issuer,
 		os_free(data);
 		return -1;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "X509: Digest algorithm parameters",
+	wpa_hexdump("X509: Digest algorithm parameters",
 		    next, da_end - next);
 
 	/*
@@ -2032,38 +2032,38 @@ skip_digest_oid:
 		os_free(data);
 		return -1;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "X509: Decrypted Digest",
+	wpa_hexdump("X509: Decrypted Digest",
 		    hdr.payload, hdr.length);
 
 	switch (signature->oid.oid[6]) {
 	case 4: /* md5WithRSAEncryption */
 		md5_vector(1, addr, len, hash);
 		hash_len = 16;
-		wpa_hexdump(MSG_MSGDUMP, "X509: Certificate hash (MD5)",
+		wpa_hexdump("X509: Certificate hash (MD5)",
 			    hash, hash_len);
 		break;
 	case 5: /* sha-1WithRSAEncryption */
 		sha1_vector(1, addr, len, hash);
 		hash_len = 20;
-		wpa_hexdump(MSG_MSGDUMP, "X509: Certificate hash (SHA1)",
+		wpa_hexdump("X509: Certificate hash (SHA1)",
 			    hash, hash_len);
 		break;
 	case 11: /* sha256WithRSAEncryption */
 		sha256_vector(1, addr, len, hash);
 		hash_len = 32;
-		wpa_hexdump(MSG_MSGDUMP, "X509: Certificate hash (SHA256)",
+		wpa_hexdump("X509: Certificate hash (SHA256)",
 			    hash, hash_len);
 		break;
 	case 12: /* sha384WithRSAEncryption */
 		sha384_vector(1, addr, len, hash);
 		hash_len = 48;
-		wpa_hexdump(MSG_MSGDUMP, "X509: Certificate hash (SHA384)",
+		wpa_hexdump("X509: Certificate hash (SHA384)",
 			    hash, hash_len);
 		break;
 	case 13: /* sha512WithRSAEncryption */
 		sha512_vector(1, addr, len, hash);
 		hash_len = 64;
-		wpa_hexdump(MSG_MSGDUMP, "X509: Certificate hash (SHA512)",
+		wpa_hexdump("X509: Certificate hash (SHA512)",
 			    hash, hash_len);
 		break;
 	case 2: /* md2WithRSAEncryption */
@@ -2083,7 +2083,7 @@ skip_digest_oid:
 	}
 
 	if (hdr.payload + hdr.length < data + data_len) {
-		wpa_hexdump(MSG_INFO,
+		wpa_hexdump(
 			    "X509: Extra data after certificate signature hash",
 			    hdr.payload + hdr.length,
 			    data + data_len - hdr.payload - hdr.length);

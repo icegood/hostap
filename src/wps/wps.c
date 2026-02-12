@@ -57,7 +57,7 @@ struct wps_data * wps_init(const struct wps_config *cfg)
 			return NULL;
 		}
 		data->dev_password_len = cfg->pin_len;
-		wpa_hexdump_key(MSG_DEBUG, "WPS: AP PIN dev_password",
+		wpa_hexdump_key("WPS: AP PIN dev_password",
 				data->dev_password, data->dev_password_len);
 	}
 
@@ -81,7 +81,7 @@ struct wps_data * wps_init(const struct wps_config *cfg)
 			return NULL;
 		}
 		data->dev_password_len = wpabuf_len(cfg->wps->ap_nfc_dev_pw);
-		wpa_hexdump_key(MSG_DEBUG, "WPS: NFC dev_password",
+		wpa_hexdump_key("WPS: NFC dev_password",
 			    data->dev_password, data->dev_password_len);
 	}
 #endif /* CONFIG_WPS_NFC */
@@ -103,7 +103,7 @@ struct wps_data * wps_init(const struct wps_config *cfg)
 
 	if (cfg->assoc_wps_ie) {
 		struct wps_parse_attr attr;
-		wpa_hexdump_buf(MSG_DEBUG, "WPS: WPS IE from (Re)AssocReq",
+		wpa_hexdump_buf("WPS: WPS IE from (Re)AssocReq",
 				cfg->assoc_wps_ie);
 		if (wps_parse_msg(cfg->assoc_wps_ie, &attr) < 0) {
 			wpa_printf(MSG_DEBUG, "WPS: Failed to parse WPS IE "

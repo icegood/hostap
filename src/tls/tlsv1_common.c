@@ -164,7 +164,7 @@ int tls_parse_cert(const u8 *buf, size_t len, struct crypto_public_key **pk)
 {
 	struct x509_certificate *cert;
 
-	wpa_hexdump(MSG_MSGDUMP, "TLSv1: Parse ASN.1 DER certificate",
+	wpa_hexdump("TLSv1: Parse ASN.1 DER certificate",
 		    buf, len);
 
 	*pk = crypto_public_key_from_cert(buf, len);
@@ -434,12 +434,12 @@ int tls_verify_signature(u16 tls_version, struct crypto_public_key *pk,
 		return -1;
 	}
 	if (end - pos > slen) {
-		wpa_hexdump(MSG_MSGDUMP, "Additional data after Signature",
+		wpa_hexdump("Additional data after Signature",
 			    pos + slen, end - pos - slen);
 		end = pos + slen;
 	}
 
-	wpa_hexdump(MSG_MSGDUMP, "TLSv1: Signature", pos, end - pos);
+	wpa_hexdump("TLSv1: Signature", pos, end - pos);
 	if (pk == NULL) {
 		wpa_printf(MSG_DEBUG, "TLSv1: No public key to verify signature");
 		*alert = TLS_ALERT_INTERNAL_ERROR;
@@ -461,7 +461,7 @@ int tls_verify_signature(u16 tls_version, struct crypto_public_key *pk,
 	}
 	decrypted = buf;
 
-	wpa_hexdump_key(MSG_MSGDUMP, "TLSv1: Decrypted Signature",
+	wpa_hexdump_key("TLSv1: Decrypted Signature",
 			decrypted, buflen);
 
 #ifdef CONFIG_TLSV12

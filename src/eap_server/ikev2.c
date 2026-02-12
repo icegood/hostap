@@ -107,7 +107,7 @@ static int ikev2_derive_keys(struct ikev2_initiator_data *data)
 	wpabuf_free(data->i_dh_private);
 	data->i_dh_private = NULL;
 
-	wpa_hexdump_key(MSG_DEBUG, "IKEV2: SKEYSEED",
+	wpa_hexdump_key("IKEV2: SKEYSEED",
 			skeyseed, prf->hash_len);
 
 	ret = ikev2_derive_sk_keys(prf, integ, encr, skeyseed, buf, buf_len,
@@ -154,7 +154,7 @@ static int ikev2_parse_transform(struct ikev2_initiator_data *data,
 
 	pos = (const u8 *) (t + 1);
 	if (pos < tend) {
-		wpa_hexdump(MSG_DEBUG, "IKEV2:     Transform Attributes",
+		wpa_hexdump("IKEV2:     Transform Attributes",
 			    pos, tend - pos);
 	}
 
@@ -262,7 +262,7 @@ static int ikev2_parse_proposal(struct ikev2_initiator_data *data,
 		return -1;
 	}
 	if (p->spi_size) {
-		wpa_hexdump(MSG_DEBUG, "IKEV2:    SPI",
+		wpa_hexdump("IKEV2:    SPI",
 			    ppos, p->spi_size);
 		ppos += p->spi_size;
 	}
@@ -413,7 +413,7 @@ static int ikev2_process_ker(struct ikev2_initiator_data *data,
 	if (data->r_dh_public == NULL)
 		return -1;
 
-	wpa_hexdump_buf(MSG_DEBUG, "IKEV2: KEr Diffie-Hellman Public Value",
+	wpa_hexdump_buf("IKEV2: KEr Diffie-Hellman Public Value",
 			data->r_dh_public);
 	
 	return 0;
@@ -436,7 +436,7 @@ static int ikev2_process_nr(struct ikev2_initiator_data *data,
 
 	data->r_nonce_len = nr_len;
 	os_memcpy(data->r_nonce, nr, nr_len);
-	wpa_hexdump(MSG_MSGDUMP, "IKEV2: Nr",
+	wpa_hexdump("IKEV2: Nr",
 		    data->r_nonce, data->r_nonce_len);
 
 	return 0;
@@ -530,7 +530,7 @@ static int ikev2_process_idr(struct ikev2_initiator_data *data,
 	idr_len -= 4;
 
 	wpa_printf(MSG_DEBUG, "IKEV2: IDr ID Type %d", id_type);
-	wpa_hexdump_ascii(MSG_DEBUG, "IKEV2: IDr", idr, idr_len);
+	wpa_hexdump_ascii("IKEV2: IDr", idr, idr_len);
 	if (data->IDr) {
 		if (id_type != data->IDr_type || idr_len != data->IDr_len ||
 		    os_memcmp(idr, data->IDr, idr_len) != 0) {
@@ -538,7 +538,7 @@ static int ikev2_process_idr(struct ikev2_initiator_data *data,
 				   "received earlier");
 			wpa_printf(MSG_DEBUG, "IKEV2: Previous IDr ID Type %d",
 				   id_type);
-			wpa_hexdump_ascii(MSG_DEBUG, "Previous IKEV2: IDr",
+			wpa_hexdump_ascii("Previous IKEV2: IDr",
 					  data->IDr, data->IDr_len);
 			return -1;
 		}
@@ -577,7 +577,7 @@ static int ikev2_process_cert(struct ikev2_initiator_data *data,
 	cert_len--;
 
 	wpa_printf(MSG_DEBUG, "IKEV2: Cert Encoding %d", cert_encoding);
-	wpa_hexdump(MSG_MSGDUMP, "IKEV2: Certificate Data", cert, cert_len);
+	wpa_hexdump("IKEV2: Certificate Data", cert, cert_len);
 
 	/* TODO: validate certificate */
 
@@ -634,9 +634,9 @@ static int ikev2_process_auth_secret(struct ikev2_initiator_data *data,
 	if (auth_len != prf->hash_len ||
 	    os_memcmp_const(auth, auth_data, auth_len) != 0) {
 		wpa_printf(MSG_INFO, "IKEV2: Invalid Authentication Data");
-		wpa_hexdump(MSG_DEBUG, "IKEV2: Received Authentication Data",
+		wpa_hexdump("IKEV2: Received Authentication Data",
 			    auth, auth_len);
-		wpa_hexdump(MSG_DEBUG, "IKEV2: Expected Authentication Data",
+		wpa_hexdump("IKEV2: Expected Authentication Data",
 			    auth_data, prf->hash_len);
 		return -1;
 	}
@@ -669,7 +669,7 @@ static int ikev2_process_auth(struct ikev2_initiator_data *data,
 	auth_len -= 4;
 
 	wpa_printf(MSG_DEBUG, "IKEV2: Auth Method %d", auth_method);
-	wpa_hexdump(MSG_MSGDUMP, "IKEV2: Authentication Data", auth, auth_len);
+	wpa_hexdump("IKEV2: Authentication Data", auth, auth_len);
 
 	switch (data->peer_auth) {
 	case PEER_AUTH_CERT:
@@ -810,9 +810,9 @@ int ikev2_initiator_process(struct ikev2_initiator_data *data,
 	message_id = WPA_GET_BE32(hdr->message_id);
 	length = WPA_GET_BE32(hdr->length);
 
-	wpa_hexdump(MSG_DEBUG, "IKEV2:   IKE_SA Initiator's SPI",
+	wpa_hexdump("IKEV2:   IKE_SA Initiator's SPI",
 		    hdr->i_spi, IKEV2_SPI_LEN);
-	wpa_hexdump(MSG_DEBUG, "IKEV2:   IKE_SA Initiator's SPI",
+	wpa_hexdump("IKEV2:   IKE_SA Initiator's SPI",
 		    hdr->r_spi, IKEV2_SPI_LEN);
 	wpa_printf(MSG_DEBUG, "IKEV2:   Next Payload: %u  Version: 0x%x  "
 		   "Exchange Type: %u",
@@ -1090,13 +1090,13 @@ static struct wpabuf * ikev2_build_sa_init(struct ikev2_initiator_data *data)
 
 	if (os_get_random(data->i_spi, IKEV2_SPI_LEN))
 		return NULL;
-	wpa_hexdump(MSG_DEBUG, "IKEV2: IKE_SA Initiator's SPI",
+	wpa_hexdump("IKEV2: IKE_SA Initiator's SPI",
 		    data->i_spi, IKEV2_SPI_LEN);
 
 	data->i_nonce_len = IKEV2_NONCE_MIN_LEN;
 	if (random_get_bytes(data->i_nonce, data->i_nonce_len))
 		return NULL;
-	wpa_hexdump(MSG_DEBUG, "IKEV2: Ni", data->i_nonce, data->i_nonce_len);
+	wpa_hexdump("IKEV2: Ni", data->i_nonce, data->i_nonce_len);
 
 	msg = wpabuf_alloc(sizeof(struct ikev2_hdr) + 1000);
 	if (msg == NULL)
@@ -1112,7 +1112,7 @@ static struct wpabuf * ikev2_build_sa_init(struct ikev2_initiator_data *data)
 
 	ikev2_update_hdr(msg);
 
-	wpa_hexdump_buf(MSG_MSGDUMP, "IKEV2: Sending message (SA_INIT)", msg);
+	wpa_hexdump_buf("IKEV2: Sending message (SA_INIT)", msg);
 
 	wpabuf_free(data->i_sign_msg);
 	data->i_sign_msg = wpabuf_dup(msg);
@@ -1176,7 +1176,7 @@ static struct wpabuf * ikev2_build_sa_auth(struct ikev2_initiator_data *data)
 	}
 	wpabuf_free(plain);
 
-	wpa_hexdump_buf(MSG_MSGDUMP, "IKEV2: Sending message (SA_AUTH)", msg);
+	wpa_hexdump_buf("IKEV2: Sending message (SA_AUTH)", msg);
 
 	return msg;
 }

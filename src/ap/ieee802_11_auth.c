@@ -451,7 +451,7 @@ static void decode_tunnel_passwords(struct hostapd_data *hapd,
 			    (hexstr2bin(passphrase, psk->psk, PMK_LEN) < 0)) {
 				hostapd_logger(hapd, cache->addr,
 					       HOSTAPD_MODULE_RADIUS,
-					       HOSTAPD_LEVEL_WARNING,
+					       MSG_WARNING,
 					       "invalid hex string (%d chars) in Tunnel-Password",
 					       passphraselen);
 				goto skip;
@@ -585,7 +585,7 @@ hostapd_acl_recv_radius(struct radius_msg *msg, struct radius_msg *req,
 		    !hostapd_vlan_valid(hapd->conf->vlan, &info->vlan_id)) {
 			hostapd_logger(hapd, query->addr,
 				       HOSTAPD_MODULE_RADIUS,
-				       HOSTAPD_LEVEL_INFO,
+				       MSG_INFO,
 				       "Invalid VLAN %d%s received from RADIUS server",
 				       info->vlan_id.untagged,
 				       info->vlan_id.tagged[0] ? "+" : "");

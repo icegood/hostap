@@ -286,7 +286,7 @@ static int scard_parse_fsp_templ(unsigned char *buf, size_t buf_len,
 	if (pos[0] < end - pos)
 		end = pos + 1 + pos[0];
 	pos++;
-	wpa_hexdump(MSG_DEBUG, "SCARD: file header FSP template",
+	wpa_hexdump("SCARD: file header FSP template",
 		    pos, end - pos);
 
 	while (end - pos >= 2) {
@@ -303,27 +303,27 @@ static int scard_parse_fsp_templ(unsigned char *buf, size_t buf_len,
 
 		switch (type) {
 		case USIM_TLV_FILE_DESC:
-			wpa_hexdump(MSG_MSGDUMP, "SCARD: File Descriptor TLV",
+			wpa_hexdump("SCARD: File Descriptor TLV",
 				    pos, len);
 			break;
 		case USIM_TLV_FILE_ID:
-			wpa_hexdump(MSG_MSGDUMP, "SCARD: File Identifier TLV",
+			wpa_hexdump("SCARD: File Identifier TLV",
 				    pos, len);
 			break;
 		case USIM_TLV_DF_NAME:
-			wpa_hexdump(MSG_MSGDUMP, "SCARD: DF name (AID) TLV",
+			wpa_hexdump("SCARD: DF name (AID) TLV",
 				    pos, len);
 			break;
 		case USIM_TLV_PROPR_INFO:
-			wpa_hexdump(MSG_MSGDUMP, "SCARD: Proprietary "
+			wpa_hexdump("SCARD: Proprietary "
 				    "information TLV", pos, len);
 			break;
 		case USIM_TLV_LIFE_CYCLE_STATUS:
-			wpa_hexdump(MSG_MSGDUMP, "SCARD: Life Cycle Status "
+			wpa_hexdump("SCARD: Life Cycle Status "
 				    "Integer TLV", pos, len);
 			break;
 		case USIM_TLV_FILE_SIZE:
-			wpa_hexdump(MSG_MSGDUMP, "SCARD: File size TLV",
+			wpa_hexdump("SCARD: File size TLV",
 				    pos, len);
 			if ((len == 1 || len == 2) && file_len) {
 				if (len == 1)
@@ -335,11 +335,11 @@ static int scard_parse_fsp_templ(unsigned char *buf, size_t buf_len,
 			}
 			break;
 		case USIM_TLV_TOTAL_FILE_SIZE:
-			wpa_hexdump(MSG_MSGDUMP, "SCARD: Total file size TLV",
+			wpa_hexdump("SCARD: Total file size TLV",
 				    pos, len);
 			break;
 		case USIM_TLV_PIN_STATUS_TEMPLATE:
-			wpa_hexdump(MSG_MSGDUMP, "SCARD: PIN Status Template "
+			wpa_hexdump("SCARD: PIN Status Template "
 				    "DO TLV", pos, len);
 			if (len >= 2 && pos[0] == USIM_PS_DO_TAG &&
 			    pos[1] >= 1 && ps_do) {
@@ -349,17 +349,17 @@ static int scard_parse_fsp_templ(unsigned char *buf, size_t buf_len,
 			}
 			break;
 		case USIM_TLV_SHORT_FILE_ID:
-			wpa_hexdump(MSG_MSGDUMP, "SCARD: Short File "
+			wpa_hexdump("SCARD: Short File "
 				    "Identifier (SFI) TLV", pos, len);
 			break;
 		case USIM_TLV_SECURITY_ATTR_8B:
 		case USIM_TLV_SECURITY_ATTR_8C:
 		case USIM_TLV_SECURITY_ATTR_AB:
-			wpa_hexdump(MSG_MSGDUMP, "SCARD: Security attribute "
+			wpa_hexdump("SCARD: Security attribute "
 				    "TLV", pos, len);
 			break;
 		default:
-			wpa_hexdump(MSG_MSGDUMP, "SCARD: Unrecognized TLV",
+			wpa_hexdump("SCARD: Unrecognized TLV",
 				    pos, len);
 			break;
 		}
@@ -421,7 +421,7 @@ static int scard_get_aid(struct scard_data *scard, unsigned char *aid,
 		wpa_printf(MSG_DEBUG, "SCARD: Failed to read EF_DIR");
 		return -1;
 	}
-	wpa_hexdump(MSG_DEBUG, "SCARD: EF_DIR select", buf, blen);
+	wpa_hexdump("SCARD: EF_DIR select", buf, blen);
 
 	for (rec = 1; rec < 10; rec++) {
 		rlen = scard_get_record_len(scard, rec,
@@ -442,7 +442,7 @@ static int scard_get_aid(struct scard_data *scard, unsigned char *aid,
 				   "EF_DIR record %d", rec);
 			return -1;
 		}
-		wpa_hexdump(MSG_DEBUG, "SCARD: EF_DIR record", buf, rlen);
+		wpa_hexdump("SCARD: EF_DIR record", buf, rlen);
 
 		if (efdir->appl_template_tag != 0x61) {
 			wpa_printf(MSG_DEBUG, "SCARD: Unexpected application "
@@ -471,7 +471,7 @@ static int scard_get_aid(struct scard_data *scard, unsigned char *aid,
 			continue;
 		}
 
-		wpa_hexdump(MSG_DEBUG, "SCARD: AID from EF_DIR record",
+		wpa_hexdump("SCARD: AID from EF_DIR record",
 			    aid_pos, aid_len);
 
 		if (efdir->appl_code[0] == 0x10 &&
@@ -571,7 +571,7 @@ struct scard_data * scard_init(const char *reader)
 			   "available.");
 		goto failed;
 	}
-	wpa_hexdump_ascii(MSG_DEBUG, "SCARD: Readers", (u8 *) readers, len);
+	wpa_hexdump_ascii("SCARD: Readers", (u8 *) readers, len);
 	/*
 	 * readers is a list of available readers. The last entry is terminated
 	 * with double null.
@@ -664,7 +664,7 @@ struct scard_data * scard_init(const char *reader)
 			os_memcpy(aid, "\xa0\x00\x00\x00\x87", 5);
 			aid_len = 5;
 		}
-		wpa_hexdump(MSG_DEBUG, "SCARD: 3G USIM AID", aid, aid_len);
+		wpa_hexdump("SCARD: 3G USIM AID", aid, aid_len);
 
 		/* Select based on AID = 3G RID from EF_DIR. This is usually
 		 * starting with A0 00 00 00 87. */
@@ -673,7 +673,7 @@ struct scard_data * scard_init(const char *reader)
 				       aid, aid_len)) {
 			wpa_printf(MSG_INFO, "SCARD: Failed to read 3G USIM "
 				   "app");
-			wpa_hexdump(MSG_INFO, "SCARD: 3G USIM AID",
+			wpa_hexdump("SCARD: 3G USIM AID",
 				    aid, aid_len);
 			goto failed;
 		}
@@ -783,7 +783,7 @@ static long scard_transmit(struct scard_data *scard,
 	unsigned long rlen;
 #endif
 
-	wpa_hexdump_key(MSG_DEBUG, "SCARD: scard_transmit: send",
+	wpa_hexdump_key("SCARD: scard_transmit: send",
 			_send, send_len);
 	rlen = *recv_len;
 	ret = SCardTransmit(scard->card,
@@ -793,7 +793,7 @@ static long scard_transmit(struct scard_data *scard,
 			    NULL, _recv, &rlen);
 	*recv_len = rlen;
 	if (ret == SCARD_S_SUCCESS) {
-		wpa_hexdump(MSG_DEBUG, "SCARD: scard_transmit: recv",
+		wpa_hexdump("SCARD: scard_transmit: recv",
 			    _recv, rlen);
 	} else {
 		wpa_printf(MSG_WARNING, "SCARD: SCardTransmit failed "
@@ -823,7 +823,7 @@ static int _scard_select_file(struct scard_data *scard, unsigned short file_id,
 
 	wpa_printf(MSG_DEBUG, "SCARD: select file %04x", file_id);
 	if (aid) {
-		wpa_hexdump(MSG_DEBUG, "SCARD: select file by AID",
+		wpa_hexdump("SCARD: select file by AID",
 			    aid, aidlen);
 		if (5 + aidlen > sizeof(cmd))
 			return -1;
@@ -914,7 +914,7 @@ static int scard_get_record_len(struct scard_data *scard, unsigned char recnum,
 		return -1;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "SCARD: file length determination response",
+	wpa_hexdump("SCARD: file length determination response",
 		    buf, blen);
 
 	if (blen < 2 || (buf[0] != 0x6c && buf[0] != 0x67)) {
@@ -1251,7 +1251,7 @@ int scard_gsm_auth(struct scard_data *scard, const unsigned char *_rand,
 	if (scard == NULL)
 		return -1;
 
-	wpa_hexdump(MSG_DEBUG, "SCARD: GSM auth - RAND", _rand, 16);
+	wpa_hexdump("SCARD: GSM auth - RAND", _rand, 16);
 	if (scard->sim_type == SCARD_GSM_SIM) {
 		cmdlen = 5 + 16;
 		os_memcpy(cmd + 5, _rand, 16);
@@ -1310,8 +1310,8 @@ int scard_gsm_auth(struct scard_data *scard, const unsigned char *_rand,
 		os_memcpy(kc, buf + 6, 8);
 	}
 
-	wpa_hexdump(MSG_DEBUG, "SCARD: GSM auth - SRES", sres, 4);
-	wpa_hexdump(MSG_DEBUG, "SCARD: GSM auth - Kc", kc, 8);
+	wpa_hexdump("SCARD: GSM auth - SRES", sres, 4);
+	wpa_hexdump("SCARD: GSM auth - Kc", kc, 8);
 
 	return 0;
 }
@@ -1358,8 +1358,8 @@ int scard_umts_auth(struct scard_data *scard, const unsigned char *_rand,
 		return -1;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "SCARD: UMTS auth - RAND", _rand, AKA_RAND_LEN);
-	wpa_hexdump(MSG_DEBUG, "SCARD: UMTS auth - AUTN", autn, AKA_AUTN_LEN);
+	wpa_hexdump("SCARD: UMTS auth - RAND", _rand, AKA_RAND_LEN);
+	wpa_hexdump("SCARD: UMTS auth - AUTN", autn, AKA_AUTN_LEN);
 	cmd[5] = AKA_RAND_LEN;
 	os_memcpy(cmd + 6, _rand, AKA_RAND_LEN);
 	cmd[6 + AKA_RAND_LEN] = AKA_AUTN_LEN;
@@ -1371,7 +1371,7 @@ int scard_umts_auth(struct scard_data *scard, const unsigned char *_rand,
 		return -1;
 
 	if (len <= sizeof(resp))
-		wpa_hexdump(MSG_DEBUG, "SCARD: UMTS alg response", resp, len);
+		wpa_hexdump("SCARD: UMTS alg response", resp, len);
 
 	if (len == 2 && resp[0] == 0x98 && resp[1] == 0x62) {
 		wpa_printf(MSG_WARNING, "SCARD: UMTS auth failed - "
@@ -1390,12 +1390,12 @@ int scard_umts_auth(struct scard_data *scard, const unsigned char *_rand,
 	if (ret != SCARD_S_SUCCESS || len > sizeof(buf))
 		return -1;
 
-	wpa_hexdump(MSG_DEBUG, "SCARD: UMTS get response result", buf, len);
+	wpa_hexdump("SCARD: UMTS get response result", buf, len);
 	if (len >= 2 + AKA_AUTS_LEN && buf[0] == 0xdc &&
 	    buf[1] == AKA_AUTS_LEN) {
 		wpa_printf(MSG_DEBUG, "SCARD: UMTS Synchronization-Failure");
 		os_memcpy(auts, buf + 2, AKA_AUTS_LEN);
-		wpa_hexdump(MSG_DEBUG, "SCARD: AUTS", auts, AKA_AUTS_LEN);
+		wpa_hexdump("SCARD: AUTS", auts, AKA_AUTS_LEN);
 		return -2;
 	} else if (len >= 6 + IK_LEN + CK_LEN && buf[0] == 0xdb) {
 		pos = buf + 1;
@@ -1409,7 +1409,7 @@ int scard_umts_auth(struct scard_data *scard, const unsigned char *_rand,
 		*res_len = *pos++;
 		os_memcpy(res, pos, *res_len);
 		pos += *res_len;
-		wpa_hexdump(MSG_DEBUG, "SCARD: RES", res, *res_len);
+		wpa_hexdump("SCARD: RES", res, *res_len);
 
 		/* CK */
 		if (pos[0] != CK_LEN || CK_LEN > end - pos) {
@@ -1419,7 +1419,7 @@ int scard_umts_auth(struct scard_data *scard, const unsigned char *_rand,
 		pos++;
 		os_memcpy(ck, pos, CK_LEN);
 		pos += CK_LEN;
-		wpa_hexdump(MSG_DEBUG, "SCARD: CK", ck, CK_LEN);
+		wpa_hexdump("SCARD: CK", ck, CK_LEN);
 
 		/* IK */
 		if (pos[0] != IK_LEN || IK_LEN > end - pos) {
@@ -1429,10 +1429,10 @@ int scard_umts_auth(struct scard_data *scard, const unsigned char *_rand,
 		pos++;
 		os_memcpy(ik, pos, IK_LEN);
 		pos += IK_LEN;
-		wpa_hexdump(MSG_DEBUG, "SCARD: IK", ik, IK_LEN);
+		wpa_hexdump("SCARD: IK", ik, IK_LEN);
 
 		if (end > pos) {
-			wpa_hexdump(MSG_DEBUG,
+			wpa_hexdump(
 				    "SCARD: Ignore extra data in end",
 				    pos, end - pos);
 		}

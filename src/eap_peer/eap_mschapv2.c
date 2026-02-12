@@ -285,7 +285,7 @@ static struct wpabuf * eap_mschapv2_challenge(
 		challenge = pos;
 	pos += challenge_len;
 	len -= challenge_len;
-	wpa_hexdump_ascii(MSG_DEBUG, "EAP-MSCHAPV2: Authentication Servername",
+	wpa_hexdump_ascii("EAP-MSCHAPV2: Authentication Servername",
 		    pos, len);
 
 	ret->ignore = false;
@@ -372,7 +372,7 @@ static struct wpabuf * eap_mschapv2_success(struct eap_sm *sm,
 		pos++;
 		len--;
 	}
-	wpa_hexdump_ascii(MSG_DEBUG, "EAP-MSCHAPV2: Success message",
+	wpa_hexdump_ascii("EAP-MSCHAPV2: Success message",
 			  pos, len);
 	wpa_printf(MSG_INFO, "EAP-MSCHAPV2: Authentication succeeded");
 
@@ -444,7 +444,7 @@ static int eap_mschapv2_failure_txt(struct eap_sm *sm,
 				wpa_printf(MSG_DEBUG, "EAP-MSCHAPV2: invalid "
 					   "failure challenge");
 			} else {
-				wpa_hexdump(MSG_DEBUG, "EAP-MSCHAPV2: failure "
+				wpa_hexdump("EAP-MSCHAPV2: failure "
 					    "challenge",
 					    data->passwd_change_challenge,
 					    PASSWD_CHANGE_CHAL_LEN);
@@ -591,19 +591,19 @@ static struct wpabuf * eap_mschapv2_change_password(
 	os_memset(cp->reserved, 0, 8);
 
 	/* NT-Response */
-	wpa_hexdump(MSG_DEBUG, "EAP-MSCHAPV2: auth_challenge",
+	wpa_hexdump("EAP-MSCHAPV2: auth_challenge",
 		    data->passwd_change_challenge, PASSWD_CHANGE_CHAL_LEN);
-	wpa_hexdump(MSG_DEBUG, "EAP-MSCHAPV2: peer_challenge",
+	wpa_hexdump("EAP-MSCHAPV2: peer_challenge",
 		    cp->peer_challenge, MSCHAPV2_CHAL_LEN);
-	wpa_hexdump_ascii(MSG_DEBUG, "EAP-MSCHAPV2: username",
+	wpa_hexdump_ascii("EAP-MSCHAPV2: username",
 			  username, username_len);
-	wpa_hexdump_ascii_key(MSG_DEBUG, "EAP-MSCHAPV2: new password",
+	wpa_hexdump_ascii_key("EAP-MSCHAPV2: new password",
 			      new_password, new_password_len);
 	generate_nt_response(data->passwd_change_challenge, cp->peer_challenge,
 			     username, username_len,
 			     new_password, new_password_len,
 			     cp->nt_response);
-	wpa_hexdump(MSG_DEBUG, "EAP-MSCHAPV2: NT-Response",
+	wpa_hexdump("EAP-MSCHAPV2: NT-Response",
 		    cp->nt_response, MSCHAPV2_NT_RESPONSE_LEN);
 
 	/* Authenticator response is not really needed yet, but calculate it
@@ -665,7 +665,7 @@ static struct wpabuf * eap_mschapv2_failure(struct eap_sm *sm,
 	int retry = 0;
 
 	wpa_printf(MSG_DEBUG, "EAP-MSCHAPV2: Received failure");
-	wpa_hexdump_ascii(MSG_DEBUG, "EAP-MSCHAPV2: Failure data",
+	wpa_hexdump_ascii("EAP-MSCHAPV2: Failure data",
 			  msdata, len);
 	/*
 	 * eap_mschapv2_failure_txt() expects a nul terminated string, so we
@@ -884,7 +884,7 @@ static u8 * eap_mschapv2_getKey(struct eap_sm *sm, void *priv, size_t *len)
 		return NULL;
 	}
 
-	wpa_hexdump_key(MSG_DEBUG, "EAP-MSCHAPV2: Derived key",
+	wpa_hexdump_key("EAP-MSCHAPV2: Derived key",
 			key, key_len);
 
 	*len = key_len;

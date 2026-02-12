@@ -174,7 +174,7 @@ gas_server_rx_initial_req(struct gas_server *gas, const u8 *da, const u8 *sa,
 	struct wpabuf *resp;
 	struct gas_server_response *response;
 
-	wpa_hexdump(MSG_MSGDUMP, "GAS: Received GAS Initial Request frame",
+	wpa_hexdump("GAS: Received GAS Initial Request frame",
 		    data, len);
 	pos = data;
 	end = data + len;
@@ -194,7 +194,7 @@ gas_server_rx_initial_req(struct gas_server *gas, const u8 *da, const u8 *sa,
 
 	adv_proto = pos;
 	pos += adv_proto_len;
-	wpa_hexdump(MSG_MSGDUMP, "GAS: Advertisement Protocol element",
+	wpa_hexdump("GAS: Advertisement Protocol element",
 		    adv_proto, adv_proto_len);
 
 	if (end - pos < 2) {
@@ -209,11 +209,11 @@ gas_server_rx_initial_req(struct gas_server *gas, const u8 *da, const u8 *sa,
 	}
 	query_req = pos;
 	pos += query_req_len;
-	wpa_hexdump(MSG_MSGDUMP, "GAS: Query Request",
+	wpa_hexdump("GAS: Query Request",
 		    query_req, query_req_len);
 
 	if (pos < end) {
-		wpa_hexdump(MSG_MSGDUMP,
+		wpa_hexdump(
 			    "GAS: Ignored extra data after Query Request field",
 			    pos, end - pos);
 	}
@@ -242,7 +242,7 @@ gas_server_rx_initial_req(struct gas_server *gas, const u8 *da, const u8 *sa,
 			   "GAS: Calling handler for the requested Advertisement Protocol ID");
 		resp = handler->req_cb(handler->ctx, response, sa, query_req,
 				       query_req_len, &comeback_delay);
-		wpa_hexdump_buf(MSG_MSGDUMP, "GAS: Response from the handler",
+		wpa_hexdump_buf("GAS: Response from the handler",
 				resp);
 		if (comeback_delay < 0) {
 			wpa_printf(MSG_DEBUG,

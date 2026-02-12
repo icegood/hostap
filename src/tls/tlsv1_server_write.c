@@ -62,7 +62,7 @@ static int tls_write_server_hello(struct tlsv1_server *conn,
 			   "server_random");
 		return -1;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "TLSv1: server_random",
+	wpa_hexdump("TLSv1: server_random",
 		    conn->server_random, TLS_RANDOM_LEN);
 
 	conn->session_id_len = TLS_SESSION_ID_MAX_LEN;
@@ -71,7 +71,7 @@ static int tls_write_server_hello(struct tlsv1_server *conn,
 			   "session_id");
 		return -1;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "TLSv1: session_id",
+	wpa_hexdump("TLSv1: session_id",
 		    conn->session_id, conn->session_id_len);
 
 	/* opaque fragment[TLSPlaintext.length] */
@@ -434,7 +434,7 @@ static int tls_write_server_key_exchange(struct tlsv1_server *conn,
 			   conn->dh_secret_len - (pos - conn->dh_secret));
 		conn->dh_secret_len -= pos - conn->dh_secret;
 	}
-	wpa_hexdump_key(MSG_DEBUG, "TLSv1: DH server's secret value",
+	wpa_hexdump_key("TLSv1: DH server's secret value",
 			conn->dh_secret, conn->dh_secret_len);
 
 	/* Ys = g^secret mod p */
@@ -456,7 +456,7 @@ static int tls_write_server_key_exchange(struct tlsv1_server *conn,
 		return -1;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "TLSv1: DH Ys (server's public value)",
+	wpa_hexdump("TLSv1: DH Ys (server's public value)",
 		    dh_ys, dh_ys_len);
 
 	/*
@@ -629,7 +629,7 @@ static int tls_write_server_key_exchange(struct tlsv1_server *conn,
 			return -1;
 		}
 
-		wpa_hexdump(MSG_MSGDUMP, "TLS: ServerKeyExchange signed_params hash",
+		wpa_hexdump("TLS: ServerKeyExchange signed_params hash",
 			    hash, hlen);
 #ifdef CONFIG_TESTING_OPTIONS
 		if (conn->test_flags & TLS_BREAK_SRV_KEY_X_HASH) {
@@ -893,7 +893,7 @@ static int tls_write_server_finished(struct tlsv1_server *conn,
 				   TLS_ALERT_INTERNAL_ERROR);
 		return -1;
 	}
-	wpa_hexdump_key(MSG_DEBUG, "TLSv1: verify_data (server)",
+	wpa_hexdump_key("TLSv1: verify_data (server)",
 			verify_data + 1 + 3, TLS_VERIFY_DATA_LEN);
 #ifdef CONFIG_TESTING_OPTIONS
 	if (conn->test_flags & TLS_BREAK_VERIFY_DATA) {

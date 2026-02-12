@@ -451,7 +451,7 @@ static int hs20_add_nai_home_realm_matches(struct hostapd_data *hapd,
 	pos = home_realm;
 	end = pos + home_realm_len;
 	if (end - pos < 1) {
-		wpa_hexdump(MSG_DEBUG, "Too short NAI Home Realm Query",
+		wpa_hexdump("Too short NAI Home Realm Query",
 			    home_realm, home_realm_len);
 		return -1;
 	}
@@ -459,7 +459,7 @@ static int hs20_add_nai_home_realm_matches(struct hostapd_data *hapd,
 
 	for (i = 0; i < num_realms && num_matching < 10; i++) {
 		if (end - pos < 2) {
-			wpa_hexdump(MSG_DEBUG,
+			wpa_hexdump(
 				    "Truncated NAI Home Realm Query",
 				    home_realm, home_realm_len);
 			return -1;
@@ -467,7 +467,7 @@ static int hs20_add_nai_home_realm_matches(struct hostapd_data *hapd,
 		encoding = *pos++;
 		realm_len = *pos++;
 		if (realm_len > end - pos) {
-			wpa_hexdump(MSG_DEBUG,
+			wpa_hexdump(
 				    "Truncated NAI Home Realm Query",
 				    home_realm, home_realm_len);
 			return -1;
@@ -1175,7 +1175,7 @@ static void gas_serv_req_local_processing(struct hostapd_data *hapd,
 					      qi->home_realm_query,
 					      qi->home_realm_query_len,
 					      qi->extra_req, qi->num_extra_req);
-	wpa_hexdump_buf(MSG_MSGDUMP, "ANQP: Locally generated ANQP responses",
+	wpa_hexdump_buf("ANQP: Locally generated ANQP responses",
 			buf);
 	if (!buf)
 		return;
@@ -1461,7 +1461,7 @@ static void gas_serv_rx_gas_comeback_req(struct hostapd_data *hapd,
 	size_t frag_len;
 	int more = 0;
 
-	wpa_hexdump(MSG_DEBUG, "GAS: RX GAS Comeback Request", data, len);
+	wpa_hexdump("GAS: RX GAS Comeback Request", data, len);
 	if (len < 1)
 		return;
 	dialog_token = *data;

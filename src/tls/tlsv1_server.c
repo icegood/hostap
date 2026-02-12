@@ -63,7 +63,7 @@ int tlsv1_server_derive_keys(struct tlsv1_server *conn,
 	size_t key_block_len;
 
 	if (pre_master_secret) {
-		wpa_hexdump_key(MSG_MSGDUMP, "TLSv1: pre_master_secret",
+		wpa_hexdump_key("TLSv1: pre_master_secret",
 				pre_master_secret, pre_master_secret_len);
 		os_memcpy(seed, conn->client_random, TLS_RANDOM_LEN);
 		os_memcpy(seed + TLS_RANDOM_LEN, conn->server_random,
@@ -76,7 +76,7 @@ int tlsv1_server_derive_keys(struct tlsv1_server *conn,
 				   "master_secret");
 			return -1;
 		}
-		wpa_hexdump_key(MSG_MSGDUMP, "TLSv1: master_secret",
+		wpa_hexdump_key("TLSv1: master_secret",
 				conn->master_secret, TLS_MASTER_SECRET_LEN);
 	}
 
@@ -91,7 +91,7 @@ int tlsv1_server_derive_keys(struct tlsv1_server *conn,
 		wpa_printf(MSG_DEBUG, "TLSv1: Failed to derive key_block");
 		return -1;
 	}
-	wpa_hexdump_key(MSG_MSGDUMP, "TLSv1: key_block",
+	wpa_hexdump_key("TLSv1: key_block",
 			key_block, key_block_len);
 
 	pos = key_block;
@@ -230,7 +230,7 @@ int tlsv1_server_encrypt(struct tlsv1_server *conn,
 {
 	size_t rlen;
 
-	wpa_hexdump_key(MSG_MSGDUMP, "TLSv1: Plaintext AppData",
+	wpa_hexdump_key("TLSv1: Plaintext AppData",
 			in_data, in_len);
 
 	if (tlsv1_record_send(&conn->rl, TLS_CONTENT_TYPE_APPLICATION_DATA,

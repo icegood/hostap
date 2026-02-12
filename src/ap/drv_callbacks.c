@@ -56,8 +56,8 @@ void hostapd_notify_assoc_fils_finish(struct hostapd_data *hapd,
 	int new_assoc;
 	bool updated;
 
-	wpa_printf(MSG_DEBUG, "%s FILS: Finish association with " MACSTR,
-		   __func__, MAC2STR(sta->addr));
+	hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
+		"%s FILS: Finish association", __func__);
 	eloop_cancel_timeout(fils_hlp_timeout, hapd, sta);
 	if (!sta->fils_pending_assoc_req)
 		return;
@@ -66,8 +66,8 @@ void hostapd_notify_assoc_fils_finish(struct hostapd_data *hapd,
 				   sta->fils_pending_assoc_req_len, &elems,
 				   0) == ParseFailed ||
 	    !elems.fils_session) {
-		wpa_printf(MSG_DEBUG, "%s failed to find FILS Session element",
-			   __func__);
+		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
+			"%s failed to find FILS Session element", __func__);
 		return;
 	}
 
@@ -153,14 +153,14 @@ static int hostapd_update_sta_links_status(struct hostapd_data *hapd,
 	int ret = 0;
 
 	if (!resp_ies) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 			   "MLO: (Re)Association Response frame elements not available");
 		return -1;
 	}
 
 	if (ieee802_11_parse_elems(resp_ies, resp_ies_len, &elems, 0) ==
 	    ParseFailed) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 			   "MLO: Failed to parse (Re)Association Response frame elements");
 		return -1;
 	}
@@ -196,7 +196,7 @@ static int hostapd_update_sta_links_status(struct hostapd_data *hapd,
 			ieee802_11_defrag_mle_subelem(mlebuf, pos,
 						      &subelem_defrag_len);
 		if (num_frag_subelems < 0) {
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 				   "MLD: Failed to parse MLE subelem");
 			break;
 		}
@@ -214,7 +214,7 @@ static int hostapd_update_sta_links_status(struct hostapd_data *hapd,
 			u16 sta_ctrl;
 
 			if (subelem_defrag_len < BASIC_MLE_STA_CTRL_LEN + 1) {
-				wpa_printf(MSG_DEBUG,
+				hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 					   "MLO: Invalid per-STA profile IE");
 				goto next_subelem;
 			}
@@ -224,7 +224,7 @@ static int hostapd_update_sta_links_status(struct hostapd_data *hapd,
 			sta_ctrl = WPA_GET_LE16(sta_profile);
 			link_id = sta_ctrl & BASIC_MLE_STA_CTRL_LINK_ID_MASK;
 			if (link_id >= MAX_NUM_MLD_LINKS) {
-				wpa_printf(MSG_DEBUG,
+				hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 					   "MLO: Invalid link ID in per-STA profile IE");
 				goto next_subelem;
 			}
@@ -232,7 +232,7 @@ static int hostapd_update_sta_links_status(struct hostapd_data *hapd,
 			/* Skip STA Control and STA Info */
 			if (sta_profile_len - BASIC_MLE_STA_CTRL_LEN <
 			    sta_profile[BASIC_MLE_STA_CTRL_LEN]) {
-				wpa_printf(MSG_DEBUG,
+				hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 					   "MLO: Invalid STA info in per-STA profile IE");
 				goto next_subelem;
 			}
@@ -344,7 +344,7 @@ int hostapd_notif_assoc(struct hostapd_data *hapd, const u8 *addr,
 		 * running, so better make sure we stop processing such an
 		 * event here.
 		 */
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 			   "hostapd_notif_assoc: Skip event with no address");
 		return -1;
 	}
@@ -355,7 +355,7 @@ int hostapd_notif_assoc(struct hostapd_data *hapd, const u8 *addr,
 		/* Do not process any frames with unexpected/invalid SA so that
 		 * we do not add any state for unexpected STA addresses or end
 		 * up sending out frames to unexpected destination. */
-		wpa_printf(MSG_DEBUG, "%s: Invalid SA=" MACSTR
+		hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "%s: Invalid SA=" MACSTR
 			   " in received indication - ignore this indication silently",
 			   __func__, MAC2STR(addr));
 		return 0;
@@ -364,30 +364,30 @@ int hostapd_notif_assoc(struct hostapd_data *hapd, const u8 *addr,
 	random_add_randomness(addr, ETH_ALEN);
 
 	hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211,
-		       HOSTAPD_LEVEL_INFO, "associated");
+		       MSG_INFO, "associated");
 
 	if (ieee802_11_parse_elems(req_ies, req_ies_len, &elems, 0) ==
 	    ParseFailed) {
-		wpa_printf(MSG_DEBUG, "%s: Could not parse elements", __func__);
+		hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "%s: Could not parse elements", __func__);
 		return -1;
 	}
 
 	if (elems.wps_ie) {
 		ie = elems.wps_ie - 2;
 		ielen = elems.wps_ie_len + 2;
-		wpa_printf(MSG_DEBUG, "STA included WPS IE in (Re)AssocReq");
+		hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "STA included WPS IE in (Re)AssocReq");
 	} else if (elems.rsn_ie) {
 		ie = elems.rsn_ie - 2;
 		ielen = elems.rsn_ie_len + 2;
-		wpa_printf(MSG_DEBUG, "STA included RSN IE in (Re)AssocReq");
+		hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "STA included RSN IE in (Re)AssocReq");
 	} else if (elems.wpa_ie) {
 		ie = elems.wpa_ie - 2;
 		ielen = elems.wpa_ie_len + 2;
-		wpa_printf(MSG_DEBUG, "STA included WPA IE in (Re)AssocReq");
+		hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "STA included WPA IE in (Re)AssocReq");
 	} else {
 		ie = NULL;
 		ielen = 0;
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 			   "STA did not include WPS/RSN/WPA IE in (Re)AssocReq");
 	}
 
@@ -436,7 +436,7 @@ int hostapd_notif_assoc(struct hostapd_data *hapd, const u8 *addr,
 		    hostapd_process_ml_assoc_req(hapd, &elems, sta) !=
 		    WLAN_STATUS_SUCCESS) {
 			reason = WLAN_REASON_UNSPECIFIED;
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 				   "Failed to get STA non-assoc links info");
 			goto fail;
 		}
@@ -448,7 +448,7 @@ int hostapd_notif_assoc(struct hostapd_data *hapd, const u8 *addr,
 		if (num_valid_links > 1 &&
 		    hostapd_update_sta_links_status(hapd, sta, resp_ies,
 						    resp_ies_len)) {
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 				   "Failed to get STA non-assoc links status info");
 			reason = WLAN_REASON_UNSPECIFIED;
 			goto fail;
@@ -472,8 +472,8 @@ int hostapd_notif_assoc(struct hostapd_data *hapd, const u8 *addr,
 #endif /* CONFIG_IEEE80211BE */
 	if (!driver_acl &&
 	    hostapd_check_acl(hapd, addr, NULL) != HOSTAPD_ACL_ACCEPT) {
-		wpa_printf(MSG_INFO, "STA " MACSTR " not allowed to connect",
-			   MAC2STR(addr));
+		hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, 
+				"STA " MACSTR " not allowed to connect",  MAC2STR(addr));
 		reason = WLAN_REASON_UNSPECIFIED;
 		goto fail;
 	}
@@ -517,8 +517,8 @@ int hostapd_notif_assoc(struct hostapd_data *hapd, const u8 *addr,
 #endif /* CONFIG_IEEE80211BE */
 
 	if (hostapd_ubus_handle_event(hapd, &req)) {
-		wpa_printf(MSG_DEBUG, "Station " MACSTR " assoc rejected by ubus handler.\n",
-			   MAC2STR(req.addr));
+		hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
+				"Station " MACSTR " assoc rejected by ubus handler.\n", MAC2STR(req.addr));
 		goto fail;
 	}
 
@@ -582,14 +582,14 @@ int hostapd_notif_assoc(struct hostapd_data *hapd, const u8 *addr,
 		if (ie == NULL || ielen == 0) {
 #ifdef CONFIG_WPS
 			if (hapd->conf->wps_state) {
-				wpa_printf(MSG_DEBUG,
+				hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 					   "STA did not include WPA/RSN IE in (Re)Association Request - possible WPS use");
 				sta->flags |= WLAN_STA_MAYBE_WPS;
 				goto skip_wpa_check;
 			}
 #endif /* CONFIG_WPS */
 
-			wpa_printf(MSG_DEBUG, "No WPA/RSN IE from STA");
+			hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "No WPA/RSN IE from STA");
 			reason = WLAN_REASON_INVALID_IE;
 			status = WLAN_STATUS_INVALID_IE;
 			goto fail;
@@ -604,7 +604,7 @@ int hostapd_notif_assoc(struct hostapd_data *hapd, const u8 *addr,
 							  WPS_IE_VENDOR_TYPE);
 			if (wps) {
 				if (wps_is_20(wps)) {
-					wpa_printf(MSG_DEBUG,
+					hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 						   "WPS: STA supports WPS 2.0");
 					sta->flags |= WLAN_STA_WPS2;
 				}
@@ -627,7 +627,7 @@ int hostapd_notif_assoc(struct hostapd_data *hapd, const u8 *addr,
 					   elems.rsn_selection_len);
 #ifdef CONFIG_IEEE80211BE
 		if (ap_sta_is_mld(hapd, sta)) {
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 				   "MLD: Set ML info in RSN Authenticator");
 			wpa_auth_set_ml_info(sta->wpa_sm,
 					     sta->mld_assoc_link_id,
@@ -699,10 +699,10 @@ int hostapd_notif_assoc(struct hostapd_data *hapd, const u8 *addr,
 			break;
 		}
 		if (status != WLAN_STATUS_SUCCESS) {
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 				   "WPA/RSN information element rejected? (res %u)",
 				   res);
-			wpa_hexdump(MSG_DEBUG, "IE", ie, ielen);
+			wpa_hexdump("IE", ie, ielen);
 			goto fail;
 		}
 
@@ -772,7 +772,7 @@ int hostapd_notif_assoc(struct hostapd_data *hapd, const u8 *addr,
 		if (wps) {
 			sta->flags |= WLAN_STA_WPS;
 			if (wps_is_20(wps)) {
-				wpa_printf(MSG_DEBUG,
+				hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 					   "WPS: STA supports WPS 2.0");
 				sta->flags |= WLAN_STA_WPS2;
 			}
@@ -800,7 +800,7 @@ skip_wpa_check:
 					sta->auth_alg, req_ies, req_ies_len,
 					!elems.rsnxe);
 	if (!p) {
-		wpa_printf(MSG_DEBUG, "FT: Failed to write AssocResp IEs");
+		hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "FT: Failed to write AssocResp IEs");
 		return WLAN_STATUS_UNSPECIFIED_FAILURE;
 	}
 #endif /* CONFIG_IEEE80211R_AP */
@@ -817,7 +817,7 @@ skip_wpa_check:
 		if (!wpa_fils_validate_fils_session(sta->wpa_sm, req_ies,
 						    req_ies_len,
 						    sta->fils_session)) {
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 				   "FILS: Session validation failed");
 			return WLAN_STATUS_UNSPECIFIED_FAILURE;
 		}
@@ -825,22 +825,22 @@ skip_wpa_check:
 		res = wpa_fils_validate_key_confirm(sta->wpa_sm, req_ies,
 						    req_ies_len);
 		if (res < 0) {
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 				   "FILS: Key Confirm validation failed");
 			return WLAN_STATUS_UNSPECIFIED_FAILURE;
 		}
 
 		if (fils_process_hlp(hapd, sta, req_ies, req_ies_len) > 0) {
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 				   "FILS: Delaying Assoc Response (HLP)");
 			delay_assoc = 1;
 		} else {
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 				   "FILS: Going ahead with Assoc Response (no HLP)");
 		}
 
 		if (sta) {
-			wpa_printf(MSG_DEBUG, "FILS: HLP callback cleanup");
+			hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "FILS: HLP callback cleanup");
 			eloop_cancel_timeout(fils_hlp_timeout, hapd, sta);
 			os_free(sta->fils_pending_assoc_req);
 			sta->fils_pending_assoc_req = NULL;
@@ -855,7 +855,7 @@ skip_wpa_check:
 
 			req_tmp = os_malloc(req_ies_len);
 			if (!req_tmp) {
-				wpa_printf(MSG_DEBUG,
+				hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 					   "FILS: buffer allocation failed for assoc req");
 				goto fail;
 			}
@@ -864,7 +864,7 @@ skip_wpa_check:
 			sta->fils_pending_assoc_req_len = req_ies_len;
 			sta->fils_pending_assoc_is_reassoc = reassoc;
 			sta->fils_drv_assoc_finish = 1;
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 				   "FILS: Waiting for HLP processing before sending (Re)Association Response frame to "
 				   MACSTR, MAC2STR(sta->addr));
 			eloop_register_timeout(
@@ -878,7 +878,7 @@ skip_wpa_check:
 		if (!p)
 			goto fail;
 
-		wpa_hexdump(MSG_DEBUG, "FILS Assoc Resp BUF (IEs)",
+		wpa_hexdump("FILS Assoc Resp BUF (IEs)",
 			    buf, p - buf);
 	}
 #endif /* CONFIG_FILS */
@@ -923,7 +923,7 @@ skip_wpa_check:
 				wpabuf_head(hapd->conf->dpp_netaccesskey),
 				wpabuf_len(hapd->conf->dpp_netaccesskey));
 			if (!sta->dpp_pfs) {
-				wpa_printf(MSG_DEBUG,
+				hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 					   "DPP: Could not initialize PFS");
 				/* Try to continue without PFS */
 				goto pfs_fail;
@@ -1074,13 +1074,13 @@ void hostapd_notif_disassoc(struct hostapd_data *hapd, const u8 *addr)
 		 * was running, so better make sure we stop processing such an
 		 * event here.
 		 */
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 			   "hostapd_notif_disassoc: Skip event with no address");
 		return;
 	}
 
 	hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211,
-		       HOSTAPD_LEVEL_INFO, "disassociated");
+		       MSG_INFO, "disassociated");
 
 	sta = ap_get_sta(hapd, addr);
 #ifdef CONFIG_IEEE80211BE
@@ -1114,7 +1114,7 @@ void hostapd_notif_disassoc(struct hostapd_data *hapd, const u8 *addr)
 			goto legacy;
 		}
 		if (!sta) {
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 			   "Disassociation notification for unknown STA "
 			   MACSTR, MAC2STR(addr));
 			return;
@@ -1128,7 +1128,7 @@ void hostapd_notif_disassoc(struct hostapd_data *hapd, const u8 *addr)
 legacy:
 #endif /* CONFIG_IEEE80211BE */
 	if (sta == NULL) {
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 			   "Disassociation notification for unknown STA "
 			   MACSTR, MAC2STR(addr));
 		return;
@@ -1147,7 +1147,7 @@ void hostapd_event_sta_low_ack(struct hostapd_data *hapd, const u8 *addr)
 	if (!sta && hapd->conf->mld_ap) {
 		hapd = hostapd_find_by_sta(hapd->iface, addr, true, &sta);
 		if (!hapd) {
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 				   "No partner link BSS found for STA " MACSTR
 				   " - fallback to received context",
 				   MAC2STR(addr));
@@ -1160,7 +1160,7 @@ void hostapd_event_sta_low_ack(struct hostapd_data *hapd, const u8 *addr)
 		return;
 
 	hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211,
-		       HOSTAPD_LEVEL_INFO,
+		       MSG_INFO,
 		       "disconnected due to excessive missing ACKs");
 	hostapd_drv_sta_disassoc(hapd, addr, WLAN_REASON_DISASSOC_LOW_ACK);
 	ap_sta_disassociate(hapd, sta, WLAN_REASON_DISASSOC_LOW_ACK);
@@ -1247,7 +1247,7 @@ void hostapd_event_ch_switch(struct hostapd_data *hapd, int freq, int ht,
 	size_t i;
 
 	hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE80211,
-		       HOSTAPD_LEVEL_INFO,
+		       MSG_INFO,
 		       "driver %s channel switch: iface->freq=%d, freq=%d, ht=%d, vht_ch=0x%x, he_ch=0x%x, eht_ch=0x%x, offset=%d, width=%d (%s), cf1=%d, cf2=%d, puncturing_bitmap=0x%x",
 		       finished ? "had" : "starting",
 		       hapd->iface->freq,
@@ -1259,7 +1259,7 @@ void hostapd_event_ch_switch(struct hostapd_data *hapd, int freq, int ht,
 
 	if (!hapd->iface->current_mode) {
 		hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_WARNING,
+			       MSG_WARNING,
 			       "ignore channel switch since the interface is not yet ready");
 		return;
 	}
@@ -1271,7 +1271,7 @@ void hostapd_event_ch_switch(struct hostapd_data *hapd, int freq, int ht,
 	channel = hostapd_hw_get_channel(hapd, freq);
 	if (!channel) {
 		hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_WARNING,
+			       MSG_WARNING,
 			       "driver switched to bad channel!");
 		return;
 	}
@@ -1458,7 +1458,7 @@ void hostapd_event_ch_switch(struct hostapd_data *hapd, int freq, int ht,
 		}
 
 		if (check_sa_query) {
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 				   "OCV: Check post-CSA SA Query initiation in 15 seconds");
 			eloop_register_timeout(15, 0,
 					       hostapd_ocv_check_csa_sa_query,
@@ -1532,7 +1532,7 @@ void hostapd_acs_channel_selected(struct hostapd_data *hapd,
 		}
 		if (!hapd->iface->current_mode) {
 			hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE80211,
-				       HOSTAPD_LEVEL_WARNING,
+				       MSG_WARNING,
 				       "driver selected to bad hw_mode");
 			err = 1;
 			goto out;
@@ -1541,7 +1541,7 @@ void hostapd_acs_channel_selected(struct hostapd_data *hapd,
 
 	if (!acs_res->pri_freq) {
 		hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_WARNING,
+			       MSG_WARNING,
 			       "driver switched to bad channel");
 		err = 1;
 		goto out;
@@ -1667,7 +1667,7 @@ static void hostapd_notify_auth_ft_finish(void *ctx, const u8 *dst,
 		return;
 
 	hostapd_logger(hapd, dst, HOSTAPD_MODULE_IEEE80211,
-		       HOSTAPD_LEVEL_DEBUG, "authentication OK (FT)");
+		       MSG_DEBUG, "authentication OK (FT)");
 	sta->flags |= WLAN_STA_AUTH;
 
 	hostapd_sta_auth(hapd, dst, auth_transaction, status, ies, ies_len);
@@ -1681,15 +1681,15 @@ static void hostapd_notify_auth_fils_finish(struct hostapd_data *hapd,
 					    struct wpabuf *data, int pub)
 {
 	if (resp == WLAN_STATUS_SUCCESS) {
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG, "authentication OK (FILS)");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+			       MSG_DEBUG, "authentication OK (FILS)");
 		sta->flags |= WLAN_STA_AUTH;
 		wpa_auth_sm_event(sta->wpa_sm, WPA_AUTH);
 		sta->auth_alg = WLAN_AUTH_FILS_SK;
 		mlme_authenticate_indication(hapd, sta);
 	} else {
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+			       MSG_DEBUG,
 			       "authentication failed (FILS)");
 	}
 
@@ -1726,7 +1726,7 @@ static void hostapd_notif_auth(struct hostapd_data *hapd,
 			sta->wpa_sm = wpa_auth_sta_init(hapd->wpa_auth,
 							sta->addr, NULL);
 		if (sta->wpa_sm == NULL) {
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 				   "FT: Failed to initialize WPA state machine");
 			status = WLAN_STATUS_UNSPECIFIED_FAILURE;
 			goto fail;
@@ -1777,14 +1777,14 @@ static void hostapd_action_rx(struct hostapd_data *hapd,
 		return; /* handled by the driver */
 
 	action = (u8 *) &mgmt->u.action.u;
-	wpa_printf(MSG_DEBUG, "RX_ACTION category %u action %u sa " MACSTR
+	hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "RX_ACTION category %u action %u sa " MACSTR
 		   " da " MACSTR " plen %d",
 		   mgmt->u.action.category, *action,
 		   MAC2STR(mgmt->sa), MAC2STR(mgmt->da), (int) plen);
 
 	sta = ap_get_sta(hapd, mgmt->sa);
 	if (sta == NULL) {
-		wpa_printf(MSG_DEBUG, "%s: station not found", __func__);
+		hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "%s: station not found", __func__);
 		return;
 	}
 #ifdef CONFIG_IEEE80211R_AP
@@ -2089,13 +2089,13 @@ static int hostapd_event_new_sta(struct hostapd_data *hapd, const u8 *addr)
 	if (sta)
 		return 0;
 
-	wpa_printf(MSG_DEBUG, "Data frame from unknown STA " MACSTR
+	hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "Data frame from unknown STA " MACSTR
 		   " - adding a new STA", MAC2STR(addr));
 	sta = ap_sta_add(hapd, addr);
 	if (sta) {
 		hostapd_new_assoc_sta(hapd, sta, 0);
 	} else {
-		wpa_printf(MSG_DEBUG, "Failed to add STA entry for " MACSTR,
+		hostapd_logger(hapd, addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "Failed to add STA entry for " MACSTR,
 			   MAC2STR(addr));
 		return -1;
 	}
@@ -2124,7 +2124,7 @@ static void hostapd_event_eapol_rx(struct hostapd_data *hapd, const u8 *src,
 		 * EAPOL frames from new devices that do not yet have a STA
 		 * entry and as such, do not get a match in
 		 * hostapd_find_by_sta(). */
-		wpa_printf(MSG_DEBUG,
+		hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 			   "No STA-specific hostapd instance for EAPOL RX found - fall back to initial context");
 		hapd = orig_hapd;
 	}
@@ -2203,7 +2203,7 @@ static void hostapd_single_channel_get_survey(struct hostapd_iface *iface,
 	if (!chan || chan->flag & HOSTAPD_CHAN_DISABLED)
 		return;
 
-	wpa_printf(MSG_DEBUG,
+	wpa_printf(MSG_MSGDUMP,
 		   "Single Channel Survey: (freq=%d channel_time=%ld channel_time_busy=%ld)",
 		   survey->freq,
 		   (unsigned long int) survey->channel_time,
@@ -2216,7 +2216,7 @@ static void hostapd_single_channel_get_survey(struct hostapd_iface *iface,
 		divisor = survey->channel_time - iface->last_channel_time;
 
 		iface->channel_utilization = dividend * 255 / divisor;
-		wpa_printf(MSG_DEBUG, "Channel Utilization: %d",
+		wpa_printf(MSG_MSGDUMP, "Channel Utilization: %d",
 			   iface->channel_utilization);
 	}
 	iface->last_channel_time = survey->channel_time;
@@ -2231,7 +2231,7 @@ void hostapd_event_get_survey(struct hostapd_iface *iface,
 	struct hostapd_channel_data *chan;
 
 	if (dl_list_empty(&survey_results->survey_list)) {
-		wpa_printf(MSG_DEBUG, "No survey data received");
+		wpa_printf(MSG_MSGDUMP, "No survey data received");
 		return;
 	}
 
@@ -2263,7 +2263,7 @@ void hostapd_event_get_survey(struct hostapd_iface *iface,
 
 static void hostapd_event_iface_unavailable(struct hostapd_data *hapd)
 {
-	wpa_printf(MSG_DEBUG, "Interface %s is unavailable -- stopped",
+	hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "Interface %s is unavailable -- stopped",
 		   hapd->conf->iface);
 
 	if (hapd->csa_in_progress) {
@@ -2278,7 +2278,7 @@ static void hostapd_event_iface_unavailable(struct hostapd_data *hapd)
 static void hostapd_event_dfs_radar_detected(struct hostapd_data *hapd,
 					     struct dfs_event *radar)
 {
-	wpa_printf(MSG_DEBUG, "DFS radar detected on %d MHz", radar->freq);
+	hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "DFS radar detected on %d MHz", radar->freq);
 	hostapd_dfs_radar_detected(hapd->iface, radar->freq, radar->ht_enabled,
 				   radar->chan_offset, radar->chan_width,
 				   radar->cf1, radar->cf2);
@@ -2288,7 +2288,7 @@ static void hostapd_event_dfs_radar_detected(struct hostapd_data *hapd,
 static void hostapd_event_dfs_pre_cac_expired(struct hostapd_data *hapd,
 					      struct dfs_event *radar)
 {
-	wpa_printf(MSG_DEBUG, "DFS Pre-CAC expired on %d MHz", radar->freq);
+	hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "DFS Pre-CAC expired on %d MHz", radar->freq);
 	hostapd_dfs_pre_cac_expired(hapd->iface, radar->freq, radar->ht_enabled,
 				    radar->chan_offset, radar->chan_width,
 				    radar->cf1, radar->cf2);
@@ -2298,7 +2298,7 @@ static void hostapd_event_dfs_pre_cac_expired(struct hostapd_data *hapd,
 static void hostapd_event_dfs_cac_finished(struct hostapd_data *hapd,
 					   struct dfs_event *radar)
 {
-	wpa_printf(MSG_DEBUG, "DFS CAC finished on %d MHz", radar->freq);
+	hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "DFS CAC finished on %d MHz", radar->freq);
 	hostapd_dfs_complete_cac(hapd->iface, 1, radar->freq, radar->ht_enabled,
 				 radar->chan_offset, radar->chan_width,
 				 radar->cf1, radar->cf2);
@@ -2308,7 +2308,7 @@ static void hostapd_event_dfs_cac_finished(struct hostapd_data *hapd,
 static void hostapd_event_dfs_cac_aborted(struct hostapd_data *hapd,
 					  struct dfs_event *radar)
 {
-	wpa_printf(MSG_DEBUG, "DFS CAC aborted on %d MHz", radar->freq);
+	hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "DFS CAC aborted on %d MHz", radar->freq);
 	hostapd_dfs_complete_cac(hapd->iface, 0, radar->freq, radar->ht_enabled,
 				 radar->chan_offset, radar->chan_width,
 				 radar->cf1, radar->cf2);
@@ -2318,7 +2318,7 @@ static void hostapd_event_dfs_cac_aborted(struct hostapd_data *hapd,
 static void hostapd_event_dfs_nop_finished(struct hostapd_data *hapd,
 					   struct dfs_event *radar)
 {
-	wpa_printf(MSG_DEBUG, "DFS NOP finished on %d MHz", radar->freq);
+	hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "DFS NOP finished on %d MHz", radar->freq);
 	hostapd_dfs_nop_finished(hapd->iface, radar->freq, radar->ht_enabled,
 				 radar->chan_offset, radar->chan_width,
 				 radar->cf1, radar->cf2);
@@ -2328,7 +2328,7 @@ static void hostapd_event_dfs_nop_finished(struct hostapd_data *hapd,
 static void hostapd_event_dfs_cac_started(struct hostapd_data *hapd,
 					  struct dfs_event *radar)
 {
-	wpa_printf(MSG_DEBUG, "DFS offload CAC started on %d MHz", radar->freq);
+	hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "DFS offload CAC started on %d MHz", radar->freq);
 	hostapd_dfs_start_cac(hapd->iface, radar->freq, radar->ht_enabled,
 			      radar->chan_offset, radar->chan_width,
 			      radar->cf1, radar->cf2);
@@ -2369,20 +2369,20 @@ static int hostapd_notif_update_dh_ie(struct hostapd_data *hapd,
 	struct ieee802_11_elems elems;
 
 	if (!hapd || !hapd->wpa_auth) {
-		wpa_printf(MSG_DEBUG, "OWE: Invalid hapd context");
+		hostapd_logger(hapd, link_addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "OWE: Invalid hapd context");
 		return -1;
 	}
 	if (!peer) {
-		wpa_printf(MSG_DEBUG, "OWE: Peer unknown");
+		hostapd_logger(hapd, link_addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "OWE: Peer unknown");
 		return -1;
 	}
 	if (!(hapd->conf->wpa_key_mgmt & WPA_KEY_MGMT_OWE)) {
-		wpa_printf(MSG_DEBUG, "OWE: No OWE AKM configured");
+		hostapd_logger(hapd, link_addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "OWE: No OWE AKM configured");
 		status = WLAN_STATUS_AKMP_NOT_VALID;
 		goto err;
 	}
 	if (ieee802_11_parse_elems(ie, ie_len, &elems, 1) == ParseFailed) {
-		wpa_printf(MSG_DEBUG, "OWE: Failed to parse OWE IE for "
+		hostapd_logger(hapd, link_addr, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "OWE: Failed to parse OWE IE for "
 			   MACSTR, MAC2STR(peer));
 		status = WLAN_STATUS_UNSPECIFIED_FAILURE;
 		goto err;
@@ -2453,7 +2453,7 @@ static void hostapd_eapol_tx_status(struct hostapd_data *hapd, const u8 *dst,
 	hapd = hostapd_find_by_sta(hapd->iface, dst, false, &sta);
 
 	if (!sta) {
-		wpa_printf(MSG_DEBUG, "Ignore TX status for Data frame to STA "
+		hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "Ignore TX status for Data frame to STA "
 			   MACSTR " that is not currently associated",
 			   MAC2STR(dst));
 		return;
@@ -2507,7 +2507,7 @@ static void hostapd_iface_enable(struct hostapd_data *hapd)
 		ieee802_11_set_beacon(hapd);
 #ifdef NEED_AP_MLME
 	} else if (hapd->disabled && hapd->iface->cac_started) {
-		wpa_printf(MSG_DEBUG, "DFS: restarting pending CAC");
+		hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "DFS: restarting pending CAC");
 		hostapd_handle_dfs(hapd->iface);
 #endif /* NEED_AP_MLME */
 	}
@@ -2578,7 +2578,7 @@ void hostapd_wpa_event(void *ctx, enum wpa_event_type event,
 	struct hostapd_data *hapd = ctx;
 	struct sta_info *sta;
 #ifndef CONFIG_NO_STDOUT_DEBUG
-	int level = MSG_DEBUG;
+	int level = MSG_MSGDUMP;
 
 	if (event == EVENT_RX_MGMT && data->rx_mgmt.frame &&
 	    data->rx_mgmt.frame_len >= 24) {
@@ -2723,7 +2723,7 @@ void hostapd_wpa_event(void *ctx, enum wpa_event_type event,
 		if (sta)
 			ap_sta_set_authorized(hapd, sta, 1);
 		else
-			wpa_printf(MSG_DEBUG,
+			hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG,
 				   "No STA info matching port authorized event found");
 		break;
 #ifdef CONFIG_OWE
@@ -2891,7 +2891,7 @@ void hostapd_wpa_event(void *ctx, enum wpa_event_type event,
 		 * BSS. */
 		hapd = switch_link_hapd(hapd,
 					data->bss_color_collision.link_id);
-		wpa_printf(MSG_DEBUG, "BSS color collision on %s",
+		hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "BSS color collision on %s",
 			   hapd->conf->iface);
 		hostapd_switch_color(hapd->iface->bss[0],
 				     data->bss_color_collision.bitmap);
@@ -2899,33 +2899,33 @@ void hostapd_wpa_event(void *ctx, enum wpa_event_type event,
 	case EVENT_CCA_STARTED_NOTIFY:
 		hapd = switch_link_hapd(hapd,
 					data->bss_color_collision.link_id);
-		wpa_printf(MSG_DEBUG, "CCA started on %s",
+		hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "CCA started on %s",
 			   hapd->conf->iface);
 		break;
 	case EVENT_CCA_ABORTED_NOTIFY:
 		hapd = switch_link_hapd(hapd,
 					data->bss_color_collision.link_id);
-		wpa_printf(MSG_DEBUG, "CCA aborted on %s",
+		hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "CCA aborted on %s",
 			   hapd->conf->iface);
 		hostapd_event_color_change(hapd, false);
 		break;
 	case EVENT_CCA_NOTIFY:
 		hapd = switch_link_hapd(hapd,
 					data->bss_color_collision.link_id);
-		wpa_printf(MSG_DEBUG, "CCA finished on %s",
+		hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "CCA finished on %s",
 			   hapd->conf->iface);
 		hostapd_event_color_change(hapd, true);
 		break;
 #endif /* CONFIG_IEEE80211AX */
 #ifdef CONFIG_IEEE80211BE
 	case EVENT_MLD_INTERFACE_FREED:
-		wpa_printf(MSG_DEBUG, "MLD: Interface %s freed",
+		hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "MLD: Interface %s freed",
 			   hapd->conf->iface);
 		hostapd_mld_interface_freed(hapd);
 		break;
 #endif /* CONFIG_IEEE80211BE */
 	default:
-		wpa_printf(MSG_DEBUG, "Unknown event %d", event);
+		hostapd_logger(hapd, NULL, HOSTAPD_MODULE_IEEE80211, MSG_DEBUG, "Unknown event %d", event);
 		break;
 	}
 }

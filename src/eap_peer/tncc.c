@@ -150,7 +150,7 @@ static TNC_Result TNC_TNCC_SendMessage(
 	wpa_printf(MSG_DEBUG, "TNC: TNC_TNCC_SendMessage(imcID=%lu "
 		   "connectionID=%lu messageType=%lu)",
 		   imcID, connectionID, messageType);
-	wpa_hexdump_ascii(MSG_DEBUG, "TNC: TNC_TNCC_SendMessage",
+	wpa_hexdump_ascii("TNC: TNC_TNCC_SendMessage",
 			  message, messageLength);
 
 	if (imcID >= TNC_MAX_IMC_ID || tnc_imc[imcID] == NULL)
@@ -489,7 +489,7 @@ static void tncc_send_to_imcs(struct tncc_data *tncc, unsigned int type,
 	struct tnc_if_imc *imc;
 	TNC_Result res;
 
-	wpa_hexdump_ascii(MSG_MSGDUMP, "TNC: Message to IMC(s)", msg, len);
+	wpa_hexdump_ascii("TNC: Message to IMC(s)", msg, len);
 
 	for (imc = tncc->imc; imc; imc = imc->next) {
 		if (imc->ReceiveMessage == NULL ||
@@ -692,7 +692,7 @@ enum tncc_process_res tncc_process_if_tnccs(struct tncc_data *tncc,
 	enum tncc_process_res res = TNCCS_PROCESS_OK_NO_RECOMMENDATION;
 	int recommendation_msg = 0;
 
-	wpa_hexdump_ascii(MSG_MSGDUMP, "TNC: Received IF-TNCCS message",
+	wpa_hexdump_ascii("TNC: Received IF-TNCCS message",
 			  msg, len);
 	buf = dup_binstr(msg, len);
 	if (buf == NULL)
@@ -840,14 +840,14 @@ enum tncc_process_res tncc_process_if_tnccs(struct tncc_data *tncc,
 		}
 
 		if (decoded) {
-			wpa_hexdump_ascii(MSG_MSGDUMP,
+			wpa_hexdump_ascii(
 					  "TNC: TNCC-TNCS-Message Base64",
 					  decoded, decoded_len);
 			os_free(decoded);
 		}
 
 		if (xml) {
-			wpa_hexdump_ascii(MSG_MSGDUMP,
+			wpa_hexdump_ascii(
 					  "TNC: TNCC-TNCS-Message XML",
 					  (unsigned char *) xml,
 					  xmlend - xml);
@@ -1176,7 +1176,7 @@ static struct wpabuf * tncc_build_soh(int ver)
 
 	if (os_get_random(correlation_id, sizeof(correlation_id)))
 		return NULL;
-	wpa_hexdump(MSG_DEBUG, "TNC: SoH Correlation ID",
+	wpa_hexdump("TNC: SoH Correlation ID",
 		    correlation_id, sizeof(correlation_id));
 
 	buf = wpabuf_alloc(200);
@@ -1283,7 +1283,7 @@ struct wpabuf * tncc_process_soh_request(int ver, const u8 *data, size_t len)
 {
 	const u8 *pos;
 
-	wpa_hexdump(MSG_DEBUG, "TNC: SoH Request", data, len);
+	wpa_hexdump("TNC: SoH Request", data, len);
 
 	if (len < 12)
 		return NULL;

@@ -104,7 +104,7 @@ static int set_bssid_filter(struct wpa_supplicant *wpa_s, char *val)
 			pos++;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "bssid_filter", filter, count * ETH_ALEN);
+	wpa_hexdump("bssid_filter", filter, count * ETH_ALEN);
 	os_free(wpa_s->bssid_filter);
 	wpa_s->bssid_filter = filter;
 	wpa_s->bssid_filter_count = count;
@@ -183,7 +183,7 @@ static int set_disallow_aps(struct wpa_supplicant *wpa_s, char *val)
 				return -1;
 			}
 			ssid[ssid_count].ssid_len = (end - pos) / 2;
-			wpa_hexdump_ascii(MSG_DEBUG, "disallow_aps SSID",
+			wpa_hexdump_ascii("disallow_aps SSID",
 					  ssid[ssid_count].ssid,
 					  ssid[ssid_count].ssid_len);
 			ssid_count++;
@@ -201,7 +201,7 @@ static int set_disallow_aps(struct wpa_supplicant *wpa_s, char *val)
 			pos++;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "disallow_aps_bssid", bssid, count * ETH_ALEN);
+	wpa_hexdump("disallow_aps_bssid", bssid, count * ETH_ALEN);
 	os_free(wpa_s->disallow_aps_bssid);
 	wpa_s->disallow_aps_bssid = bssid;
 	wpa_s->disallow_aps_bssid_count = count;
@@ -1514,7 +1514,7 @@ static int wpa_supplicant_ctrl_iface_wps_check_pin(
 	char *pos;
 	int ret;
 
-	wpa_hexdump_ascii_key(MSG_DEBUG, "WPS_CHECK_PIN",
+	wpa_hexdump_ascii_key("WPS_CHECK_PIN",
 			      (u8 *) cmd, os_strlen(cmd));
 	for (pos = cmd, len = 0; *pos != '\0'; pos++) {
 		if (*pos < '0' || *pos > '9')
@@ -2239,7 +2239,7 @@ static int wpa_supplicant_ctrl_iface_ctrl_rsp(struct wpa_supplicant *wpa_s,
 	*pos++ = '\0';
 	id = atoi(id_pos);
 	wpa_printf(MSG_DEBUG, "CTRL_IFACE: field=%s id=%d", rsp, id);
-	wpa_hexdump_ascii_key(MSG_DEBUG, "CTRL_IFACE: value",
+	wpa_hexdump_ascii_key("CTRL_IFACE: value",
 			      (u8 *) pos, os_strlen(pos));
 
 	ssid = wpa_config_get_network(wpa_s->conf, id);
@@ -3727,7 +3727,7 @@ static int wpa_supplicant_ctrl_iface_set_network(
 	id = atoi(cmd);
 	wpa_printf(MSG_DEBUG, "CTRL_IFACE: SET_NETWORK id=%d name='%s'",
 		   id, name);
-	wpa_hexdump_ascii_key(MSG_DEBUG, "CTRL_IFACE: value",
+	wpa_hexdump_ascii_key("CTRL_IFACE: value",
 			      (u8 *) value, os_strlen(value));
 
 	ssid = wpa_config_get_network(wpa_s->conf, id);
@@ -3986,7 +3986,7 @@ static int wpa_supplicant_ctrl_iface_set_cred(struct wpa_supplicant *wpa_s,
 	id = atoi(cmd);
 	wpa_printf(MSG_DEBUG, "CTRL_IFACE: SET_CRED id=%d name='%s'",
 		   id, name);
-	wpa_hexdump_ascii_key(MSG_DEBUG, "CTRL_IFACE: value",
+	wpa_hexdump_ascii_key("CTRL_IFACE: value",
 			      (u8 *) value, os_strlen(value));
 
 	cred = wpa_config_get_cred(wpa_s->conf, id);
@@ -9518,7 +9518,7 @@ static void wpas_ctrl_scan(struct wpa_supplicant *wpa_s, char *params,
 					goto done;
 				}
 				ssid[ssid_count].ssid_len = (end - pos) / 2;
-				wpa_hexdump_ascii(MSG_DEBUG, "scan SSID",
+				wpa_hexdump_ascii("scan SSID",
 						  ssid[ssid_count].ssid,
 						  ssid[ssid_count].ssid_len);
 				ssid_count++;
@@ -12978,7 +12978,7 @@ char * wpa_supplicant_ctrl_iface_process(struct wpa_supplicant *wpa_s,
 				 "SET_NETWORK" : "key-add"));
 	} else if (os_strncmp(buf, "WPS_NFC_TAG_READ", 16) == 0 ||
 		   os_strncmp(buf, "NFC_REPORT_HANDOVER", 19) == 0) {
-		wpa_hexdump_ascii_key(MSG_DEBUG, "RX ctrl_iface",
+		wpa_hexdump_ascii_key("RX ctrl_iface",
 				      (const u8 *) buf, os_strlen(buf));
 	} else {
 		int level = wpas_ctrl_cmd_debug_level(buf);
@@ -14659,7 +14659,6 @@ char * wpa_supplicant_global_ctrl_iface_process(struct wpa_global *global,
 	char *reply;
 	const int reply_size = 2048;
 	int reply_len;
-	int level = MSG_DEBUG;
 
 	if (os_strncmp(buf, "IFNAME=", 7) == 0) {
 		char *pos = os_strchr(buf + 7, ' ');
@@ -14675,9 +14674,7 @@ char * wpa_supplicant_global_ctrl_iface_process(struct wpa_global *global,
 	if (reply)
 		return reply;
 
-	if (os_strcmp(buf, "PING") == 0)
-		level = MSG_EXCESSIVE;
-	wpa_hexdump_ascii(level, "RX global ctrl_iface",
+	wpa_hexdump_ascii("RX global ctrl_iface",
 			  (const u8 *) buf, os_strlen(buf));
 
 	reply = os_malloc(reply_size);

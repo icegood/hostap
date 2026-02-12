@@ -277,7 +277,7 @@ static int interworking_anqp_send_req(struct wpa_supplicant *wpa_s,
 	}
 	if (all || cred_with_domain(wpa_s))
 		info_ids[num_info_ids++] = ANQP_DOMAIN_NAME;
-	wpa_hexdump(MSG_DEBUG, "Interworking: ANQP Query info",
+	wpa_hexdump("Interworking: ANQP Query info",
 		    (u8 *) info_ids, num_info_ids * 2);
 
 #ifdef CONFIG_HS20
@@ -448,7 +448,7 @@ static const u8 * nai_realm_parse_eap(struct nai_realm_eap *e, const u8 *pos,
 		default:
 			wpa_printf(MSG_DEBUG, "Unsupported Authentication "
 				   "Parameter: id=%u len=%u", id, len);
-			wpa_hexdump(MSG_DEBUG, "Authentication Parameter "
+			wpa_hexdump("Authentication Parameter "
 				    "Value", pos, len);
 			break;
 		}
@@ -491,7 +491,7 @@ static const u8 * nai_realm_parse_realm(struct nai_realm *r, const u8 *pos,
 			   realm_len, (unsigned int) (f_end - pos));
 		return NULL;
 	}
-	wpa_hexdump_ascii(MSG_DEBUG, "NAI Realm", pos, realm_len);
+	wpa_hexdump_ascii("NAI Realm", pos, realm_len);
 	r->realm = dup_binstr(pos, realm_len);
 	if (r->realm == NULL)
 		return NULL;
@@ -791,7 +791,7 @@ static int plmn_id_match(struct wpabuf *anqp, const char *imsi, int mnc_len)
 		if (iei == 0 && len > 0) {
 			/* PLMN List */
 			u8 num, i;
-			wpa_hexdump(MSG_DEBUG, "Interworking: PLMN List information element",
+			wpa_hexdump("Interworking: PLMN List information element",
 				    pos, len);
 			num = *pos++;
 			for (i = 0; i < num; i++) {
@@ -803,7 +803,7 @@ static int plmn_id_match(struct wpabuf *anqp, const char *imsi, int mnc_len)
 				pos += 3;
 			}
 		} else {
-			wpa_hexdump(MSG_DEBUG, "Interworking: Unrecognized 3GPP information element",
+			wpa_hexdump("Interworking: Unrecognized 3GPP information element",
 				    pos, len);
 		}
 
@@ -2261,7 +2261,7 @@ int domain_name_list_contains(struct wpabuf *domain_names,
 		if (elen > end - pos)
 			break;
 
-		wpa_hexdump_ascii(MSG_DEBUG, "Interworking: AP domain name",
+		wpa_hexdump_ascii("Interworking: AP domain name",
 				  pos, elen);
 		if (elen == len &&
 		    os_strncasecmp(domain, (const char *) pos, len) == 0)
@@ -2390,7 +2390,7 @@ static int roaming_partner_match(struct wpa_supplicant *wpa_s,
 	wpa_printf(MSG_DEBUG, "Interworking: Comparing roaming_partner info fqdn='%s' exact_match=%d priority=%u country='%s'",
 		   partner->fqdn, partner->exact_match, partner->priority,
 		   partner->country);
-	wpa_hexdump_ascii(MSG_DEBUG, "Interworking: Domain names",
+	wpa_hexdump_ascii("Interworking: Domain names",
 			  wpabuf_head(domain_names),
 			  wpabuf_len(domain_names));
 	if (!domain_name_list_contains(domain_names, partner->fqdn,
@@ -2933,7 +2933,7 @@ static void interworking_parse_rx_anqp_resp(struct wpa_supplicant *wpa_s,
 	case ANQP_CAPABILITY_LIST:
 		wpa_msg(wpa_s, MSG_INFO, RX_ANQP MACSTR
 			" ANQP Capability list", MAC2STR(sa));
-		wpa_hexdump_ascii(MSG_DEBUG, "ANQP: Capability list",
+		wpa_hexdump_ascii("ANQP: Capability list",
 				  pos, slen);
 		if (anqp) {
 			wpabuf_free(anqp->capability_list);
@@ -2943,7 +2943,7 @@ static void interworking_parse_rx_anqp_resp(struct wpa_supplicant *wpa_s,
 	case ANQP_VENUE_NAME:
 		wpa_msg(wpa_s, MSG_INFO, RX_ANQP MACSTR
 			" Venue Name", MAC2STR(sa));
-		wpa_hexdump_ascii(MSG_DEBUG, "ANQP: Venue Name", pos, slen);
+		wpa_hexdump_ascii("ANQP: Venue Name", pos, slen);
 		if (anqp) {
 			wpabuf_free(anqp->venue_name);
 			anqp->venue_name = wpabuf_alloc_copy(pos, slen);
@@ -2953,7 +2953,7 @@ static void interworking_parse_rx_anqp_resp(struct wpa_supplicant *wpa_s,
 		wpa_msg(wpa_s, MSG_INFO, RX_ANQP MACSTR
 			" Network Authentication Type information",
 			MAC2STR(sa));
-		wpa_hexdump_ascii(MSG_DEBUG, "ANQP: Network Authentication "
+		wpa_hexdump_ascii("ANQP: Network Authentication "
 				  "Type", pos, slen);
 		if (anqp) {
 			wpabuf_free(anqp->network_auth_type);
@@ -2963,7 +2963,7 @@ static void interworking_parse_rx_anqp_resp(struct wpa_supplicant *wpa_s,
 	case ANQP_ROAMING_CONSORTIUM:
 		wpa_msg(wpa_s, MSG_INFO, RX_ANQP MACSTR
 			" Roaming Consortium list", MAC2STR(sa));
-		wpa_hexdump_ascii(MSG_DEBUG, "ANQP: Roaming Consortium",
+		wpa_hexdump_ascii("ANQP: Roaming Consortium",
 				  pos, slen);
 		if (anqp) {
 			wpabuf_free(anqp->roaming_consortium);
@@ -2974,7 +2974,7 @@ static void interworking_parse_rx_anqp_resp(struct wpa_supplicant *wpa_s,
 		wpa_msg(wpa_s, MSG_INFO, RX_ANQP MACSTR
 			" IP Address Type Availability information",
 			MAC2STR(sa));
-		wpa_hexdump(MSG_MSGDUMP, "ANQP: IP Address Availability",
+		wpa_hexdump("ANQP: IP Address Availability",
 			    pos, slen);
 		if (anqp) {
 			wpabuf_free(anqp->ip_addr_type_availability);
@@ -2985,7 +2985,7 @@ static void interworking_parse_rx_anqp_resp(struct wpa_supplicant *wpa_s,
 	case ANQP_NAI_REALM:
 		wpa_msg(wpa_s, MSG_INFO, RX_ANQP MACSTR
 			" NAI Realm list", MAC2STR(sa));
-		wpa_hexdump_ascii(MSG_DEBUG, "ANQP: NAI Realm", pos, slen);
+		wpa_hexdump_ascii("ANQP: NAI Realm", pos, slen);
 		if (anqp) {
 			wpabuf_free(anqp->nai_realm);
 			anqp->nai_realm = wpabuf_alloc_copy(pos, slen);
@@ -2994,7 +2994,7 @@ static void interworking_parse_rx_anqp_resp(struct wpa_supplicant *wpa_s,
 	case ANQP_3GPP_CELLULAR_NETWORK:
 		wpa_msg(wpa_s, MSG_INFO, RX_ANQP MACSTR
 			" 3GPP Cellular Network information", MAC2STR(sa));
-		wpa_hexdump_ascii(MSG_DEBUG, "ANQP: 3GPP Cellular Network",
+		wpa_hexdump_ascii("ANQP: 3GPP Cellular Network",
 				  pos, slen);
 		if (anqp) {
 			wpabuf_free(anqp->anqp_3gpp);
@@ -3004,7 +3004,7 @@ static void interworking_parse_rx_anqp_resp(struct wpa_supplicant *wpa_s,
 	case ANQP_DOMAIN_NAME:
 		wpa_msg(wpa_s, MSG_INFO, RX_ANQP MACSTR
 			" Domain Name list", MAC2STR(sa));
-		wpa_hexdump_ascii(MSG_MSGDUMP, "ANQP: Domain Name", pos, slen);
+		wpa_hexdump_ascii("ANQP: Domain Name", pos, slen);
 		if (anqp) {
 			wpabuf_free(anqp->domain_name);
 			anqp->domain_name = wpabuf_alloc_copy(pos, slen);
@@ -3014,7 +3014,7 @@ static void interworking_parse_rx_anqp_resp(struct wpa_supplicant *wpa_s,
 	case ANQP_FILS_REALM_INFO:
 		wpa_msg(wpa_s, MSG_INFO, RX_ANQP MACSTR
 			" FILS Realm Information", MAC2STR(sa));
-		wpa_hexdump_ascii(MSG_MSGDUMP, "ANQP: FILS Realm Information",
+		wpa_hexdump_ascii("ANQP: FILS Realm Information",
 			pos, slen);
 		if (anqp) {
 			wpabuf_free(anqp->fils_realm_info);
@@ -3250,8 +3250,8 @@ int gas_send_request(struct wpa_supplicant *wpa_s, const u8 *dst,
 
 	wpa_msg(wpa_s, MSG_DEBUG, "GAS request to " MACSTR " (freq %d MHz)",
 		MAC2STR(dst), freq);
-	wpa_hexdump_buf(MSG_DEBUG, "Advertisement Protocol ID", adv_proto);
-	wpa_hexdump_buf(MSG_DEBUG, "GAS Query", query);
+	wpa_hexdump_buf("Advertisement Protocol ID", adv_proto);
+	wpa_hexdump_buf("GAS Query", query);
 
 	len = 3 + wpabuf_len(adv_proto) + 2;
 	if (query)

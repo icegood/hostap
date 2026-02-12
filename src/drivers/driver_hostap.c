@@ -159,7 +159,7 @@ static void handle_frame(struct hostap_driver_data *drv, u8 *buf, size_t len)
 	stype = WLAN_FC_GET_STYPE(fc);
 
 	if (type != WLAN_FC_TYPE_MGMT || stype != WLAN_FC_STYPE_BEACON) {
-		wpa_hexdump(MSG_MSGDUMP, "Received management frame",
+		wpa_hexdump("Received management frame",
 			    buf, len);
 	}
 
@@ -736,7 +736,7 @@ static int hostapd_ioctl_set_generic_elem(struct hostap_driver_data *drv)
 		os_memcpy(&param->u.generic_elem.data[drv->generic_ie_len],
 			  drv->wps_ie, drv->wps_ie_len);
 	}
-	wpa_hexdump(MSG_DEBUG, "hostap: Set generic IE",
+	wpa_hexdump("hostap: Set generic IE",
 		    param->u.generic_elem.data, elem_len);
 	res = hostapd_ioctl(drv, param, blen);
 

@@ -355,7 +355,7 @@ static int radius_client_handle_send_error(struct radius_client_data *radius,
 	if (_errno == ENOTCONN || _errno == EDESTADDRREQ || _errno == EINVAL ||
 	    _errno == EBADF || _errno == ENETUNREACH || _errno == EACCES) {
 		hostapd_logger(radius->ctx, NULL, HOSTAPD_MODULE_RADIUS,
-			       HOSTAPD_LEVEL_INFO,
+			       MSG_INFO,
 			       "Send failed - maybe interface status changed -"
 			       " try to connect again");
 		if (msg_type == RADIUS_ACCT ||
@@ -504,7 +504,7 @@ static int radius_client_retransmit(struct radius_client_data *radius,
 	entry->attempts++;
 	entry->accu_attempts++;
 	hostapd_logger(radius->ctx, entry->addr, HOSTAPD_MODULE_RADIUS,
-		       HOSTAPD_LEVEL_DEBUG, "Resending RADIUS message (id=%d)",
+		       MSG_DEBUG, "Resending RADIUS message (id=%d)",
 		       radius_msg_get_hdr(entry->msg)->identifier);
 
 	os_get_reltime(&entry->last_attempt);
@@ -630,7 +630,7 @@ static void radius_client_timer(void *eloop_ctx, void *timeout_ctx)
 		eloop_register_timeout(first - now.sec, 0,
 				       radius_client_timer, radius, NULL);
 		hostapd_logger(radius->ctx, NULL, HOSTAPD_MODULE_RADIUS,
-			       HOSTAPD_LEVEL_DEBUG, "Next RADIUS client "
+			       MSG_DEBUG, "Next RADIUS client "
 			       "retransmit in %ld seconds",
 			       (long int) (first - now.sec));
 	}
@@ -646,7 +646,7 @@ static void radius_client_auth_failover(struct radius_client_data *radius)
 
 	old = conf->auth_server;
 	hostapd_logger(radius->ctx, NULL, HOSTAPD_MODULE_RADIUS,
-		       HOSTAPD_LEVEL_NOTICE,
+		       MSG_INFO,
 		       "No response from Authentication server %s:%d - failover",
 		       hostapd_ip_txt(&old->addr, abuf, sizeof(abuf)),
 		       old->port);
@@ -673,7 +673,7 @@ static void radius_client_acct_failover(struct radius_client_data *radius)
 
 	old = conf->acct_server;
 	hostapd_logger(radius->ctx, NULL, HOSTAPD_MODULE_RADIUS,
-		       HOSTAPD_LEVEL_NOTICE,
+		       MSG_INFO,
 		       "No response from Accounting server %s:%d - failover",
 		       hostapd_ip_txt(&old->addr, abuf, sizeof(abuf)),
 		       old->port);
@@ -716,7 +716,7 @@ static void radius_client_update_timeout(struct radius_client_data *radius)
 	eloop_register_timeout(first - now.sec, 0, radius_client_timer, radius,
 			       NULL);
 	hostapd_logger(radius->ctx, NULL, HOSTAPD_MODULE_RADIUS,
-		       HOSTAPD_LEVEL_DEBUG, "Next RADIUS client retransmit in"
+		       MSG_DEBUG, "Next RADIUS client retransmit in"
 		       " %ld seconds", (long int) (first - now.sec));
 }
 
@@ -901,7 +901,7 @@ int radius_client_send(struct radius_client_data *radius,
 		    conf->acct_server->shared_secret == NULL) {
 			hostapd_logger(radius->ctx, NULL,
 				       HOSTAPD_MODULE_RADIUS,
-				       HOSTAPD_LEVEL_INFO,
+				       MSG_INFO,
 				       "No accounting server configured");
 			return -1;
 		}
@@ -911,7 +911,7 @@ int radius_client_send(struct radius_client_data *radius,
 					   shared_secret_len) < 0) {
 			hostapd_logger(radius->ctx, NULL,
 				       HOSTAPD_MODULE_RADIUS,
-				       HOSTAPD_LEVEL_INFO,
+				       MSG_INFO,
 				       "Failed to build RADIUS accounting message");
 			return -1;
 		}
@@ -930,7 +930,7 @@ int radius_client_send(struct radius_client_data *radius,
 		    conf->auth_server->shared_secret == NULL) {
 			hostapd_logger(radius->ctx, NULL,
 				       HOSTAPD_MODULE_RADIUS,
-				       HOSTAPD_LEVEL_INFO,
+				       MSG_INFO,
 				       "No authentication server configured");
 			return -1;
 		}
@@ -940,7 +940,7 @@ int radius_client_send(struct radius_client_data *radius,
 		    0) {
 			hostapd_logger(radius->ctx, NULL,
 				       HOSTAPD_MODULE_RADIUS,
-				       HOSTAPD_LEVEL_INFO,
+				       MSG_INFO,
 				       "Failed to build RADIUS authentication message");
 			return -1;
 		}
@@ -950,7 +950,7 @@ int radius_client_send(struct radius_client_data *radius,
 	}
 
 	hostapd_logger(radius->ctx, NULL, HOSTAPD_MODULE_RADIUS,
-		       HOSTAPD_LEVEL_DEBUG, "Sending RADIUS message to %s "
+		       MSG_DEBUG, "Sending RADIUS message to %s "
 		       "server", name);
 	if (conf->msg_dumps)
 		radius_msg_dump(msg);
@@ -1231,7 +1231,7 @@ static void radius_client_receive(int sock, void *eloop_ctx, void *sock_ctx)
 #endif /* CONFIG_RADIUS_TLS */
 
 	hostapd_logger(radius->ctx, NULL, HOSTAPD_MODULE_RADIUS,
-		       HOSTAPD_LEVEL_DEBUG, "Received %d bytes from RADIUS "
+		       MSG_DEBUG, "Received %d bytes from RADIUS "
 		       "server", len);
 
 	if (msghdr.msg_flags & MSG_TRUNC) {
@@ -1248,7 +1248,7 @@ static void radius_client_receive(int sock, void *eloop_ctx, void *sock_ctx)
 	hdr = radius_msg_get_hdr(msg);
 
 	hostapd_logger(radius->ctx, NULL, HOSTAPD_MODULE_RADIUS,
-		       HOSTAPD_LEVEL_DEBUG, "Received RADIUS message");
+		       MSG_DEBUG, "Received RADIUS message");
 	if (conf->msg_dumps)
 		radius_msg_dump(msg);
 
@@ -1283,7 +1283,7 @@ static void radius_client_receive(int sock, void *eloop_ctx, void *sock_ctx)
 
 	if (req == NULL) {
 		hostapd_logger(radius->ctx, NULL, HOSTAPD_MODULE_RADIUS,
-			       HOSTAPD_LEVEL_DEBUG,
+			       MSG_DEBUG,
 			       "No matching RADIUS request found (type=%d "
 			       "id=%d) - dropping packet",
 			       msg_type, hdr->identifier);
@@ -1294,7 +1294,7 @@ static void radius_client_receive(int sock, void *eloop_ctx, void *sock_ctx)
 	roundtrip = (now.sec - req->last_attempt.sec) * 100 +
 		(now.usec - req->last_attempt.usec) / 10000;
 	hostapd_logger(radius->ctx, req->addr, HOSTAPD_MODULE_RADIUS,
-		       HOSTAPD_LEVEL_DEBUG,
+		       MSG_DEBUG,
 		       "Received RADIUS packet matched with a pending "
 		       "request, round trip time %d.%02d sec",
 		       roundtrip / 100, roundtrip % 100);
@@ -1339,7 +1339,7 @@ static void radius_client_receive(int sock, void *eloop_ctx, void *sock_ctx)
 	else
 		rconf->unknown_types++;
 	hostapd_logger(radius->ctx, req->addr, HOSTAPD_MODULE_RADIUS,
-		       HOSTAPD_LEVEL_DEBUG, "No RADIUS RX handler found "
+		       MSG_DEBUG, "No RADIUS RX handler found "
 		       "(type=%d code=%d id=%d)%s - dropping packet",
 		       msg_type, hdr->code, hdr->identifier,
 		       invalid_authenticator ? " [INVALID AUTHENTICATOR]" :
@@ -1483,7 +1483,7 @@ u8 radius_client_get_id(struct radius_client_data *radius)
 		if (radius_msg_get_hdr(entry->msg)->identifier == id) {
 			hostapd_logger(radius->ctx, entry->addr,
 				       HOSTAPD_MODULE_RADIUS,
-				       HOSTAPD_LEVEL_DEBUG,
+				       MSG_DEBUG,
 				       "Removing pending RADIUS message, "
 				       "since its id (%d) is reused", id);
 			if (prev)
@@ -1593,7 +1593,7 @@ radius_change_server(struct radius_client_data *radius,
 	}
 
 	hostapd_logger(radius->ctx, NULL, HOSTAPD_MODULE_RADIUS,
-		       HOSTAPD_LEVEL_INFO,
+		       MSG_INFO,
 		       "%s server %s:%d",
 		       auth ? "Authentication" : "Accounting",
 		       hostapd_ip_txt(&nserv->addr, abuf, sizeof(abuf)),
@@ -1986,7 +1986,7 @@ void radius_client_flush_auth(struct radius_client_data *radius,
 		    ether_addr_equal(entry->addr, addr)) {
 			hostapd_logger(radius->ctx, addr,
 				       HOSTAPD_MODULE_RADIUS,
-				       HOSTAPD_LEVEL_DEBUG,
+				       MSG_DEBUG,
 				       "Removing pending RADIUS authentication"
 				       " message for removed client");
 

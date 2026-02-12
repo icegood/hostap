@@ -280,7 +280,7 @@ static struct wpabuf * eap_sim_build_reauth(struct eap_sm *sm,
 
 	if (random_get_bytes(data->nonce_s, EAP_SIM_NONCE_S_LEN))
 		return NULL;
-	wpa_hexdump_key(MSG_MSGDUMP, "EAP-SIM: NONCE_S",
+	wpa_hexdump_key("EAP-SIM: NONCE_S",
 			data->nonce_s, EAP_SIM_NONCE_S_LEN);
 
 	eap_sim_derive_keys(data->mk, data->k_encr, data->k_aut, data->msk,
@@ -496,7 +496,7 @@ skip_id_attr:
 		identity = sm->identity;
 		identity_len = sm->identity_len;
 	}
-	wpa_hexdump_ascii(MSG_DEBUG, "EAP-SIM: Identity",
+	wpa_hexdump_ascii("EAP-SIM: Identity",
 			  identity, identity_len);
 	username = sim_get_username(identity, identity_len);
 	if (username == NULL)
@@ -590,7 +590,7 @@ skip_id_attr:
 		}
 		enc_id_len = pos - enc_id;
 
-		wpa_hexdump_ascii(MSG_DEBUG,
+		wpa_hexdump_ascii(
 				  "EAP-SIM: Encrypted permanent identity",
 				  enc_id, enc_id_len);
 		decoded_id = base64_decode(enc_id, enc_id_len, &decoded_id_len);
@@ -599,7 +599,7 @@ skip_id_attr:
 				   "EAP-SIM: Could not base64 decode encrypted identity");
 			goto failed;
 		}
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "EAP-SIM: Decoded encrypted permanent identity",
 			    decoded_id, decoded_id_len);
 		enc = wpabuf_alloc_copy(decoded_id, decoded_id_len);
@@ -614,7 +614,7 @@ skip_id_attr:
 				   "EAP-SIM: Failed to decrypt encrypted identity");
 			goto failed;
 		}
-		wpa_hexdump_ascii(MSG_DEBUG, "EAP-SIM: Decrypted permanent identity",
+		wpa_hexdump_ascii("EAP-SIM: Decrypted permanent identity",
 				  wpabuf_head(dec), wpabuf_len(dec));
 		username = sim_get_username(wpabuf_head(dec), wpabuf_len(dec));
 		if (!username) {
@@ -682,7 +682,7 @@ skip_id_update:
 			   "character from identity");
 		identity_len--;
 	}
-	wpa_hexdump_ascii(MSG_DEBUG, "EAP-SIM: Identity for MK derivation",
+	wpa_hexdump_ascii("EAP-SIM: Identity for MK derivation",
 			  sm->identity, identity_len);
 
 	os_memcpy(data->nonce_mt, attr->nonce_mt, EAP_SIM_NONCE_MT_LEN);
@@ -988,7 +988,7 @@ static u8 * eap_sim_get_session_id(struct eap_sm *sm, void *priv, size_t *len)
 			  EAP_SIM_MAC_LEN);
 
 	}
-	wpa_hexdump(MSG_DEBUG, "EAP-SIM: Derived Session-Id", id, *len);
+	wpa_hexdump("EAP-SIM: Derived Session-Id", id, *len);
 
 	return id;
 }

@@ -50,7 +50,7 @@ int p2p_peer_channels_check(struct p2p_data *p2p, struct p2p_channels *own,
 	if (end - pos < 3)
 		return -1;
 	os_memcpy(dev->country, pos, 3);
-	wpa_hexdump_ascii(MSG_DEBUG, "P2P: Peer country", pos, 3);
+	wpa_hexdump_ascii("P2P: Peer country", pos, 3);
 	if (pos[2] != 0x04 && os_memcmp(pos, p2p->cfg->country, 2) != 0) {
 		p2p_info(p2p, "Mismatching country (ours=%c%c peer's=%c%c)",
 			p2p->cfg->country[0], p2p->cfg->country[1],

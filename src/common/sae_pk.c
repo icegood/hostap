@@ -389,7 +389,7 @@ int sae_pk_set_password(struct sae_data *sae, const char *password)
 	 * octets and skipping the Sec_1b bits */
 	pos = &tmp->fingerprint[tmp->sec];
 	bits = tmp->fingerprint_bits - 8 * tmp->sec;
-	wpa_hexdump_key(MSG_DEBUG, "SAE-PK: PasswordBase", pw, pw_len);
+	wpa_hexdump_key("SAE-PK: PasswordBase", pw, pw_len);
 	while (bits > 0) {
 		if (val_bits < 8) {
 			sae_pk_buf_shift_left_1(pw, pw_len); /* Sec_1b */
@@ -411,7 +411,7 @@ int sae_pk_set_password(struct sae_data *sae, const char *password)
 		*pos++ = val << (8 - bits);
 	}
 	tmp->fingerprint_bytes = pos - tmp->fingerprint;
-	wpa_hexdump_key(MSG_DEBUG, "SAE-PK: Fingerprint",
+	wpa_hexdump_key("SAE-PK: Fingerprint",
 			tmp->fingerprint, tmp->fingerprint_bytes);
 	bin_clear_free(pw, pw_len);
 	return 0;
@@ -582,12 +582,12 @@ static int sae_pk_hash_sig_data(struct sae_data *sae, size_t hash_len,
 			ETH_ALEN);
 	wpabuf_put_data(sig_data, ap ? tmp->peer_addr : tmp->own_addr,
 			ETH_ALEN);
-	wpa_hexdump_buf_key(MSG_DEBUG, "SAE-PK: Data to be signed for KeyAuth",
+	wpa_hexdump_buf_key("SAE-PK: Data to be signed for KeyAuth",
 			    sig_data);
 	if (sae_hash(hash_len, wpabuf_head(sig_data), wpabuf_len(sig_data),
 		     hash) < 0)
 		goto fail;
-	wpa_hexdump(MSG_DEBUG, "SAE-PK: hash(data to be signed)",
+	wpa_hexdump("SAE-PK: hash(data to be signed)",
 		    hash, hash_len);
 	ret = 0;
 fail:
@@ -648,7 +648,7 @@ int sae_write_confirm_pk(struct sae_data *sae, struct wpabuf *buf)
 	sig = crypto_ec_key_sign(key, hash, hash_len);
 	if (!sig)
 		goto fail;
-	wpa_hexdump_buf(MSG_DEBUG, "SAE-PK: KeyAuth = Sig_AP()", sig);
+	wpa_hexdump_buf("SAE-PK: KeyAuth = Sig_AP()", sig);
 
 	/* TODO: fragmentation if any of the elements needs it for a group
 	 * using sufficiently large primes (none of the currently supported
@@ -689,7 +689,7 @@ int sae_write_confirm_pk(struct sae_data *sae, struct wpabuf *buf)
 			    wpabuf_head(pk->m), wpabuf_len(pk->m),
 			    0, NULL, NULL, encr_mod) < 0)
 		goto fail;
-	wpa_hexdump(MSG_DEBUG, "SAE-PK: EncryptedModifier",
+	wpa_hexdump("SAE-PK: EncryptedModifier",
 		    encr_mod, encr_mod_len);
 
 	ret = 0;
@@ -731,13 +731,13 @@ static bool sae_pk_valid_fingerprint(struct sae_data *sae,
 	pos += m_len;
 	os_memcpy(pos, k_ap, k_ap_len);
 
-	wpa_hexdump_key(MSG_DEBUG, "SAE-PK: SSID || M || K_AP",
+	wpa_hexdump_key("SAE-PK: SSID || M || K_AP",
 			hash_data, hash_data_len);
 	res = sae_hash(hash_len, hash_data, hash_data_len, hash);
 	bin_clear_free(hash_data, hash_data_len);
 	if (res < 0)
 		return false;
-	wpa_hexdump(MSG_DEBUG, "SAE-PK: Hash(SSID || M || K_AP)",
+	wpa_hexdump("SAE-PK: Hash(SSID || M || K_AP)",
 		    hash, hash_len);
 
 	if (tmp->fingerprint_bits > hash_len * 8) {
@@ -753,12 +753,12 @@ static bool sae_pk_valid_fingerprint(struct sae_data *sae,
 		pos = &hash[tmp->fingerprint_bits / 8];
 		*pos = (*pos >> extra) << extra;
 	}
-	wpa_hexdump(MSG_DEBUG, "SAE-PK: Fingerprint", hash,
+	wpa_hexdump("SAE-PK: Fingerprint", hash,
 		    tmp->fingerprint_bytes);
 	res = os_memcmp_const(hash, tmp->fingerprint, tmp->fingerprint_bytes);
 	if (res) {
 		wpa_printf(MSG_DEBUG, "SAE-PK: K_AP fingerprint mismatch");
-	wpa_hexdump(MSG_DEBUG, "SAE-PK: Expected fingerprint",
+	wpa_hexdump("SAE-PK: Expected fingerprint",
 		    tmp->fingerprint, tmp->fingerprint_bytes);
 		return false;
 	}
@@ -800,7 +800,7 @@ int sae_check_confirm_pk(struct sae_data *sae, const u8 *ies, size_t ies_len)
 		return -1;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "SAE-PK: Received confirm IEs", ies, ies_len);
+	wpa_hexdump("SAE-PK: Received confirm IEs", ies, ies_len);
 	if (ieee802_11_parse_elems(ies, ies_len, &elems, 1) == ParseFailed) {
 		wpa_printf(MSG_INFO, "SAE-PK: Failed to parse confirm IEs");
 		return -1;
@@ -819,7 +819,7 @@ int sae_check_confirm_pk(struct sae_data *sae, const u8 *ies, size_t ies_len)
 		return -1;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "SAE-PK: EncryptedModifier",
+	wpa_hexdump("SAE-PK: EncryptedModifier",
 		    elems.sae_pk, SAE_PK_M_LEN + AES_BLOCK_SIZE);
 
 	if (aes_siv_decrypt(tmp->kek, tmp->kek_len,
@@ -829,7 +829,7 @@ int sae_check_confirm_pk(struct sae_data *sae, const u8 *ies, size_t ies_len)
 			   "SAE-PK: Failed to decrypt EncryptedModifier");
 		return -1;
 	}
-	wpa_hexdump_key(MSG_DEBUG, "SAE-PK: Modifier M", m, SAE_PK_M_LEN);
+	wpa_hexdump_key("SAE-PK: Modifier M", m, SAE_PK_M_LEN);
 
 	if (elems.fils_pk[0] != 2) {
 		wpa_printf(MSG_INFO, "SAE-PK: Unsupported public key type %u",
@@ -838,7 +838,7 @@ int sae_check_confirm_pk(struct sae_data *sae, const u8 *ies, size_t ies_len)
 	}
 	k_ap_len = elems.fils_pk_len - 1;
 	k_ap = elems.fils_pk + 1;
-	wpa_hexdump(MSG_DEBUG, "SAE-PK: Received K_AP", k_ap, k_ap_len);
+	wpa_hexdump("SAE-PK: Received K_AP", k_ap, k_ap_len);
 	/* TODO: Check against the public key, if one is stored in the network
 	 * profile */
 
@@ -855,7 +855,7 @@ int sae_check_confirm_pk(struct sae_data *sae, const u8 *ies, size_t ies_len)
 		return -1;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "SAE-PK: Received KeyAuth",
+	wpa_hexdump("SAE-PK: Received KeyAuth",
 		    elems.fils_key_confirm, elems.fils_key_confirm_len);
 
 	hash_len = sae_group_2_hash_len(group);

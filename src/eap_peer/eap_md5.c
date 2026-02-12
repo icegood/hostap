@@ -65,7 +65,7 @@ static struct wpabuf * eap_md5_process(struct eap_sm *sm, void *priv,
 	}
 	ret->ignore = false;
 	challenge = pos;
-	wpa_hexdump(MSG_MSGDUMP, "EAP-MD5: Challenge",
+	wpa_hexdump("EAP-MD5: Challenge",
 		    challenge, challenge_len);
 
 	wpa_printf(MSG_DEBUG, "EAP-MD5: Generating Challenge Response");
@@ -93,7 +93,7 @@ static struct wpabuf * eap_md5_process(struct eap_sm *sm, void *priv,
 		wpabuf_free(resp);
 		return NULL;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "EAP-MD5: Response", rpos, CHAP_MD5_LEN);
+	wpa_hexdump("EAP-MD5: Response", rpos, CHAP_MD5_LEN);
 
 	return resp;
 }

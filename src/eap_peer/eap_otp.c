@@ -39,7 +39,7 @@ static struct wpabuf * eap_otp_process(struct eap_sm *sm, void *priv,
 		ret->ignore = true;
 		return NULL;
 	}
-	wpa_hexdump_ascii(MSG_MSGDUMP, "EAP-OTP: Request message",
+	wpa_hexdump_ascii("EAP-OTP: Request message",
 			  pos, len);
 
 	password = eap_get_config_otp(sm, &password_len);
@@ -68,7 +68,7 @@ static struct wpabuf * eap_otp_process(struct eap_sm *sm, void *priv,
 	if (resp == NULL)
 		return NULL;
 	wpabuf_put_data(resp, password, password_len);
-	wpa_hexdump_ascii_key(MSG_MSGDUMP, "EAP-OTP: Response",
+	wpa_hexdump_ascii_key("EAP-OTP: Response",
 			      password, password_len);
 
 	if (otp) {

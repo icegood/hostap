@@ -74,7 +74,7 @@ static void debug_dump(struct http_ctx *ctx, const char *title,
 	for (i = 0; i < len; i++) {
 		if (buf[i] < 32 && buf[i] != '\t' && buf[i] != '\n' &&
 		    buf[i] != '\r') {
-			wpa_hexdump_ascii(MSG_MSGDUMP, title, buf, len);
+			wpa_hexdump_ascii(title, buf, len);
 			return;
 		}
 	}
@@ -310,7 +310,7 @@ static int ocsp_resp_cb(SSL *s, void *arg)
 		return (ctx->ocsp == MANDATORY_OCSP) ? 0 : 1;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "OpenSSL: OCSP response", p, len);
+	wpa_hexdump("OpenSSL: OCSP response", p, len);
 
 	rsp = d2i_OCSP_RESPONSE(NULL, &p, len);
 	if (!rsp) {

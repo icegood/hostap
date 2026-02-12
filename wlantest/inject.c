@@ -262,7 +262,7 @@ static int wlantest_inject_prot(struct wlantest *wt, struct wlantest_bss *bss,
 		return -1;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "Inject frame (encrypted)", crypt, crypt_len);
+	wpa_hexdump("Inject frame (encrypted)", crypt, crypt_len);
 	ret = inject_frame(wt->monitor_sock, crypt, crypt_len);
 	os_free(crypt);
 	wpa_printf(MSG_DEBUG, "inject_frame for protected frame: %d", ret);
@@ -280,7 +280,7 @@ int wlantest_inject(struct wlantest *wt, struct wlantest_bss *bss,
 	u16 fc;
 	int protectable, protect = 0;
 
-	wpa_hexdump(MSG_DEBUG, "Inject frame", frame, len);
+	wpa_hexdump("Inject frame", frame, len);
 	if (wt->monitor_sock < 0) {
 		wpa_printf(MSG_INFO, "Cannot inject frames when monitor "
 			   "interface is not in use");

@@ -270,6 +270,8 @@ struct wpa_driver_nl80211_data {
 #endif /* CONFIG_DRIVER_NL80211_QCA */
 };
 
+#define get_log_context(bss_or_drv) (bss_or_drv ? bss_or_drv->ctx : NULL) 
+
 struct nl_msg;
 
 struct nl80211_err_info {

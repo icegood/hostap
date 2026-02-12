@@ -821,7 +821,7 @@ static u8 * hostapd_eid_eht_reconf_ml(struct hostapd_data *hapd, u8 *eid)
 
 	eid[1] = pos - eid - 2;
 
-	wpa_hexdump(MSG_DEBUG, "MLD: Reconfiguration ML", eid, eid[1] + 2);
+	wpa_hexdump("MLD: Reconfiguration ML", eid, eid[1] + 2);
 	return pos;
 #else /* CONFIG_TESTING_OPTIONS */
 	return eid;
@@ -985,7 +985,7 @@ sae_commit_skip_fixed_fields(const struct ieee80211_mgmt *mgmt, size_t len,
 		return NULL;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "EHT: SAE: Authentication frame elements",
+	wpa_hexdump("EHT: SAE: Authentication frame elements",
 		    pos, (int) len - (pos - mgmt->u.auth.variable));
 
 	return pos;
@@ -1995,7 +1995,7 @@ hostapd_send_link_reconf_resp(struct hostapd_data *hapd,
 			goto reject_all_req;
 		}
 
-		wpa_hexdump_key(MSG_DEBUG, "MLD: Group KDE", pos + 1, *pos);
+		wpa_hexdump_key("MLD: Group KDE", pos + 1, *pos);
 
 		pos += kde_len;
 		pos_len += kde_len;
@@ -2364,7 +2364,7 @@ hostapd_parse_link_reconf_req_reconf_mle(
 	len = wpabuf_len(mlbuf);
 	end = ((const u8 *) ml) + len;
 
-	wpa_hexdump(MSG_DEBUG, "MLD: Defragged Reconfiguration MLE",
+	wpa_hexdump("MLD: Defragged Reconfiguration MLE",
 		    (const void *) ml, len);
 
 	if (len < sizeof(*ml) + ETH_ALEN + 1UL)

@@ -117,7 +117,7 @@ int bss_add_pmk_from_passphrase(struct wlantest_bss *bss,
 	wpa_printf(MSG_INFO, "Add possible PMK for BSSID " MACSTR
 		   " based on passphrase '%s'",
 		   MAC2STR(bss->bssid), passphrase);
-	wpa_hexdump(MSG_DEBUG, "Possible PMK", pmk->pmk, PMK_LEN);
+	wpa_hexdump("Possible PMK", pmk->pmk, PMK_LEN);
 	pmk->pmk_len = PMK_LEN;
 	dl_list_add(&bss->pmk, &pmk->list);
 
@@ -191,7 +191,7 @@ void bss_update(struct wlantest *wt, struct wlantest_bss *bss,
 			      elems->rsn_ie_len + 2) != 0) {
 			wpa_printf(MSG_INFO, "BSS " MACSTR " - RSN IE "
 				   "stored", MAC2STR(bss->bssid));
-			wpa_hexdump(MSG_DEBUG, "RSN IE", elems->rsn_ie - 2,
+			wpa_hexdump("RSN IE", elems->rsn_ie - 2,
 				    elems->rsn_ie_len + 2);
 			update = 1;
 		}
@@ -212,7 +212,7 @@ void bss_update(struct wlantest *wt, struct wlantest_bss *bss,
 			      elems->wpa_ie_len + 2) != 0) {
 			wpa_printf(MSG_INFO, "BSS " MACSTR " - WPA IE "
 				   "stored", MAC2STR(bss->bssid));
-			wpa_hexdump(MSG_DEBUG, "WPA IE", elems->wpa_ie - 2,
+			wpa_hexdump("WPA IE", elems->wpa_ie - 2,
 				    elems->wpa_ie_len + 2);
 			update = 1;
 		}

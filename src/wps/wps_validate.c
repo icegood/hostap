@@ -313,7 +313,7 @@ static int wps_validate_manufacturer(const u8 *manufacturer, size_t len,
 		return 0;
 	}
 	if (len > 0 && manufacturer[len - 1] == 0) {
-		wpa_hexdump_ascii(MSG_INFO, "WPS-STRICT: Invalid Manufacturer "
+		wpa_hexdump_ascii("WPS-STRICT: Invalid Manufacturer "
 			   "attribute value", manufacturer, len);
 		return -1;
 	}
@@ -333,7 +333,7 @@ static int wps_validate_model_name(const u8 *model_name, size_t len,
 		return 0;
 	}
 	if (len > 0 && model_name[len - 1] == 0) {
-		wpa_hexdump_ascii(MSG_INFO, "WPS-STRICT: Invalid Model Name "
+		wpa_hexdump_ascii("WPS-STRICT: Invalid Model Name "
 			   "attribute value", model_name, len);
 		return -1;
 	}
@@ -353,7 +353,7 @@ static int wps_validate_model_number(const u8 *model_number, size_t len,
 		return 0;
 	}
 	if (len > 0 && model_number[len - 1] == 0) {
-		wpa_hexdump_ascii(MSG_INFO, "WPS-STRICT: Invalid Model Number "
+		wpa_hexdump_ascii("WPS-STRICT: Invalid Model Number "
 			   "attribute value", model_number, len);
 		return -1;
 	}
@@ -373,7 +373,7 @@ static int wps_validate_serial_number(const u8 *serial_number, size_t len,
 		return 0;
 	}
 	if (len > 0 && serial_number[len - 1] == 0) {
-		wpa_hexdump_ascii(MSG_INFO, "WPS-STRICT: Invalid Serial "
+		wpa_hexdump_ascii("WPS-STRICT: Invalid Serial "
 				  "Number attribute value",
 				  serial_number, len);
 		return -1;
@@ -394,7 +394,7 @@ static int wps_validate_dev_name(const u8 *dev_name, size_t len,
 		return 0;
 	}
 	if (len > 0 && dev_name[len - 1] == 0) {
-		wpa_hexdump_ascii(MSG_INFO, "WPS-STRICT: Invalid Device Name "
+		wpa_hexdump_ascii("WPS-STRICT: Invalid Device Name "
 			   "attribute value", dev_name, len);
 		return -1;
 	}
@@ -534,7 +534,7 @@ static int wps_validate_authorized_macs(const u8 *authorized_macs, size_t len,
 		return 0;
 	}
 	if (len > 30 && (len % ETH_ALEN) != 0) {
-		wpa_hexdump(MSG_INFO, "WPS-STRICT: Invalid Authorized "
+		wpa_hexdump("WPS-STRICT: Invalid Authorized "
 			    "MACs attribute value", authorized_macs, len);
 		return -1;
 	}
@@ -948,7 +948,7 @@ static int wps_validate_ssid(const u8 *ssid, size_t ssid_len, int mandatory)
 		return 0;
 	}
 	if (ssid_len == 0 || ssid[ssid_len - 1] == 0) {
-		wpa_hexdump_ascii(MSG_INFO, "WPS-STRICT: Invalid SSID "
+		wpa_hexdump_ascii("WPS-STRICT: Invalid SSID "
 				  "attribute value", ssid, ssid_len);
 		return -1;
 	}
@@ -998,7 +998,7 @@ static int wps_validate_network_key(const u8 *key, size_t key_len,
 	if (((encr_type == NULL || WPA_GET_BE16(encr_type) != WPS_ENCR_WEP) &&
 	     key_len > 8 && key_len < 64 && key[key_len - 1] == 0) ||
 	    key_len > 64) {
-		wpa_hexdump_ascii_key(MSG_INFO, "WPS-STRICT: Invalid Network "
+		wpa_hexdump_ascii_key("WPS-STRICT: Invalid Network "
 				      "Key attribute value", key, key_len);
 		return -1;
 	}

@@ -38,7 +38,13 @@ static int get_noise_for_scan_results(struct nl_msg *msg, void *arg)
 		[NL80211_SURVEY_INFO_FREQUENCY] = { .type = NLA_U32 },
 		[NL80211_SURVEY_INFO_NOISE] = { .type = NLA_U8 },
 	};
-	struct nl80211_noise_info *info = arg;
+
+	struct {
+		struct nl80211_noise_info *info;
+		void* log_ctx;
+	} *data_cb = arg;
+
+	struct nl80211_noise_info *info = data_cb->info;
 
 	if (info->count >= MAX_NL80211_NOISE_FREQS)
 		return NL_SKIP;
@@ -47,15 +53,14 @@ static int get_noise_for_scan_results(struct nl_msg *msg, void *arg)
 		  genlmsg_attrlen(gnlh, 0), NULL);
 
 	if (!tb[NL80211_ATTR_SURVEY_INFO]) {
-		wpa_printf(MSG_DEBUG, "nl80211: Survey data missing");
+		hostapd_logger(data_cb->log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Survey data missing");
 		return NL_SKIP;
 	}
 
 	if (nla_parse_nested(sinfo, NL80211_SURVEY_INFO_MAX,
 			     tb[NL80211_ATTR_SURVEY_INFO],
 			     survey_policy)) {
-		wpa_printf(MSG_DEBUG, "nl80211: Failed to parse nested "
-			   "attributes");
+		hostapd_logger(data_cb->log_ctx, NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Failed to parse nested attributes");
 		return NL_SKIP;
 	}
 
@@ -80,9 +85,16 @@ static int nl80211_get_noise_for_scan_results(
 {
 	struct nl_msg *msg;
 
+	struct {
+		struct nl80211_noise_info *info;
+		void* log_ctx;
+	} data_cb;
+
 	os_memset(info, 0, sizeof(*info));
+	data_cb.info = info;
+	data_cb.log_ctx = drv->ctx;
 	msg = nl80211_drv_msg(drv, NLM_F_DUMP, NL80211_CMD_GET_SURVEY);
-	return send_and_recv_resp(drv, msg, get_noise_for_scan_results, info);
+	return send_and_recv_resp(drv, msg, get_noise_for_scan_results, &data_cb);
 }
 
 
@@ -92,11 +104,11 @@ static int nl80211_abort_scan(struct i802_bss *bss)
 	struct nl_msg *msg;
 	struct wpa_driver_nl80211_data *drv = bss->drv;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Abort scan");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Abort scan");
 	msg = nl80211_cmd_msg(bss, 0, NL80211_CMD_ABORT_SCAN);
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret) {
-		wpa_printf(MSG_DEBUG, "nl80211: Abort scan failed: ret=%d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Abort scan failed: ret=%d (%s)",
 			   ret, strerror(-ret));
 	}
 	return ret;
@@ -111,7 +123,7 @@ static int nl80211_abort_vendor_scan(struct wpa_driver_nl80211_data *drv,
 	struct nlattr *params;
 	int ret;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Abort vendor scan with cookie 0x%llx",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Abort vendor scan with cookie 0x%llx",
 		   (long long unsigned int) scan_cookie);
 
 	msg = nl80211_drv_msg(drv, 0, NL80211_CMD_VENDOR);
@@ -128,8 +140,8 @@ static int nl80211_abort_vendor_scan(struct wpa_driver_nl80211_data *drv,
 	ret = send_and_recv_cmd(drv, msg);
 	msg = NULL;
 	if (ret) {
-		wpa_printf(MSG_INFO,
-			   "nl80211: Aborting vendor scan with cookie 0x%llx failed: ret=%d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO,
+			   "Aborting vendor scan with cookie 0x%llx failed: ret=%d (%s)",
 			   (long long unsigned int) scan_cookie, ret,
 			   strerror(-ret));
 		goto fail;
@@ -155,7 +167,7 @@ void wpa_driver_nl80211_scan_timeout(void *eloop_ctx, void *timeout_ctx)
 	struct wpa_driver_nl80211_data *drv = eloop_ctx;
 	struct i802_bss *bss;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Scan timeout - try to abort it");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Scan timeout - try to abort it");
 #ifdef CONFIG_DRIVER_NL80211_QCA
 	if (drv->vendor_scan_cookie &&
 	    nl80211_abort_vendor_scan(drv, drv->vendor_scan_cookie) == 0)
@@ -168,7 +180,7 @@ void wpa_driver_nl80211_scan_timeout(void *eloop_ctx, void *timeout_ctx)
 	}
 
 	if (!bss) {
-		wpa_printf(MSG_DEBUG, "nl80211: Failed to find scan BSS");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Failed to find scan BSS");
 		return;
 	}
 
@@ -178,12 +190,12 @@ void wpa_driver_nl80211_scan_timeout(void *eloop_ctx, void *timeout_ctx)
 		return;
 	}
 
-	wpa_printf(MSG_DEBUG, "nl80211: Failed to abort scan");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Failed to abort scan");
 
 	if (drv->ap_scan_as_station != NL80211_IFTYPE_UNSPECIFIED)
 		nl80211_restore_ap_mode(bss);
 
-	wpa_printf(MSG_DEBUG, "nl80211: Try to get scan results");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Try to get scan results");
 	wpa_supplicant_event(timeout_ctx, EVENT_SCAN_RESULTS, NULL);
 }
 
@@ -208,7 +220,7 @@ nl80211_scan_common(struct i802_bss *bss, u8 cmd,
 		if (ssids == NULL)
 			goto fail;
 		for (i = 0; i < params->num_ssids; i++) {
-			wpa_printf(MSG_MSGDUMP, "nl80211: Scan SSID %s",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Scan SSID %s",
 				   wpa_ssid_txt(params->ssids[i].ssid,
 						params->ssids[i].ssid_len));
 			if (nla_put(msg, i + 1, params->ssids[i].ssid_len,
@@ -227,20 +239,20 @@ nl80211_scan_common(struct i802_bss *bss, u8 cmd,
 		 * all non-PSC channels would take a significant amount of time.
 		 */
 		if (!params->non_coloc_6ghz) {
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: Scan co-located APs on 6 GHz");
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+				   "Scan co-located APs on 6 GHz");
 			scan_flags |= NL80211_SCAN_FLAG_COLOCATED_6GHZ;
 		}
 	} else {
-		wpa_printf(MSG_DEBUG, "nl80211: Passive scan requested");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Passive scan requested");
 	}
 
 	if (params->extra_ies && drv->capa.max_scan_ie_len >= params->extra_ies_len) {
-		wpa_hexdump(MSG_MSGDUMP, "nl80211: Scan extra IEs",
+		wpa_hexdump("Scan extra IEs",
 			    params->extra_ies, params->extra_ies_len);
 		if (params->extra_ies_len > drv->capa.max_probe_req_ie_len)
-			wpa_printf(MSG_INFO,
-				   "nl80211: Extra IEs for scan do not fit driver limit (%zu > %zu) - this is likely to fail",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO,
+				   "Extra IEs for scan do not fit driver limit (%zu > %zu) - this is likely to fail",
 				   params->extra_ies_len,
 				   drv->capa.max_probe_req_ie_len);
 		if (nla_put(msg, NL80211_ATTR_IE, params->extra_ies_len,
@@ -254,7 +266,7 @@ nl80211_scan_common(struct i802_bss *bss, u8 cmd,
 		if (freqs == NULL)
 			goto fail;
 		for (i = 0; params->freqs[i]; i++) {
-			wpa_printf(MSG_MSGDUMP, "nl80211: Scan frequency %u "
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Scan frequency %u "
 				   "MHz", params->freqs[i]);
 			if (nla_put_u32(msg, i + 1, params->freqs[i]))
 				goto fail;
@@ -268,28 +280,28 @@ nl80211_scan_common(struct i802_bss *bss, u8 cmd,
 	drv->num_filter_ssids = params->num_filter_ssids;
 
 	if (!drv->hostapd && is_ap_interface(drv->nlmode)) {
-		wpa_printf(MSG_DEBUG, "nl80211: Add NL80211_SCAN_FLAG_AP");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Add NL80211_SCAN_FLAG_AP");
 		scan_flags |= NL80211_SCAN_FLAG_AP;
 	}
 
 	if (params->only_new_results) {
-		wpa_printf(MSG_DEBUG, "nl80211: Add NL80211_SCAN_FLAG_FLUSH");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Add NL80211_SCAN_FLAG_FLUSH");
 		scan_flags |= NL80211_SCAN_FLAG_FLUSH;
 	}
 
 	if (params->low_priority && drv->have_low_prio_scan) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Add NL80211_SCAN_FLAG_LOW_PRIORITY");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+			   "Add NL80211_SCAN_FLAG_LOW_PRIORITY");
 		scan_flags |= NL80211_SCAN_FLAG_LOW_PRIORITY;
 	}
 
 	if (params->mac_addr_rand) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Add NL80211_SCAN_FLAG_RANDOM_ADDR");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+			   "Add NL80211_SCAN_FLAG_RANDOM_ADDR");
 		scan_flags |= NL80211_SCAN_FLAG_RANDOM_ADDR;
 
 		if (params->mac_addr) {
-			wpa_printf(MSG_DEBUG, "nl80211: MAC address: " MACSTR,
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "MAC address: " MACSTR,
 				   MAC2STR(params->mac_addr));
 			if (nla_put(msg, NL80211_ATTR_MAC, ETH_ALEN,
 				    params->mac_addr))
@@ -297,7 +309,7 @@ nl80211_scan_common(struct i802_bss *bss, u8 cmd,
 		}
 
 		if (params->mac_addr_mask) {
-			wpa_printf(MSG_DEBUG, "nl80211: MAC address mask: "
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "MAC address mask: "
 				   MACSTR, MAC2STR(params->mac_addr_mask));
 			if (nla_put(msg, NL80211_ATTR_MAC_MASK, ETH_ALEN,
 				    params->mac_addr_mask))
@@ -319,14 +331,14 @@ nl80211_scan_common(struct i802_bss *bss, u8 cmd,
 	}
 
 	if (params->oce_scan) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Add NL80211_SCAN_FLAG_FILS_MAX_CHANNEL_TIME");
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Add NL80211_SCAN_FLAG_ACCEPT_BCAST_PROBE_RESP");
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Add NL80211_SCAN_FLAG_OCE_PROBE_REQ_MIN_TX_RATE");
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Add NL80211_SCAN_FLAG_OCE_PROBE_REQ_DEFERRAL_SUPPRESSION");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+			   "Add NL80211_SCAN_FLAG_FILS_MAX_CHANNEL_TIME");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+			   "Add NL80211_SCAN_FLAG_ACCEPT_BCAST_PROBE_RESP");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+			   "Add NL80211_SCAN_FLAG_OCE_PROBE_REQ_MIN_TX_RATE");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+			   "Add NL80211_SCAN_FLAG_OCE_PROBE_REQ_DEFERRAL_SUPPRESSION");
 		scan_flags |= NL80211_SCAN_FLAG_FILS_MAX_CHANNEL_TIME |
 			NL80211_SCAN_FLAG_ACCEPT_BCAST_PROBE_RESP |
 			NL80211_SCAN_FLAG_OCE_PROBE_REQ_HIGH_TX_RATE |
@@ -337,8 +349,8 @@ nl80211_scan_common(struct i802_bss *bss, u8 cmd,
 		if (drv->capa.flags2 & WPA_DRIVER_FLAGS2_SCAN_MIN_PREQ)
 			scan_flags |= NL80211_SCAN_FLAG_MIN_PREQ_CONTENT;
 		else
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: NL80211_SCAN_FLAG_MIN_PREQ_CONTENT not supported");
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+				   "NL80211_SCAN_FLAG_MIN_PREQ_CONTENT not supported");
 	}
 
 	if (scan_flags &&
@@ -366,7 +378,7 @@ int wpa_driver_nl80211_scan(struct i802_bss *bss,
 	int ret = -1, timeout;
 	struct nl_msg *msg = NULL;
 
-	wpa_dbg(bss->ctx, MSG_DEBUG, "nl80211: scan request");
+	hostapd_logger(get_log_context(bss), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "scan request");
 	drv->scan_for_auth = 0;
 
 	if (TEST_FAIL())
@@ -379,7 +391,7 @@ int wpa_driver_nl80211_scan(struct i802_bss *bss,
 	if (params->p2p_probe) {
 		struct nlattr *rates;
 
-		wpa_printf(MSG_DEBUG, "nl80211: P2P probe - mask SuppRates");
+		hostapd_logger(get_log_context(bss), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "P2P probe - mask SuppRates");
 
 		rates = nla_nest_start(msg, NL80211_ATTR_SCAN_SUPP_RATES);
 		if (rates == NULL)
@@ -401,7 +413,7 @@ int wpa_driver_nl80211_scan(struct i802_bss *bss,
 	}
 
 	if (params->bssid) {
-		wpa_printf(MSG_DEBUG, "nl80211: Scan for a specific BSSID: "
+		hostapd_logger(get_log_context(bss), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Scan for a specific BSSID: "
 			   MACSTR, MAC2STR(params->bssid));
 		if (nla_put(msg, NL80211_ATTR_BSSID, ETH_ALEN, params->bssid))
 			goto fail;
@@ -418,7 +430,7 @@ int wpa_driver_nl80211_scan(struct i802_bss *bss,
 	ret = send_and_recv_cmd(drv, msg);
 	msg = NULL;
 	if (ret) {
-		wpa_printf(MSG_DEBUG, "nl80211: Scan trigger failed: ret=%d "
+		hostapd_logger(get_log_context(bss), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Scan trigger failed: ret=%d "
 			   "(%s)", ret, strerror(-ret));
 		if (drv->hostapd && is_ap_interface(drv->nlmode)) {
 #ifdef CONFIG_IEEE80211BE
@@ -430,8 +442,8 @@ int wpa_driver_nl80211_scan(struct i802_bss *bss,
 				struct i802_bss *link_bss;
 				u8 link_id;
 
-				wpa_printf(MSG_DEBUG,
-					   "nl80211: Scan trigger on multi link BSS failed (requested link=%d on interface %s)",
+				hostapd_logger(get_log_context(bss), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+					   "Scan trigger on multi link BSS failed (requested link=%d on interface %s)",
 					   params->link_id, bss->ifname);
 
 				for (link_bss = drv->first_bss; link_bss;
@@ -441,15 +453,15 @@ int wpa_driver_nl80211_scan(struct i802_bss *bss,
 				}
 
 				if (!link_bss) {
-					wpa_printf(MSG_DEBUG,
-						   "nl80211: BSS information already running scan not available");
+					hostapd_logger(get_log_context(bss), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+						   "BSS information already running scan not available");
 					goto fail;
 				}
 
 				link_id = nl80211_get_link_id_from_link(
 					link_bss, link_bss->scan_link);
-				wpa_printf(MSG_DEBUG,
-					   "nl80211: Scan already running on interface %s link %d",
+				hostapd_logger(get_log_context(bss), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+					   "Scan already running on interface %s link %d",
 					   link_bss->ifname, link_id);
 				goto fail;
 			}
@@ -489,7 +501,7 @@ int wpa_driver_nl80211_scan(struct i802_bss *bss,
 		 */
 		timeout = 30;
 	}
-	wpa_printf(MSG_DEBUG, "Scan requested (ret=%d) - scan timeout %d "
+	hostapd_logger(get_log_context(bss), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Scan requested (ret=%d) - scan timeout %d "
 		   "seconds", ret, timeout);
 	eloop_cancel_timeout(wpa_driver_nl80211_scan_timeout, drv, bss->ctx);
 	eloop_register_timeout(timeout, 0, wpa_driver_nl80211_scan_timeout,
@@ -499,8 +511,8 @@ int wpa_driver_nl80211_scan(struct i802_bss *bss,
 	bss->scan_link = bss->flink;
 	if (is_ap_interface(drv->nlmode) &&
 	    nl80211_link_valid(bss->valid_links, params->link_id)) {
-		wpa_dbg(bss->ctx, MSG_DEBUG,
-			"nl80211: Scan requested for link %d",
+		hostapd_logger(get_log_context(bss), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+			"Scan requested for link %d",
 			params->link_id);
 		bss->scan_link = nl80211_get_link(bss, params->link_id);
 	}
@@ -533,8 +545,8 @@ nl80211_sched_scan_add_scan_plans(struct wpa_driver_nl80211_data *drv,
 		if (!scan_plans[i].interval ||
 		    scan_plans[i].interval >
 		    drv->capa.max_sched_scan_plan_interval) {
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: sched scan plan no. %u: Invalid interval: %u",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+				   "sched scan plan no. %u: Invalid interval: %u",
 				   i, scan_plans[i].interval);
 			return -1;
 		}
@@ -545,8 +557,8 @@ nl80211_sched_scan_add_scan_plans(struct wpa_driver_nl80211_data *drv,
 
 		if (scan_plans[i].iterations >
 		    drv->capa.max_sched_scan_plan_iterations) {
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: sched scan plan no. %u: Invalid number of iterations: %u",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+				   "sched scan plan no. %u: Invalid number of iterations: %u",
 				   i, scan_plans[i].iterations);
 			return -1;
 		}
@@ -569,8 +581,8 @@ nl80211_sched_scan_add_scan_plans(struct wpa_driver_nl80211_data *drv,
 	}
 
 	if (i != params->sched_scan_plans_num - 1) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: All sched scan plans but the last must specify number of iterations");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+			   "All sched scan plans but the last must specify number of iterations");
 		return -1;
 	}
 
@@ -594,7 +606,7 @@ int wpa_driver_nl80211_sched_scan(void *priv,
 	struct nl_msg *msg;
 	size_t i;
 
-	wpa_dbg(drv->ctx, MSG_DEBUG, "nl80211: sched_scan request");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "sched_scan request");
 
 #ifdef ANDROID
 	if (!drv->capa.sched_scan_supported)
@@ -603,8 +615,8 @@ int wpa_driver_nl80211_sched_scan(void *priv,
 
 	if (!params->sched_scan_plans_num ||
 	    params->sched_scan_plans_num > drv->capa.max_sched_scan_plans) {
-		wpa_printf(MSG_ERROR,
-			   "nl80211: Invalid number of sched scan plans: %u",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			   "Invalid number of sched scan plans: %u",
 			   params->sched_scan_plans_num);
 		return -1;
 	}
@@ -632,8 +644,8 @@ int wpa_driver_nl80211_sched_scan(void *priv,
 
 		for (i = 0; i < drv->num_filter_ssids; i++) {
 			struct nlattr *match_set_ssid;
-			wpa_printf(MSG_MSGDUMP,
-				   "nl80211: Sched scan filter SSID %s",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "Sched scan filter SSID %s",
 				   wpa_ssid_txt(drv->filter_ssids[i].ssid,
 						drv->filter_ssids[i].ssid_len));
 
@@ -664,8 +676,8 @@ int wpa_driver_nl80211_sched_scan(void *priv,
 			    nla_put_u32(msg, NL80211_SCHED_SCAN_MATCH_ATTR_RSSI,
 					params->filter_rssi))
 				goto fail;
-			wpa_printf(MSG_MSGDUMP,
-				   "nl80211: Sched scan RSSI filter %d dBm",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "Sched scan RSSI filter %d dBm",
 				   params->filter_rssi);
 			nla_nest_end(msg, match_set_rssi);
 		}
@@ -677,7 +689,7 @@ int wpa_driver_nl80211_sched_scan(void *priv,
 		struct nl80211_bss_select_rssi_adjust rssi_adjust;
 
 		os_memset(&rssi_adjust, 0, sizeof(rssi_adjust));
-		wpa_printf(MSG_DEBUG, "nl80211: Relative RSSI: %d",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Relative RSSI: %d",
 			   params->relative_rssi);
 		if (nla_put_u32(msg, NL80211_ATTR_SCHED_SCAN_RELATIVE_RSSI,
 				params->relative_rssi))
@@ -717,12 +729,12 @@ int wpa_driver_nl80211_sched_scan(void *priv,
 
 	msg = NULL;
 	if (ret) {
-		wpa_printf(MSG_DEBUG, "nl80211: Sched scan start failed: "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Sched scan start failed: "
 			   "ret=%d (%s)", ret, strerror(-ret));
 		goto fail;
 	}
 
-	wpa_printf(MSG_DEBUG, "nl80211: Sched scan requested (ret=%d)", ret);
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Sched scan requested (ret=%d)", ret);
 
 fail:
 	nlmsg_free(msg);
@@ -750,12 +762,12 @@ int wpa_driver_nl80211_stop_sched_scan(void *priv)
 	msg = nl80211_bss_msg(bss, 0, NL80211_CMD_STOP_SCHED_SCAN);
 	ret = send_and_recv_cmd(drv, msg);
 	if (ret) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Sched scan stop failed: ret=%d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+			   "Sched scan stop failed: ret=%d (%s)",
 			   ret, strerror(-ret));
 	} else {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Sched scan stop sent");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+			   "Sched scan stop sent");
 	}
 
 	return ret;
@@ -964,7 +976,7 @@ static void clear_state_mismatch(struct wpa_driver_nl80211_data *drv,
 				 const u8 *addr)
 {
 	if (drv->capa.flags & WPA_DRIVER_FLAGS_SME) {
-		wpa_printf(MSG_DEBUG, "nl80211: Clear possible state "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Clear possible state "
 			   "mismatch (" MACSTR ")", MAC2STR(addr));
 		wpa_driver_nl80211_mlme(drv, addr,
 					NL80211_CMD_DEAUTHENTICATE,
@@ -980,16 +992,16 @@ static void nl80211_check_bss_status(struct wpa_driver_nl80211_data *drv,
 	if (!(r->flags & WPA_SCAN_ASSOCIATED))
 		return;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Scan results indicate BSS status with "
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Scan results indicate BSS status with "
 		   MACSTR " as associated", MAC2STR(r->bssid));
 	if (is_sta_interface(drv->nlmode) && !drv->associated) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Local state (not associated) does not match with BSS state");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+			   "Local state (not associated) does not match with BSS state");
 		clear_state_mismatch(drv, r->bssid);
 	} else if (is_sta_interface(drv->nlmode) &&
 		   !ether_addr_equal(drv->bssid, r->bssid)) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Local state (associated with " MACSTR
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+			   "Local state (associated with " MACSTR
 			   ") does not match with BSS state",
 			   MAC2STR(drv->bssid));
 
@@ -1004,8 +1016,8 @@ static void nl80211_check_bss_status(struct wpa_driver_nl80211_data *drv,
 				clear_state_mismatch(drv, drv->bssid);
 
 		} else {
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: BSSID is the MLD address");
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+				   "BSSID is the MLD address");
 		}
 	}
 }
@@ -1062,11 +1074,11 @@ try_again:
 	if (ret == -EAGAIN) {
 		count++;
 		if (count >= 10) {
-			wpa_printf(MSG_INFO,
-				   "nl80211: Failed to receive consistent scan result dump");
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_INFO,
+				   "Failed to receive consistent scan result dump");
 		} else {
-			wpa_printf(MSG_DEBUG,
-				   "nl80211: Failed to receive consistent scan result dump - try again");
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+				   "Failed to receive consistent scan result dump - try again");
 			wpa_scan_results_free(res);
 			goto try_again;
 		}
@@ -1074,7 +1086,7 @@ try_again:
 	if (ret == 0) {
 		struct nl80211_noise_info info;
 
-		wpa_printf(MSG_DEBUG, "nl80211: Received scan results (%lu "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Received scan results (%lu "
 			   "BSSes)", (unsigned long) res->num);
 		if (nl80211_get_noise_for_scan_results(drv, &info) == 0) {
 			size_t i;
@@ -1085,7 +1097,7 @@ try_again:
 		}
 		return res;
 	}
-	wpa_printf(MSG_DEBUG, "nl80211: Scan result fetch failed: ret=%d "
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Scan result fetch failed: ret=%d "
 		   "(%s)", ret, strerror(-ret));
 	wpa_scan_results_free(res);
 	return NULL;
@@ -1125,9 +1137,8 @@ static int nl80211_dump_scan_handler(struct nl_msg *msg, void *arg)
 	r = nl80211_parse_bss_info(ctx->drv, msg, NULL);
 	if (!r)
 		return NL_SKIP;
-	wpa_printf(MSG_DEBUG, "nl80211: %d " MACSTR " %d%s",
-		   ctx->idx, MAC2STR(r->bssid), r->freq,
-		   r->flags & WPA_SCAN_ASSOCIATED ? " [assoc]" : "");
+	hostapd_logger(get_log_context(ctx->drv), r->bssid, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "%d %d%s",
+		ctx->idx, r->freq, r->flags & WPA_SCAN_ASSOCIATED ? " [assoc]" : "");
 	ctx->idx++;
 	os_free(r);
 	return NL_SKIP;
@@ -1139,7 +1150,7 @@ void nl80211_dump_scan(struct wpa_driver_nl80211_data *drv)
 	struct nl_msg *msg;
 	struct nl80211_dump_scan_ctx ctx;
 
-	wpa_printf(MSG_DEBUG, "nl80211: Scan result dump");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Scan result dump");
 	ctx.drv = drv;
 	ctx.idx = 0;
 	msg = nl80211_cmd_msg(drv->first_bss, NLM_F_DUMP, NL80211_CMD_GET_SCAN);
@@ -1210,7 +1221,7 @@ int wpa_driver_nl80211_vendor_scan(struct i802_bss *bss,
 	int ret = -1;
 	u64 cookie = 0;
 
-	wpa_dbg(drv->ctx, MSG_DEBUG, "nl80211: vendor scan request");
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "vendor scan request");
 	drv->scan_for_auth = 0;
 
 	if (!(msg = nl80211_bss_msg(bss, 0, NL80211_CMD_VENDOR)) ||
@@ -1230,7 +1241,7 @@ int wpa_driver_nl80211_vendor_scan(struct i802_bss *bss,
 		if (ssids == NULL)
 			goto fail;
 		for (i = 0; i < params->num_ssids; i++) {
-			wpa_printf(MSG_MSGDUMP, "nl80211: Scan SSID %s",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP, "Scan SSID %s",
 				   wpa_ssid_txt(params->ssids[i].ssid,
 						params->ssids[i].ssid_len));
 			if (nla_put(msg, i + 1, params->ssids[i].ssid_len,
@@ -1241,7 +1252,7 @@ int wpa_driver_nl80211_vendor_scan(struct i802_bss *bss,
 	}
 
 	if (params->extra_ies) {
-		wpa_hexdump(MSG_MSGDUMP, "nl80211: Scan extra IEs",
+		wpa_hexdump("Scan extra IEs",
 			    params->extra_ies, params->extra_ies_len);
 		if (nla_put(msg, QCA_WLAN_VENDOR_ATTR_SCAN_IE,
 			    params->extra_ies_len, params->extra_ies))
@@ -1256,8 +1267,8 @@ int wpa_driver_nl80211_vendor_scan(struct i802_bss *bss,
 		if (freqs == NULL)
 			goto fail;
 		for (i = 0; params->freqs[i]; i++) {
-			wpa_printf(MSG_MSGDUMP,
-				   "nl80211: Scan frequency %u MHz",
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_MSGDUMP,
+				   "Scan frequency %u MHz",
 				   params->freqs[i]);
 			if (nla_put_u32(msg, i + 1, params->freqs[i]))
 				goto fail;
@@ -1271,18 +1282,18 @@ int wpa_driver_nl80211_vendor_scan(struct i802_bss *bss,
 	drv->num_filter_ssids = params->num_filter_ssids;
 
 	if (params->low_priority && drv->have_low_prio_scan) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Add NL80211_SCAN_FLAG_LOW_PRIORITY");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+			   "Add NL80211_SCAN_FLAG_LOW_PRIORITY");
 		scan_flags |= NL80211_SCAN_FLAG_LOW_PRIORITY;
 	}
 
 	if (params->mac_addr_rand) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Add NL80211_SCAN_FLAG_RANDOM_ADDR");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+			   "Add NL80211_SCAN_FLAG_RANDOM_ADDR");
 		scan_flags |= NL80211_SCAN_FLAG_RANDOM_ADDR;
 
 		if (params->mac_addr) {
-			wpa_printf(MSG_DEBUG, "nl80211: MAC address: " MACSTR,
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "MAC address: " MACSTR,
 				   MAC2STR(params->mac_addr));
 			if (nla_put(msg, QCA_WLAN_VENDOR_ATTR_SCAN_MAC,
 				    ETH_ALEN, params->mac_addr))
@@ -1290,7 +1301,7 @@ int wpa_driver_nl80211_vendor_scan(struct i802_bss *bss,
 		}
 
 		if (params->mac_addr_mask) {
-			wpa_printf(MSG_DEBUG, "nl80211: MAC address mask: "
+			hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "MAC address mask: "
 				   MACSTR, MAC2STR(params->mac_addr_mask));
 			if (nla_put(msg, QCA_WLAN_VENDOR_ATTR_SCAN_MAC_MASK,
 				    ETH_ALEN, params->mac_addr_mask))
@@ -1305,7 +1316,7 @@ int wpa_driver_nl80211_vendor_scan(struct i802_bss *bss,
 	if (params->p2p_probe) {
 		struct nlattr *rates;
 
-		wpa_printf(MSG_DEBUG, "nl80211: P2P probe - mask SuppRates");
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "P2P probe - mask SuppRates");
 
 		rates = nla_nest_start(msg,
 				       QCA_WLAN_VENDOR_ATTR_SCAN_SUPP_RATES);
@@ -1328,7 +1339,7 @@ int wpa_driver_nl80211_vendor_scan(struct i802_bss *bss,
 	}
 
 	if (params->bssid) {
-		wpa_printf(MSG_DEBUG, "nl80211: Scan for a specific BSSID: "
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG, "Scan for a specific BSSID: "
 			   MACSTR, MAC2STR(params->bssid));
 		if (nla_put(msg, QCA_WLAN_VENDOR_ATTR_SCAN_BSSID, ETH_ALEN,
 			    params->bssid))
@@ -1345,8 +1356,8 @@ int wpa_driver_nl80211_vendor_scan(struct i802_bss *bss,
 	ret = send_and_recv_resp(drv, msg, scan_cookie_handler, &cookie);
 	msg = NULL;
 	if (ret) {
-		wpa_printf(MSG_DEBUG,
-			   "nl80211: Vendor scan trigger failed: ret=%d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+			   "Vendor scan trigger failed: ret=%d (%s)",
 			   ret, strerror(-ret));
 		goto fail;
 	}
@@ -1356,8 +1367,8 @@ int wpa_driver_nl80211_vendor_scan(struct i802_bss *bss,
 	/* Pass the cookie to the caller to help distinguish the scans. */
 	params->scan_cookie = cookie;
 
-	wpa_printf(MSG_DEBUG,
-		   "nl80211: Vendor scan requested (ret=%d) - scan timeout 30 seconds, scan cookie:0x%llx",
+	hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_DEBUG,
+		   "Vendor scan requested (ret=%d) - scan timeout 30 seconds, scan cookie:0x%llx",
 		   ret, (long long unsigned int) cookie);
 	eloop_cancel_timeout(wpa_driver_nl80211_scan_timeout, drv, bss->ctx);
 	eloop_register_timeout(30, 0, wpa_driver_nl80211_scan_timeout,
@@ -1398,7 +1409,7 @@ int nl80211_set_default_scan_ies(void *priv, const u8 *ies, size_t ies_len)
 	if (attr == NULL)
 		goto fail;
 
-	wpa_hexdump(MSG_MSGDUMP, "nl80211: Scan default IEs", ies, ies_len);
+	wpa_hexdump("Scan default IEs", ies, ies_len);
 	if (nla_put(msg, QCA_WLAN_VENDOR_ATTR_CONFIG_SCAN_DEFAULT_IES,
 		    ies_len, ies))
 		goto fail;
@@ -1408,8 +1419,8 @@ int nl80211_set_default_scan_ies(void *priv, const u8 *ies, size_t ies_len)
 	ret = send_and_recv_cmd(drv, msg);
 	msg = NULL;
 	if (ret) {
-		wpa_printf(MSG_ERROR,
-			   "nl80211: Set scan default IEs failed: ret=%d (%s)",
+		hostapd_logger(get_log_context(drv), NULL, HOSTAPD_MODULE_NL80211, MSG_ERROR,
+			   "Set scan default IEs failed: ret=%d (%s)",
 			   ret, strerror(-ret));
 		goto fail;
 	}

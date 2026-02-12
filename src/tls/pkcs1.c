@@ -157,7 +157,7 @@ int pkcs1_decrypt_public_key(struct crypto_rsa_key *key,
 	    plain[0] != 0x00 || plain[1] != 0x01) {
 		wpa_printf(MSG_INFO, "LibTomCrypt: Invalid signature EB "
 			   "structure");
-		wpa_hexdump_key(MSG_DEBUG, "Signature EB", plain, len);
+		wpa_hexdump_key("Signature EB", plain, len);
 		return -1;
 	}
 
@@ -166,7 +166,7 @@ int pkcs1_decrypt_public_key(struct crypto_rsa_key *key,
 	if (plain[2] != 0xff) {
 		wpa_printf(MSG_INFO, "LibTomCrypt: Invalid signature "
 			   "PS (BT=01)");
-		wpa_hexdump_key(MSG_DEBUG, "Signature EB", plain, len);
+		wpa_hexdump_key("Signature EB", plain, len);
 		return -1;
 	}
 	while (pos < plain + len && *pos == 0xff)
@@ -176,14 +176,14 @@ int pkcs1_decrypt_public_key(struct crypto_rsa_key *key,
 		/* PKCS #1 v1.5, 8.1: At least eight octets long PS */
 		wpa_printf(MSG_INFO, "LibTomCrypt: Too short signature "
 			   "padding");
-		wpa_hexdump_key(MSG_DEBUG, "Signature EB", plain, len);
+		wpa_hexdump_key("Signature EB", plain, len);
 		return -1;
 	}
 
 	if (pos + 16 /* min hash len */ >= plain + len || *pos != 0x00) {
 		wpa_printf(MSG_INFO, "LibTomCrypt: Invalid signature EB "
 			   "structure (2)");
-		wpa_hexdump_key(MSG_DEBUG, "Signature EB", plain, len);
+		wpa_hexdump_key("Signature EB", plain, len);
 		return -1;
 	}
 	pos++;
@@ -220,7 +220,7 @@ int pkcs1_v15_sig_ver(struct crypto_public_key *pk,
 		os_free(decrypted);
 		return -1;
 	}
-	wpa_hexdump(MSG_DEBUG, "Decrypted(S)", decrypted, decrypted_len);
+	wpa_hexdump("Decrypted(S)", decrypted, decrypted_len);
 
 	/*
 	 * PKCS #1 v1.5, 10.1.2:
@@ -242,7 +242,7 @@ int pkcs1_v15_sig_ver(struct crypto_public_key *pk,
 		os_free(decrypted);
 		return -1;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "PKCS #1: DigestInfo",
+	wpa_hexdump("PKCS #1: DigestInfo",
 		    hdr.payload, hdr.length);
 
 	pos = hdr.payload;
@@ -263,7 +263,7 @@ int pkcs1_v15_sig_ver(struct crypto_public_key *pk,
 		os_free(decrypted);
 		return -1;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "PKCS #1: DigestAlgorithmIdentifier",
+	wpa_hexdump("PKCS #1: DigestAlgorithmIdentifier",
 		    hdr.payload, hdr.length);
 	da_end = hdr.payload + hdr.length;
 
@@ -273,7 +273,7 @@ int pkcs1_v15_sig_ver(struct crypto_public_key *pk,
 		os_free(decrypted);
 		return -1;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "PKCS #1: Digest algorithm parameters",
+	wpa_hexdump("PKCS #1: Digest algorithm parameters",
 		    next, da_end - next);
 
 	/*
@@ -312,7 +312,7 @@ int pkcs1_v15_sig_ver(struct crypto_public_key *pk,
 		os_free(decrypted);
 		return -1;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "PKCS #1: Decrypted Digest",
+	wpa_hexdump("PKCS #1: Decrypted Digest",
 		    hdr.payload, hdr.length);
 
 	if (hdr.length != hash_len ||
@@ -326,7 +326,7 @@ int pkcs1_v15_sig_ver(struct crypto_public_key *pk,
 		wpa_printf(MSG_INFO,
 			   "PKCS #1: Extra data after signature - reject");
 
-		wpa_hexdump(MSG_DEBUG, "PKCS #1: Extra data",
+		wpa_hexdump("PKCS #1: Extra data",
 			    hdr.payload + hdr.length,
 			    decrypted + decrypted_len - hdr.payload -
 			    hdr.length);

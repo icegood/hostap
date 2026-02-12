@@ -131,7 +131,7 @@ static int https_client(int s, const char *path)
 
 	wpa_printf(MSG_INFO, "TLS connection established");
 	if (appl)
-		wpa_hexdump_buf(MSG_DEBUG, "Received application data", appl);
+		wpa_hexdump_buf("Received application data", appl);
 
 	in = wpabuf_alloc(100 + os_strlen(path));
 	if (in == NULL)
@@ -171,7 +171,7 @@ static int https_client(int s, const char *path)
 		in = NULL;
 		if (out == NULL)
 			goto done;
-		wpa_hexdump_ascii(MSG_INFO, "Response", wpabuf_head(out),
+		wpa_hexdump_ascii("Response", wpabuf_head(out),
 				  wpabuf_len(out));
 		wpabuf_free(out);
 		out = NULL;

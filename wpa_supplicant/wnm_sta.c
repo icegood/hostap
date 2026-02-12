@@ -80,7 +80,7 @@ int ieee802_11_send_wnmsleep_req(struct wpa_supplicant *wpa_s,
 	wnmsleep_ie->action_type = action;
 	wnmsleep_ie->status = WNM_STATUS_SLEEP_ACCEPT;
 	wnmsleep_ie->intval = host_to_le16(intval);
-	wpa_hexdump(MSG_DEBUG, "WNM: WNM-Sleep Mode element",
+	wpa_hexdump("WNM: WNM-Sleep Mode element",
 		    (u8 *) wnmsleep_ie, wnmsleep_ie_len);
 
 	/* TFS IE(s) */
@@ -104,7 +104,7 @@ int ieee802_11_send_wnmsleep_req(struct wpa_supplicant *wpa_s,
 			wnmtfs_ie = NULL;
 		}
 	}
-	wpa_hexdump(MSG_DEBUG, "WNM: TFS Request element",
+	wpa_hexdump("WNM: TFS Request element",
 		    (u8 *) wnmtfs_ie, wnmtfs_ie_len);
 
 	oci_ie = NULL;
@@ -243,7 +243,7 @@ static void wnm_sleep_mode_exit_success(struct wpa_supplicant *wpa_s,
 	/* point to key data field */
 	ptr = (u8 *) frm + 1 + 2;
 	end = ptr + key_len_total;
-	wpa_hexdump_key(MSG_DEBUG, "WNM: Key Data", ptr, key_len_total);
+	wpa_hexdump_key("WNM: Key Data", ptr, key_len_total);
 
 	if (key_len_total && !wpa_sm_pmf_enabled(wpa_s->wpa)) {
 		wpa_msg(wpa_s, MSG_INFO,
@@ -256,7 +256,7 @@ static void wnm_sleep_mode_exit_success(struct wpa_supplicant *wpa_s,
 			wpa_printf(MSG_DEBUG, "WNM: Invalid Key Data element "
 				   "length");
 			if (end > ptr) {
-				wpa_hexdump(MSG_DEBUG, "WNM: Remaining data",
+				wpa_hexdump("WNM: Remaining data",
 					    ptr, end - ptr);
 			}
 			break;
@@ -346,7 +346,7 @@ static void ieee802_11_rx_wnmsleep_resp(struct wpa_supplicant *wpa_s,
 			wpa_printf(MSG_INFO, "WNM: Invalid IE len %u", ie_len);
 			break;
 		}
-		wpa_hexdump(MSG_DEBUG, "WNM: Element", pos, 2 + ie_len);
+		wpa_hexdump("WNM: Element", pos, 2 + ie_len);
 		if (*pos == WLAN_EID_WNMSLEEP && ie_len >= 4)
 			wnmsleep_ie = (struct wnm_sleep_element *) pos;
 		else if (*pos == WLAN_EID_TFS_RESP) {
@@ -858,7 +858,7 @@ static void wnm_add_cand_list(struct wpa_supplicant *wpa_s, struct wpabuf **buf)
 		}
 	}
 
-	wpa_hexdump_buf(MSG_DEBUG,
+	wpa_hexdump_buf(
 			"WNM: BSS Transition Management Response candidate list",
 			*buf);
 }
@@ -1769,7 +1769,7 @@ static void ieee802_11_rx_wnm_notif_req(struct wpa_supplicant *wpa_s,
 	wpa_dbg(wpa_s, MSG_DEBUG, "WNM: Received WNM-Notification Request "
 		"(dialog_token %u type %u sa " MACSTR ")",
 		dialog_token, type, MAC2STR(sa));
-	wpa_hexdump(MSG_DEBUG, "WNM-Notification Request subelements",
+	wpa_hexdump("WNM-Notification Request subelements",
 		    pos, end - pos);
 
 	if (wpa_s->wpa_state != WPA_COMPLETED ||

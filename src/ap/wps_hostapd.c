@@ -111,7 +111,7 @@ static int hostapd_wps_new_psk_cb(void *ctx, const u8 *mac_addr,
 			   " P2P Device Addr " MACSTR,
 			   MAC2STR(mac_addr), MAC2STR(p2p_dev_addr));
 	}
-	wpa_hexdump_key(MSG_DEBUG, "Per-device PSK", psk, psk_len);
+	wpa_hexdump_key("Per-device PSK", psk, psk_len);
 
 	if (psk_len != PMK_LEN) {
 		wpa_printf(MSG_DEBUG, "Unexpected PSK length %lu",
@@ -466,16 +466,16 @@ static int hapd_wps_cred_cb(struct hostapd_data *hapd, void *ctx)
 	if (hapd->wps == NULL)
 		return 0;
 
-	wpa_hexdump_key(MSG_DEBUG, "WPS: Received Credential attribute",
+	wpa_hexdump_key("WPS: Received Credential attribute",
 			cred->cred_attr, cred->cred_attr_len);
 
 	wpa_printf(MSG_DEBUG, "WPS: Received new AP Settings");
-	wpa_hexdump_ascii(MSG_DEBUG, "WPS: SSID", cred->ssid, cred->ssid_len);
+	wpa_hexdump_ascii("WPS: SSID", cred->ssid, cred->ssid_len);
 	wpa_printf(MSG_DEBUG, "WPS: Authentication Type 0x%x",
 		   cred->auth_type);
 	wpa_printf(MSG_DEBUG, "WPS: Encryption Type 0x%x", cred->encr_type);
 	wpa_printf(MSG_DEBUG, "WPS: Network Key Index %d", cred->key_idx);
-	wpa_hexdump_key(MSG_DEBUG, "WPS: Network Key",
+	wpa_hexdump_key("WPS: Network Key",
 			cred->key, cred->key_len);
 	wpa_printf(MSG_DEBUG, "WPS: MAC Address " MACSTR,
 		   MAC2STR(cred->mac_addr));
@@ -1108,16 +1108,16 @@ int hostapd_init_wps(struct hostapd_data *hapd,
 		uuid = get_own_uuid(hapd->iface);
 		if (uuid && !conf->wps_independent) {
 			os_memcpy(wps->uuid, uuid, UUID_LEN);
-			wpa_hexdump(MSG_DEBUG, "WPS: Clone UUID from another "
+			wpa_hexdump("WPS: Clone UUID from another "
 				    "interface", wps->uuid, UUID_LEN);
 		} else {
 			uuid_gen_mac_addr(hapd->own_addr, wps->uuid);
-			wpa_hexdump(MSG_DEBUG, "WPS: UUID based on MAC "
+			wpa_hexdump("WPS: UUID based on MAC "
 				    "address", wps->uuid, UUID_LEN);
 		}
 	} else {
 		os_memcpy(wps->uuid, hapd->conf->uuid, UUID_LEN);
-		wpa_hexdump(MSG_DEBUG, "WPS: Use configured UUID",
+		wpa_hexdump("WPS: Use configured UUID",
 			    wps->uuid, UUID_LEN);
 	}
 	wps->ssid_len = hapd->conf->ssid.ssid_len;
@@ -1701,7 +1701,7 @@ static int hostapd_rx_req_put_wlan_response(
 
 	wpa_printf(MSG_DEBUG, "WPS UPnP: PutWLANResponse ev_type=%d mac_addr="
 		   MACSTR, ev_type, MAC2STR(mac_addr));
-	wpa_hexdump(MSG_MSGDUMP, "WPS UPnP: PutWLANResponse NewMessage",
+	wpa_hexdump("WPS UPnP: PutWLANResponse NewMessage",
 		    wpabuf_head(msg), wpabuf_len(msg));
 	if (ev_type != UPNP_WPS_WLANEVENT_TYPE_EAP) {
 		wpa_printf(MSG_DEBUG, "WPS UPnP: Ignored unexpected "
@@ -2018,7 +2018,7 @@ static int hostapd_wps_nfc_tag_process(struct hostapd_data *hapd,
 {
 	struct wps_parse_attr attr;
 
-	wpa_hexdump_buf(MSG_DEBUG, "WPS: Received NFC tag payload", wps);
+	wpa_hexdump_buf("WPS: Received NFC tag payload", wps);
 
 	if (wps_parse_msg(wps, &attr)) {
 		wpa_printf(MSG_DEBUG, "WPS: Ignore invalid data from NFC tag");
@@ -2144,7 +2144,7 @@ int hostapd_wps_nfc_report_handover(struct hostapd_data *hapd,
 		return -1;
 	wpa_printf(MSG_DEBUG, "WPS: Received application/vnd.wfa.wsc "
 		   "payload from NFC connection handover");
-	wpa_hexdump_buf(MSG_DEBUG, "WPS: NFC payload", wps);
+	wpa_hexdump_buf("WPS: NFC payload", wps);
 	if (wpabuf_len(wps) < 2) {
 		wpa_printf(MSG_DEBUG, "WPS: Too short Wi-Fi Handover Request "
 			   "Message");
@@ -2159,11 +2159,11 @@ int hostapd_wps_nfc_report_handover(struct hostapd_data *hapd,
 	}
 	pos += 2;
 
-	wpa_hexdump(MSG_DEBUG,
+	wpa_hexdump(
 		    "WPS: WSC attributes in Wi-Fi Handover Request Message",
 		    pos, wsc_len);
 	if (wsc_len < wpabuf_len(wps) - 2) {
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "WPS: Ignore extra data after WSC attributes",
 			    pos + wsc_len, wpabuf_len(wps) - 2 - wsc_len);
 	}
@@ -2191,9 +2191,9 @@ int hostapd_wps_nfc_report_handover(struct hostapd_data *hapd,
 		goto out;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "WPS: UUID-E", attr.uuid_e, WPS_UUID_LEN);
+	wpa_hexdump("WPS: UUID-E", attr.uuid_e, WPS_UUID_LEN);
 
-	wpa_hexdump(MSG_DEBUG, "WPS: Out-of-Band Device Password",
+	wpa_hexdump("WPS: Out-of-Band Device Password",
 		    attr.oob_dev_password, attr.oob_dev_password_len);
 	dev_pw_id = WPA_GET_BE16(attr.oob_dev_password +
 				 WPS_OOB_PUBKEY_HASH_LEN);
@@ -2203,7 +2203,7 @@ int hostapd_wps_nfc_report_handover(struct hostapd_data *hapd,
 		ret = -1;
 		goto out;
 	}
-	wpa_hexdump(MSG_DEBUG, "WPS: Enrollee Public Key hash",
+	wpa_hexdump("WPS: Enrollee Public Key hash",
 		    attr.oob_dev_password, WPS_OOB_PUBKEY_HASH_LEN);
 
 	ret = wps_registrar_add_nfc_pw_token(hapd->wps->registrar,

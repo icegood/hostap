@@ -103,7 +103,7 @@ static struct wpabuf * eap_pax_build_std_1(struct eap_sm *sm,
 
 	wpabuf_put_be16(req, EAP_PAX_RAND_LEN);
 	wpabuf_put_data(req, data->rand.r.x, EAP_PAX_RAND_LEN);
-	wpa_hexdump(MSG_MSGDUMP, "EAP-PAX: A = X (server rand)",
+	wpa_hexdump("EAP-PAX: A = X (server rand)",
 		    data->rand.r.x, EAP_PAX_RAND_LEN);
 
 	pos = wpabuf_put(req, EAP_PAX_MAC_LEN);
@@ -115,7 +115,7 @@ static struct wpabuf * eap_pax_build_std_1(struct eap_sm *sm,
 		wpabuf_free(req);
 		return NULL;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "EAP-PAX: ICV", pos, EAP_PAX_ICV_LEN);
+	wpa_hexdump("EAP-PAX: ICV", pos, EAP_PAX_ICV_LEN);
 
 	return req;
 }
@@ -157,7 +157,7 @@ static struct wpabuf * eap_pax_build_std_3(struct eap_sm *sm,
 		wpabuf_free(req);
 		return NULL;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "EAP-PAX: MAC_CK(B, CID)",
+	wpa_hexdump("EAP-PAX: MAC_CK(B, CID)",
 		    pos, EAP_PAX_MAC_LEN);
 
 	/* Optional ADE could be added here, if needed */
@@ -171,7 +171,7 @@ static struct wpabuf * eap_pax_build_std_3(struct eap_sm *sm,
 		wpabuf_free(req);
 		return NULL;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "EAP-PAX: ICV", pos, EAP_PAX_ICV_LEN);
+	wpa_hexdump("EAP-PAX: ICV", pos, EAP_PAX_ICV_LEN);
 
 	return req;
 }
@@ -218,7 +218,7 @@ static bool eap_pax_check(struct eap_sm *sm, void *priv,
 		   "public_key_id 0x%x",
 		   resp->op_code, resp->flags, resp->mac_id, resp->dh_group_id,
 		   resp->public_key_id);
-	wpa_hexdump(MSG_MSGDUMP, "EAP-PAX: received payload",
+	wpa_hexdump("EAP-PAX: received payload",
 		    (u8 *) (resp + 1), len - sizeof(*resp) - EAP_PAX_ICV_LEN);
 
 	if (data->state == PAX_STD_1 &&
@@ -278,7 +278,7 @@ static bool eap_pax_check(struct eap_sm *sm, void *priv,
 			return true;
 		}
 		icv = wpabuf_mhead_u8(respData) + mlen - EAP_PAX_ICV_LEN;
-		wpa_hexdump(MSG_MSGDUMP, "EAP-PAX: ICV", icv, EAP_PAX_ICV_LEN);
+		wpa_hexdump("EAP-PAX: ICV", icv, EAP_PAX_ICV_LEN);
 		if (eap_pax_mac(data->mac_id, data->ick, EAP_PAX_ICK_LEN,
 				wpabuf_mhead(respData),
 				wpabuf_len(respData) - EAP_PAX_ICV_LEN,
@@ -290,7 +290,7 @@ static bool eap_pax_check(struct eap_sm *sm, void *priv,
 
 		if (os_memcmp_const(icvbuf, icv, EAP_PAX_ICV_LEN) != 0) {
 			wpa_printf(MSG_INFO, "EAP-PAX: Invalid ICV");
-			wpa_hexdump(MSG_MSGDUMP, "EAP-PAX: Expected ICV",
+			wpa_hexdump("EAP-PAX: Expected ICV",
 				    icvbuf, EAP_PAX_ICV_LEN);
 			return true;
 		}
@@ -331,7 +331,7 @@ static void eap_pax_process_std_2(struct eap_sm *sm,
 	pos += 2;
 	left -= 2;
 	os_memcpy(data->rand.r.y, pos, EAP_PAX_RAND_LEN);
-	wpa_hexdump(MSG_MSGDUMP, "EAP-PAX: Y (client rand)",
+	wpa_hexdump("EAP-PAX: Y (client rand)",
 		    data->rand.r.y, EAP_PAX_RAND_LEN);
 	pos += EAP_PAX_RAND_LEN;
 	left -= EAP_PAX_RAND_LEN;
@@ -355,7 +355,7 @@ static void eap_pax_process_std_2(struct eap_sm *sm,
 	}
 	pos += 2 + data->cid_len;
 	left -= 2 + data->cid_len;
-	wpa_hexdump_ascii(MSG_MSGDUMP, "EAP-PAX: CID",
+	wpa_hexdump_ascii("EAP-PAX: CID",
 			  (u8 *) data->cid, data->cid_len);
 
 	if (left < 2 + EAP_PAX_MAC_LEN ||
@@ -365,11 +365,11 @@ static void eap_pax_process_std_2(struct eap_sm *sm,
 	}
 	pos += 2;
 	left -= 2;
-	wpa_hexdump(MSG_MSGDUMP, "EAP-PAX: MAC_CK(A, B, CID)",
+	wpa_hexdump("EAP-PAX: MAC_CK(A, B, CID)",
 		    pos, EAP_PAX_MAC_LEN);
 
 	if (eap_user_get(sm, (u8 *) data->cid, data->cid_len, 0) < 0) {
-		wpa_hexdump_ascii(MSG_DEBUG, "EAP-PAX: unknown CID",
+		wpa_hexdump_ascii("EAP-PAX: unknown CID",
 				  (u8 *) data->cid, data->cid_len);
 		data->state = FAILURE;
 		return;
@@ -388,7 +388,7 @@ static void eap_pax_process_std_2(struct eap_sm *sm,
 	if (i >= EAP_MAX_METHODS ||
 	    sm->user->methods[i].vendor != EAP_VENDOR_IETF ||
 	    sm->user->methods[i].method != EAP_TYPE_PAX) {
-		wpa_hexdump_ascii(MSG_DEBUG,
+		wpa_hexdump_ascii(
 				  "EAP-PAX: EAP-PAX not enabled for CID",
 				  (u8 *) data->cid, data->cid_len);
 		data->state = FAILURE;
@@ -397,7 +397,7 @@ static void eap_pax_process_std_2(struct eap_sm *sm,
 
 	if (sm->user->password == NULL ||
 	    sm->user->password_len != EAP_PAX_AK_LEN) {
-		wpa_hexdump_ascii(MSG_DEBUG, "EAP-PAX: invalid password in "
+		wpa_hexdump_ascii("EAP-PAX: invalid password in "
 				  "user database for CID",
 				  (u8 *) data->cid, data->cid_len);
 		data->state = FAILURE;
@@ -427,7 +427,7 @@ static void eap_pax_process_std_2(struct eap_sm *sm,
 	if (os_memcmp_const(mac, pos, EAP_PAX_MAC_LEN) != 0) {
 		wpa_printf(MSG_INFO, "EAP-PAX: Invalid MAC_CK(A, B, CID) in "
 			   "PAX_STD-2");
-		wpa_hexdump(MSG_MSGDUMP, "EAP-PAX: Expected MAC_CK(A, B, CID)",
+		wpa_hexdump("EAP-PAX: Expected MAC_CK(A, B, CID)",
 			    mac, EAP_PAX_MAC_LEN);
 		data->state = FAILURE;
 		return;
@@ -441,7 +441,7 @@ static void eap_pax_process_std_2(struct eap_sm *sm,
 			   "PAX_STD-2", (unsigned long) left);
 		return;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "EAP-PAX: ICV", pos, EAP_PAX_ICV_LEN);
+	wpa_hexdump("EAP-PAX: ICV", pos, EAP_PAX_ICV_LEN);
 	if (eap_pax_mac(data->mac_id, data->ick, EAP_PAX_ICK_LEN,
 			wpabuf_head(respData),
 			wpabuf_len(respData) - EAP_PAX_ICV_LEN, NULL, 0,
@@ -452,7 +452,7 @@ static void eap_pax_process_std_2(struct eap_sm *sm,
 
 	if (os_memcmp_const(icvbuf, pos, EAP_PAX_ICV_LEN) != 0) {
 		wpa_printf(MSG_INFO, "EAP-PAX: Invalid ICV in PAX_STD-2");
-		wpa_hexdump(MSG_MSGDUMP, "EAP-PAX: Expected ICV",
+		wpa_hexdump("EAP-PAX: Expected ICV",
 			    icvbuf, EAP_PAX_ICV_LEN);
 		return;
 	}
@@ -460,7 +460,7 @@ static void eap_pax_process_std_2(struct eap_sm *sm,
 	left -= EAP_PAX_ICV_LEN;
 
 	if (left > 0) {
-		wpa_hexdump(MSG_MSGDUMP, "EAP-PAX: ignored extra payload",
+		wpa_hexdump("EAP-PAX: ignored extra payload",
 			    pos, left);
 	}
 

@@ -174,7 +174,7 @@ static void fils_dhcp_handler(int sd, void *eloop_ctx, void *sock_ctx)
 	}
 	wpa_printf(MSG_DEBUG, "FILS: DHCP response from server %s:%d (len=%d)",
 		   inet_ntoa(addr.sin_addr), ntohs(addr.sin_port), (int) res);
-	wpa_hexdump(MSG_MSGDUMP, "FILS: HLP - DHCP server response", buf, res);
+	wpa_hexdump("FILS: HLP - DHCP server response", buf, res);
 	if ((size_t) res < sizeof(*dhcp))
 		return;
 	dhcp = (struct dhcp_data *) buf;
@@ -196,7 +196,7 @@ static void fils_dhcp_handler(int sd, void *eloop_ctx, void *sock_ctx)
 	}
 	pos += 4;
 
-	wpa_hexdump(MSG_DEBUG, "FILS: HLP - DHCP options in response",
+	wpa_hexdump("FILS: HLP - DHCP options in response",
 		    pos, end - pos);
 	while (pos < end && *pos != DHCP_OPT_END) {
 		u8 opt, olen;
@@ -355,7 +355,7 @@ static int fils_process_hlp_dhcp(struct hostapd_data *hapd,
 	}
 	pos += 4;
 
-	wpa_hexdump(MSG_DEBUG, "FILS: HLP - DHCP options", pos, end - pos);
+	wpa_hexdump("FILS: HLP - DHCP options", pos, end - pos);
 	while (pos < end && *pos != DHCP_OPT_END) {
 		u8 opt, olen;
 
@@ -558,7 +558,7 @@ static int fils_process_hlp_req(struct hostapd_data *hapd,
 	if (end - pkt >= 6 &&
 	    os_memcmp(pkt, "\xaa\xaa\x03\x00\x00\x00", 6) == 0)
 		pkt += 6; /* Remove SNAP/LLC header */
-	wpa_hexdump(MSG_MSGDUMP, "FILS: HLP request packet", pkt, end - pkt);
+	wpa_hexdump("FILS: HLP request packet", pkt, end - pkt);
 
 	if (end - pkt < 2)
 		return 0;

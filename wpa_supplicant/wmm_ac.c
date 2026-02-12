@@ -796,7 +796,7 @@ void wmm_ac_rx_action(struct wpa_supplicant *wpa_s, const u8 *da,
 
 	wpa_printf(MSG_DEBUG, "WMM AC: RX WMM AC Action from " MACSTR,
 		   MAC2STR(sa));
-	wpa_hexdump(MSG_MSGDUMP, "WMM AC: WMM AC Action content", data, len);
+	wpa_hexdump("WMM AC: WMM AC Action content", data, len);
 
 	switch (action) {
 	case WMM_ACTION_CODE_ADDTS_RESP:

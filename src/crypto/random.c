@@ -84,7 +84,7 @@ static void random_mix_pool(const void *buf, size_t len)
 	const u8 *pos = buf;
 	u32 w;
 
-	wpa_hexdump_key(MSG_EXCESSIVE, "random_mix_pool", buf, len);
+	wpa_hexdump_key("random_mix_pool", buf, len);
 
 	while (len--) {
 		w = __ROL32(*pos++, input_rotate & 31);
@@ -145,11 +145,11 @@ void random_add_randomness(const void *buf, size_t len)
 		   count, entropy);
 
 	os_get_time(&t);
-	wpa_hexdump_key(MSG_EXCESSIVE, "random pool",
+	wpa_hexdump_key("random pool",
 			(const u8 *) pool, sizeof(pool));
 	random_mix_pool(&t, sizeof(t));
 	random_mix_pool(buf, len);
-	wpa_hexdump_key(MSG_EXCESSIVE, "random pool",
+	wpa_hexdump_key("random pool",
 			(const u8 *) pool, sizeof(pool));
 	entropy++;
 	total_collected++;
@@ -167,7 +167,7 @@ int random_get_bytes(void *buf, size_t len)
 
 	/* Start with assumed strong randomness from OS */
 	ret = os_get_random(buf, len);
-	wpa_hexdump_key(MSG_EXCESSIVE, "random from os_get_random",
+	wpa_hexdump_key("random from os_get_random",
 			buf, len);
 
 	/* Mix in additional entropy extracted from the internal pool */
@@ -176,7 +176,7 @@ int random_get_bytes(void *buf, size_t len)
 		size_t siz, i;
 		u8 tmp[EXTRACT_LEN];
 		random_extract(tmp);
-		wpa_hexdump_key(MSG_EXCESSIVE, "random from internal pool",
+		wpa_hexdump_key("random from internal pool",
 				tmp, sizeof(tmp));
 		siz = left > EXTRACT_LEN ? EXTRACT_LEN : left;
 		for (i = 0; i < siz; i++)
@@ -196,7 +196,7 @@ int random_get_bytes(void *buf, size_t len)
 				   "for generating strong random bytes");
 			return -1;
 		}
-		wpa_hexdump_key(MSG_EXCESSIVE, "random from crypto module",
+		wpa_hexdump_key("random from crypto module",
 				tmp, sizeof(tmp));
 		siz = left > EXTRACT_LEN ? EXTRACT_LEN : left;
 		for (i = 0; i < siz; i++)
@@ -205,7 +205,7 @@ int random_get_bytes(void *buf, size_t len)
 	}
 #endif /* CONFIG_FIPS */
 
-	wpa_hexdump_key(MSG_EXCESSIVE, "mixed random", buf, len);
+	wpa_hexdump_key("mixed random", buf, len);
 
 	if (entropy < len)
 		entropy = 0;

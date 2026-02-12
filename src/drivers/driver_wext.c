@@ -350,7 +350,7 @@ static int wpa_driver_wext_event_wireless_assocreqie(
 	if (len < 0)
 		return -1;
 
-	wpa_hexdump(MSG_DEBUG, "AssocReq IE wireless event", (const u8 *) ev,
+	wpa_hexdump("AssocReq IE wireless event", (const u8 *) ev,
 		    len);
 	os_free(drv->assoc_req_ies);
 	drv->assoc_req_ies = os_memdup(ev, len);
@@ -370,7 +370,7 @@ static int wpa_driver_wext_event_wireless_assocrespie(
 	if (len < 0)
 		return -1;
 
-	wpa_hexdump(MSG_DEBUG, "AssocResp IE wireless event", (const u8 *) ev,
+	wpa_hexdump("AssocResp IE wireless event", (const u8 *) ev,
 		    len);
 	os_free(drv->assoc_resp_ies);
 	drv->assoc_resp_ies = os_memdup(ev, len);

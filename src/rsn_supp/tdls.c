@@ -446,10 +446,10 @@ static void wpa_tdls_generate_tpk(struct wpa_tdls_peer *peer,
 		nonce[0] = peer->rnonce;
 		nonce[1] = peer->inonce;
 	}
-	wpa_hexdump(MSG_DEBUG, "TDLS: min(Nonce)", nonce[0], WPA_NONCE_LEN);
-	wpa_hexdump(MSG_DEBUG, "TDLS: max(Nonce)", nonce[1], WPA_NONCE_LEN);
+	wpa_hexdump("TDLS: min(Nonce)", nonce[0], WPA_NONCE_LEN);
+	wpa_hexdump("TDLS: max(Nonce)", nonce[1], WPA_NONCE_LEN);
 	sha256_vector(2, nonce, len, key_input);
-	wpa_hexdump_key(MSG_DEBUG, "TDLS: TPK-Key-Input",
+	wpa_hexdump_key("TDLS: TPK-Key-Input",
 			key_input, SHA256_MAC_LEN);
 
 	/*
@@ -465,13 +465,13 @@ static void wpa_tdls_generate_tpk(struct wpa_tdls_peer *peer,
 		os_memcpy(data + ETH_ALEN, own_addr, ETH_ALEN);
 	}
 	os_memcpy(data + 2 * ETH_ALEN, bssid, ETH_ALEN);
-	wpa_hexdump(MSG_DEBUG, "TDLS: KDF Context", data, sizeof(data));
+	wpa_hexdump("TDLS: KDF Context", data, sizeof(data));
 
 	sha256_prf(key_input, SHA256_MAC_LEN, "TDLS PMK", data, sizeof(data),
 		   (u8 *) &peer->tpk, sizeof(peer->tpk));
-	wpa_hexdump_key(MSG_DEBUG, "TDLS: TPK-KCK",
+	wpa_hexdump_key("TDLS: TPK-KCK",
 			peer->tpk.kck, sizeof(peer->tpk.kck));
-	wpa_hexdump_key(MSG_DEBUG, "TDLS: TPK-TK",
+	wpa_hexdump_key("TDLS: TPK-TK",
 			peer->tpk.tk, sizeof(peer->tpk.tk));
 	peer->tpk_set = 1;
 }
@@ -532,11 +532,11 @@ static int wpa_tdls_ftie_mic(const u8 *kck, u8 trans_seq, const u8 *lnkid,
 	os_memset(_ftie->mic, 0, TDLS_MIC_LEN);
 	pos += fte_len;
 
-	wpa_hexdump(MSG_DEBUG, "TDLS: Data for FTIE MIC", buf, pos - buf);
-	wpa_hexdump_key(MSG_DEBUG, "TDLS: KCK", kck, 16);
+	wpa_hexdump("TDLS: Data for FTIE MIC", buf, pos - buf);
+	wpa_hexdump_key("TDLS: KCK", kck, 16);
 	ret = omac1_aes_128(kck, buf, pos - buf, mic);
 	os_free(buf);
-	wpa_hexdump(MSG_DEBUG, "TDLS: FTIE MIC", mic, 16);
+	wpa_hexdump("TDLS: FTIE MIC", mic, 16);
 	return ret;
 }
 
@@ -592,11 +592,11 @@ static int wpa_tdls_key_mic_teardown(const u8 *kck, u8 trans_seq, u16 rcode,
 	os_memset(_ftie->mic, 0, TDLS_MIC_LEN);
 	pos += fte_len;
 
-	wpa_hexdump(MSG_DEBUG, "TDLS: Data for FTIE MIC", buf, pos - buf);
-	wpa_hexdump_key(MSG_DEBUG, "TDLS: KCK", kck, 16);
+	wpa_hexdump("TDLS: Data for FTIE MIC", buf, pos - buf);
+	wpa_hexdump_key("TDLS: KCK", kck, 16);
 	ret = omac1_aes_128(kck, buf, pos - buf, mic);
 	os_free(buf);
-	wpa_hexdump(MSG_DEBUG, "TDLS: FTIE MIC", mic, 16);
+	wpa_hexdump("TDLS: FTIE MIC", mic, 16);
 	return ret;
 }
 
@@ -616,9 +616,9 @@ static int wpa_supplicant_verify_tdls_mic(u8 trans_seq,
 		if (os_memcmp_const(mic, ftie->mic, 16) != 0) {
 			wpa_printf(MSG_INFO, "TDLS: Invalid MIC in FTIE - "
 				   "dropping packet");
-			wpa_hexdump(MSG_DEBUG, "TDLS: Received MIC",
+			wpa_hexdump("TDLS: Received MIC",
 				    ftie->mic, 16);
-			wpa_hexdump(MSG_DEBUG, "TDLS: Calculated MIC",
+			wpa_hexdump("TDLS: Calculated MIC",
 				    mic, 16);
 			return -1;
 		}
@@ -850,7 +850,7 @@ static int wpa_tdls_send_teardown(struct wpa_sm *sm, const u8 *addr,
 		pos += 168;
 	}
 #endif /* CONFIG_TDLS_TESTING */
-	wpa_hexdump(MSG_DEBUG, "TDLS: FTIE for TDLS Teardown handshake",
+	wpa_hexdump("TDLS: FTIE for TDLS Teardown handshake",
 		    (u8 *) ftie, pos - (u8 *) ftie);
 
 	/* compute MIC before sending */
@@ -1174,7 +1174,7 @@ static int wpa_tdls_send_tpk_m1(struct wpa_sm *sm,
 
 	hdr->len = (pos - peer->rsnie_i) - 2;
 	peer->rsnie_i_len = pos - peer->rsnie_i;
-	wpa_hexdump(MSG_DEBUG, "TDLS: RSN IE for TPK handshake",
+	wpa_hexdump("TDLS: RSN IE for TPK handshake",
 		    peer->rsnie_i, peer->rsnie_i_len);
 
 skip_rsnie:
@@ -1214,11 +1214,11 @@ skip_rsnie:
 		return -2;
 	}
 	peer->tk_set = 0; /* A new nonce results in a new TK */
-	wpa_hexdump(MSG_DEBUG, "TDLS: Initiator Nonce for TPK handshake",
+	wpa_hexdump("TDLS: Initiator Nonce for TPK handshake",
 		    peer->inonce, WPA_NONCE_LEN);
 	os_memcpy(ftie->Snonce, peer->inonce, WPA_NONCE_LEN);
 
-	wpa_hexdump(MSG_DEBUG, "TDLS: FTIE for TPK Handshake M1",
+	wpa_hexdump("TDLS: FTIE for TPK Handshake M1",
 		    (u8 *) ftie, sizeof(struct wpa_tdls_ftie));
 
 	pos = (u8 *) (ftie + 1);
@@ -1320,7 +1320,7 @@ static int wpa_tdls_send_tpk_m2(struct wpa_sm *sm,
 	os_memcpy(ftie->Anonce, peer->rnonce, WPA_NONCE_LEN);
 	os_memcpy(ftie->Snonce, peer->inonce, WPA_NONCE_LEN);
 	ftie->ie_len = sizeof(struct wpa_tdls_ftie) - 2;
-	wpa_hexdump(MSG_DEBUG, "TDLS: FTIE for TPK M2",
+	wpa_hexdump("TDLS: FTIE for TPK M2",
 		    (u8 *) ftie, sizeof(*ftie));
 
 	pos = (u8 *) (ftie + 1);
@@ -1524,7 +1524,7 @@ static int wpa_tdls_send_discovery_response(struct wpa_sm *sm,
 	hdr->len = (pos - (u8 *) hdr) - 2;
 	peer->rsnie_i_len = pos - peer->rsnie_i;
 
-	wpa_hexdump(MSG_DEBUG, "TDLS: RSN IE for Discovery Response",
+	wpa_hexdump("TDLS: RSN IE for Discovery Response",
 		    (u8 *) hdr, hdr->len + 2);
 skip_rsn_ies:
 	buf_len = 0;
@@ -1695,7 +1695,7 @@ static int copy_peer_ht_capab(const struct wpa_eapol_ie_parse *kde,
 
 	os_memcpy(peer->ht_capabilities, kde->ht_capabilities,
                   sizeof(struct ieee80211_ht_capabilities));
-	wpa_hexdump(MSG_DEBUG, "TDLS: Peer HT capabilities",
+	wpa_hexdump("TDLS: Peer HT capabilities",
 		    (u8 *) peer->ht_capabilities,
 		    sizeof(struct ieee80211_ht_capabilities));
 
@@ -1721,7 +1721,7 @@ static int copy_peer_vht_capab(const struct wpa_eapol_ie_parse *kde,
 
 	os_memcpy(peer->vht_capabilities, kde->vht_capabilities,
                   sizeof(struct ieee80211_vht_capabilities));
-	wpa_hexdump(MSG_DEBUG, "TDLS: Peer VHT capabilities",
+	wpa_hexdump("TDLS: Peer VHT capabilities",
 		    (u8 *) peer->vht_capabilities,
 		    sizeof(struct ieee80211_vht_capabilities));
 
@@ -1745,7 +1745,7 @@ static int copy_peer_he_capab(const struct wpa_eapol_ie_parse *kde,
 		return -1;
 
 	peer->he_capab_len = kde->he_capab_len;
-	wpa_hexdump(MSG_DEBUG, "TDLS: Peer HE capabilities",
+	wpa_hexdump("TDLS: Peer HE capabilities",
 		    peer->he_capabilities, peer->he_capab_len);
 
 	return 0;
@@ -1771,7 +1771,7 @@ static int copy_peer_he_6ghz_band_capab(const struct wpa_eapol_ie_parse *kde,
 	os_memcpy(peer->he_6ghz_band_capabilities, kde->he_6ghz_capabilities,
 		  sizeof(struct ieee80211_he_6ghz_band_cap));
 
-	wpa_hexdump(MSG_DEBUG, "TDLS: Peer 6 GHz band HE capabilities",
+	wpa_hexdump("TDLS: Peer 6 GHz band HE capabilities",
 		    peer->he_6ghz_band_capabilities,
 		    sizeof(struct ieee80211_he_6ghz_band_cap));
 
@@ -1819,7 +1819,7 @@ static int copy_peer_eht_capab(const struct wpa_eapol_ie_parse *kde,
 		return -1;
 
 	peer->eht_capab_len = kde->eht_capab_len;
-	wpa_hexdump(MSG_DEBUG, "TDLS: Peer EHT capabilities",
+	wpa_hexdump("TDLS: Peer EHT capabilities",
 		    peer->eht_capabilities, peer->eht_capab_len);
 
 	return 0;
@@ -1871,7 +1871,7 @@ static int copy_peer_supp_channels(const struct wpa_eapol_ie_parse *kde,
 
 	os_memcpy(peer->supp_channels, kde->supp_channels,
 		  peer->supp_channels_len);
-	wpa_hexdump(MSG_DEBUG, "TDLS: Peer Supported Channels",
+	wpa_hexdump("TDLS: Peer Supported Channels",
 		    (u8 *) peer->supp_channels, peer->supp_channels_len);
 	return 0;
 }
@@ -1896,7 +1896,7 @@ static int copy_peer_supp_oper_classes(const struct wpa_eapol_ie_parse *kde,
 	peer->supp_oper_classes_len = kde->supp_oper_classes_len;
 	os_memcpy(peer->supp_oper_classes, kde->supp_oper_classes,
 		  peer->supp_oper_classes_len);
-	wpa_hexdump(MSG_DEBUG, "TDLS: Peer Supported Operating Classes",
+	wpa_hexdump("TDLS: Peer Supported Operating Classes",
 		    (u8 *) peer->supp_oper_classes,
 		    peer->supp_oper_classes_len);
 	return 0;
@@ -2035,7 +2035,7 @@ static int wpa_tdls_process_tpk_m1(struct wpa_sm *sm, const u8 *src_addr,
 			   "TPK M1");
 		goto error;
 	}
-	wpa_hexdump(MSG_DEBUG, "TDLS: Link ID Received from TPK M1",
+	wpa_hexdump("TDLS: Link ID Received from TPK M1",
 		    kde.lnkid, kde.lnkid_len);
 	lnkid = (struct wpa_tdls_lnkid *) kde.lnkid;
 
@@ -2267,7 +2267,7 @@ skip_rsn:
 	os_memcpy(peer->rsnie_p, peer->rsnie_i, peer->rsnie_i_len);
 	peer->rsnie_p_len = peer->rsnie_i_len;
 
-	wpa_hexdump(MSG_DEBUG, "TDLS: RSN IE for TPK handshake",
+	wpa_hexdump("TDLS: RSN IE for TPK handshake",
 		    peer->rsnie_p, peer->rsnie_p_len);
 
 	peer->lifetime = lifetime;
@@ -2457,7 +2457,7 @@ static int wpa_tdls_process_tpk_m2(struct wpa_sm *sm, const u8 *src_addr,
 			   "TPK M2");
 		goto error;
 	}
-	wpa_hexdump(MSG_DEBUG, "TDLS: Link ID Received from TPK M2",
+	wpa_hexdump("TDLS: Link ID Received from TPK M2",
 		    kde.lnkid, kde.lnkid_len);
 	lnkid = (struct wpa_tdls_lnkid *) kde.lnkid;
 
@@ -2511,7 +2511,7 @@ static int wpa_tdls_process_tpk_m2(struct wpa_sm *sm, const u8 *src_addr,
 		status = WLAN_STATUS_INVALID_PARAMETERS;
 		goto error;
 	}
-	wpa_hexdump(MSG_DEBUG, "TDLS: RSN IE Received from TPK M2",
+	wpa_hexdump("TDLS: RSN IE Received from TPK M2",
 		    kde.rsn_ie, kde.rsn_ie_len);
 
 	if (kde.rsn_ie_len > TDLS_MAX_IE_LEN) {
@@ -2531,9 +2531,9 @@ static int wpa_tdls_process_tpk_m2(struct wpa_sm *sm, const u8 *src_addr,
 	    os_memcmp(peer->rsnie_i, kde.rsn_ie, peer->rsnie_i_len) != 0) {
 		wpa_printf(MSG_INFO, "TDLS: RSN IE in TPK M2 does "
 			   "not match with RSN IE used in TPK M1");
-		wpa_hexdump(MSG_DEBUG, "TDLS: RSN IE Sent in TPK M1",
+		wpa_hexdump("TDLS: RSN IE Sent in TPK M1",
 			    peer->rsnie_i, peer->rsnie_i_len);
-		wpa_hexdump(MSG_DEBUG, "TDLS: RSN IE Received from TPK M2",
+		wpa_hexdump("TDLS: RSN IE Received from TPK M2",
 			    kde.rsn_ie, kde.rsn_ie_len);
 		status = WLAN_STATUS_INVALID_RSNIE;
 		goto error;
@@ -2555,7 +2555,7 @@ static int wpa_tdls_process_tpk_m2(struct wpa_sm *sm, const u8 *src_addr,
 		goto error;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "TDLS: FTIE Received from TPK M2",
+	wpa_hexdump("TDLS: FTIE Received from TPK M2",
 		    kde.ftie, sizeof(*ftie));
 	ftie = (struct wpa_tdls_ftie *) kde.ftie;
 
@@ -2710,7 +2710,7 @@ static int wpa_tdls_process_tpk_m3(struct wpa_sm *sm, const u8 *src_addr,
 		wpa_printf(MSG_INFO, "TDLS: No Link Identifier IE in TPK M3");
 		goto error;
 	}
-	wpa_hexdump(MSG_DEBUG, "TDLS: Link ID Received from TPK M3",
+	wpa_hexdump("TDLS: Link ID Received from TPK M3",
 		    (u8 *) kde.lnkid, kde.lnkid_len);
 	lnkid = (struct wpa_tdls_lnkid *) kde.lnkid;
 
@@ -2727,7 +2727,7 @@ static int wpa_tdls_process_tpk_m3(struct wpa_sm *sm, const u8 *src_addr,
 		wpa_printf(MSG_INFO, "TDLS: No FTIE in TPK M3");
 		goto error;
 	}
-	wpa_hexdump(MSG_DEBUG, "TDLS: FTIE Received from TPK M3",
+	wpa_hexdump("TDLS: FTIE Received from TPK M3",
 		    kde.ftie, sizeof(*ftie));
 	ftie = (struct wpa_tdls_ftie *) kde.ftie;
 
@@ -2735,7 +2735,7 @@ static int wpa_tdls_process_tpk_m3(struct wpa_sm *sm, const u8 *src_addr,
 		wpa_printf(MSG_INFO, "TDLS: No RSN IE in TPK M3");
 		goto error;
 	}
-	wpa_hexdump(MSG_DEBUG, "TDLS: RSN IE Received from TPK M3",
+	wpa_hexdump("TDLS: RSN IE Received from TPK M3",
 		    kde.rsn_ie, kde.rsn_ie_len);
 	if (kde.rsn_ie_len != peer->rsnie_p_len ||
 	    os_memcmp(kde.rsn_ie, peer->rsnie_p, peer->rsnie_p_len) != 0) {
@@ -2761,7 +2761,7 @@ static int wpa_tdls_process_tpk_m3(struct wpa_sm *sm, const u8 *src_addr,
 		goto error;
 	}
 	timeoutie = (struct wpa_tdls_timeoutie *) kde.key_lifetime;
-	wpa_hexdump(MSG_DEBUG, "TDLS: Timeout IE Received from TPK M3",
+	wpa_hexdump("TDLS: Timeout IE Received from TPK M3",
 		    (u8 *) timeoutie, sizeof(*timeoutie));
 	lifetime = WPA_GET_LE32(timeoutie->value);
 	wpa_printf(MSG_DEBUG, "TDLS: TPK lifetime %u seconds in TPK M3",
@@ -2935,7 +2935,7 @@ static void wpa_supplicant_rx_tdls(void *ctx, const u8 *src_addr,
 	struct wpa_sm *sm = ctx;
 	struct wpa_tdls_frame *tf;
 
-	wpa_hexdump(MSG_DEBUG, "TDLS: Received Data frame encapsulation",
+	wpa_hexdump("TDLS: Received Data frame encapsulation",
 		    buf, len);
 
 	if (sm->tdls_disabled || !sm->tdls_supported) {

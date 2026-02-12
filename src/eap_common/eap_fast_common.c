@@ -72,9 +72,9 @@ void eap_fast_derive_master_secret(const u8 *pac_key, const u8 *server_random,
 #define TLS_MASTER_SECRET_LEN 48
 	u8 seed[2 * TLS_RANDOM_LEN];
 
-	wpa_hexdump(MSG_DEBUG, "EAP-FAST: client_random",
+	wpa_hexdump("EAP-FAST: client_random",
 		    client_random, TLS_RANDOM_LEN);
-	wpa_hexdump(MSG_DEBUG, "EAP-FAST: server_random",
+	wpa_hexdump("EAP-FAST: server_random",
 		    server_random, TLS_RANDOM_LEN);
 
 	/*
@@ -88,7 +88,7 @@ void eap_fast_derive_master_secret(const u8 *pac_key, const u8 *server_random,
 		   "PAC to master secret label hash",
 		   seed, sizeof(seed), master_secret, TLS_MASTER_SECRET_LEN);
 
-	wpa_hexdump_key(MSG_DEBUG, "EAP-FAST: master_secret",
+	wpa_hexdump_key("EAP-FAST: master_secret",
 			master_secret, TLS_MASTER_SECRET_LEN);
 }
 
@@ -121,7 +121,7 @@ int eap_fast_derive_eap_msk(const u8 *simck, u8 *msk)
 		       "Session Key Generating Function", (u8 *) "", 0,
 		       msk, EAP_FAST_KEY_LEN) < 0)
 		return -1;
-	wpa_hexdump_key(MSG_DEBUG, "EAP-FAST: Derived key (MSK)",
+	wpa_hexdump_key("EAP-FAST: Derived key (MSK)",
 			msk, EAP_FAST_KEY_LEN);
 	return 0;
 }
@@ -139,7 +139,7 @@ int eap_fast_derive_eap_emsk(const u8 *simck, u8 *emsk)
 		       "Extended Session Key Generating Function", (u8 *) "", 0,
 		       emsk, EAP_EMSK_LEN) < 0)
 		return -1;
-	wpa_hexdump_key(MSG_DEBUG, "EAP-FAST: Derived key (EMSK)",
+	wpa_hexdump_key("EAP-FAST: Derived key (EMSK)",
 			emsk, EAP_EMSK_LEN);
 	return 0;
 }
@@ -150,7 +150,7 @@ int eap_fast_parse_tlv(struct eap_fast_tlv_parse *tlv,
 {
 	switch (tlv_type) {
 	case EAP_TLV_EAP_PAYLOAD_TLV:
-		wpa_hexdump(MSG_MSGDUMP, "EAP-FAST: EAP-Payload TLV",
+		wpa_hexdump("EAP-FAST: EAP-Payload TLV",
 			    pos, len);
 		if (tlv->eap_payload_tlv) {
 			wpa_printf(MSG_DEBUG, "EAP-FAST: More than one "
@@ -162,7 +162,7 @@ int eap_fast_parse_tlv(struct eap_fast_tlv_parse *tlv,
 		tlv->eap_payload_tlv_len = len;
 		break;
 	case EAP_TLV_RESULT_TLV:
-		wpa_hexdump(MSG_MSGDUMP, "EAP-FAST: Result TLV", pos, len);
+		wpa_hexdump("EAP-FAST: Result TLV", pos, len);
 		if (tlv->result) {
 			wpa_printf(MSG_DEBUG, "EAP-FAST: More than one "
 				   "Result TLV in the message");
@@ -187,7 +187,7 @@ int eap_fast_parse_tlv(struct eap_fast_tlv_parse *tlv,
 			   "Success" : "Failure");
 		break;
 	case EAP_TLV_INTERMEDIATE_RESULT_TLV:
-		wpa_hexdump(MSG_MSGDUMP, "EAP-FAST: Intermediate Result TLV",
+		wpa_hexdump("EAP-FAST: Intermediate Result TLV",
 			    pos, len);
 		if (len < 2) {
 			wpa_printf(MSG_DEBUG, "EAP-FAST: Too short "
@@ -213,7 +213,7 @@ int eap_fast_parse_tlv(struct eap_fast_tlv_parse *tlv,
 			   "Success" : "Failure");
 		break;
 	case EAP_TLV_CRYPTO_BINDING_TLV:
-		wpa_hexdump(MSG_MSGDUMP, "EAP-FAST: Crypto-Binding TLV",
+		wpa_hexdump("EAP-FAST: Crypto-Binding TLV",
 			    pos, len);
 		if (tlv->crypto_binding) {
 			wpa_printf(MSG_DEBUG, "EAP-FAST: More than one "
@@ -232,7 +232,7 @@ int eap_fast_parse_tlv(struct eap_fast_tlv_parse *tlv,
 			(pos - sizeof(struct eap_tlv_hdr));
 		break;
 	case EAP_TLV_REQUEST_ACTION_TLV:
-		wpa_hexdump(MSG_MSGDUMP, "EAP-FAST: Request-Action TLV",
+		wpa_hexdump("EAP-FAST: Request-Action TLV",
 			    pos, len);
 		if (tlv->request_action) {
 			wpa_printf(MSG_DEBUG, "EAP-FAST: More than one "
@@ -251,7 +251,7 @@ int eap_fast_parse_tlv(struct eap_fast_tlv_parse *tlv,
 			   tlv->request_action);
 		break;
 	case EAP_TLV_PAC_TLV:
-		wpa_hexdump(MSG_MSGDUMP, "EAP-FAST: PAC TLV", pos, len);
+		wpa_hexdump("EAP-FAST: PAC TLV", pos, len);
 		if (tlv->pac) {
 			wpa_printf(MSG_DEBUG, "EAP-FAST: More than one "
 				   "PAC TLV in the message");

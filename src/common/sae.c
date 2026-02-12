@@ -159,7 +159,7 @@ static int sae_test_pwd_seed_ecc(struct sae_data *sae, const u8 *pwd_seed,
 	int cmp_prime;
 	unsigned int in_range;
 
-	wpa_hexdump_key(MSG_DEBUG, "SAE: pwd-seed", pwd_seed, SHA256_MAC_LEN);
+	wpa_hexdump_key("SAE: pwd-seed", pwd_seed, SHA256_MAC_LEN);
 
 	/* pwd-value = KDF-z(pwd-seed, "SAE Hunting and Pecking", p) */
 	bits = crypto_ec_prime_len_bits(sae->tmp->ec);
@@ -168,7 +168,7 @@ static int sae_test_pwd_seed_ecc(struct sae_data *sae, const u8 *pwd_seed,
 		return -1;
 	if (bits % 8)
 		buf_shift_right(pwd_value, sae->tmp->prime_len, 8 - bits % 8);
-	wpa_hexdump_key(MSG_DEBUG, "SAE: pwd-value",
+	wpa_hexdump_key("SAE: pwd-value",
 			pwd_value, sae->tmp->prime_len);
 
 	cmp_prime = const_time_memcmp(pwd_value, prime, sae->tmp->prime_len);
@@ -208,14 +208,14 @@ static int sae_test_pwd_seed_ffc(struct sae_data *sae, const u8 *pwd_seed,
 	int res, is_val;
 	u8 pwd_value_valid;
 
-	wpa_hexdump_key(MSG_DEBUG, "SAE: pwd-seed", pwd_seed, SHA256_MAC_LEN);
+	wpa_hexdump_key("SAE: pwd-seed", pwd_seed, SHA256_MAC_LEN);
 
 	/* pwd-value = KDF-z(pwd-seed, "SAE Hunting and Pecking", p) */
 	if (sha256_prf_bits(pwd_seed, SHA256_MAC_LEN, "SAE Hunting and Pecking",
 			    sae->tmp->dh->prime, sae->tmp->prime_len, pwd_value,
 			    bits) < 0)
 		return -1;
-	wpa_hexdump_key(MSG_DEBUG, "SAE: pwd-value", pwd_value,
+	wpa_hexdump_key("SAE: pwd-value", pwd_value,
 			sae->tmp->prime_len);
 
 	/* Check whether pwd-value < p */
@@ -330,7 +330,7 @@ static int sae_derive_pwe_ecc(struct sae_data *sae, const u8 *addr1,
 	    crypto_bignum_to_bin(qnr, qnr_bin, sizeof(qnr_bin), prime_len) < 0)
 		goto fail;
 
-	wpa_hexdump_ascii_key(MSG_DEBUG, "SAE: password",
+	wpa_hexdump_ascii_key("SAE: password",
 			      password, password_len);
 
 	/*
@@ -431,7 +431,7 @@ static int sae_derive_pwe_ecc(struct sae_data *sae, const u8 *addr1,
 	const_time_select_bin(is_eq, x_y, x_y + SAE_MAX_ECC_PRIME_LEN,
 			      prime_len, x_y + prime_len);
 	os_memcpy(x_y, x_bin, prime_len);
-	wpa_hexdump_key(MSG_DEBUG, "SAE: PWE", x_y, 2 * prime_len);
+	wpa_hexdump_key("SAE: PWE", x_y, 2 * prime_len);
 	crypto_ec_point_deinit(sae->tmp->pwe_ecc, 1);
 	sae->tmp->pwe_ecc = crypto_ec_point_from_bin(sae->tmp->ec, x_y);
 	if (!sae->tmp->pwe_ecc) {
@@ -479,7 +479,7 @@ static int sae_derive_pwe_ffc(struct sae_data *sae, const u8 *addr1,
 	if (!pwe_buf || !pwe)
 		goto fail;
 
-	wpa_hexdump_ascii_key(MSG_DEBUG, "SAE: password",
+	wpa_hexdump_ascii_key("SAE: password",
 			      password, password_len);
 
 	/*
@@ -624,7 +624,7 @@ static void debug_print_bignum(const char *title, const struct crypto_bignum *a,
 
 	bin = os_malloc(prime_len);
 	if (bin && crypto_bignum_to_bin(a, bin, prime_len, prime_len) >= 0)
-		wpa_hexdump_key(MSG_DEBUG, title, bin, prime_len);
+		wpa_hexdump_key(title, bin, prime_len);
 	else
 		wpa_printf(MSG_DEBUG, "Could not print bignum (%s)", title);
 	bin_clear_free(bin, prime_len);
@@ -774,7 +774,7 @@ static struct crypto_ec_point * sswu(struct crypto_ec *ec, int group,
 	    crypto_bignum_to_bin(x2, bin2, sizeof(bin2), prime_len) < 0)
 		goto fail;
 	const_time_select_bin(is_qr, bin1, bin2, prime_len, x_y);
-	wpa_hexdump_key(MSG_DEBUG, "SSWU: x = CSEL(l, x1, x2)", x_y, prime_len);
+	wpa_hexdump_key("SSWU: x = CSEL(l, x1, x2)", x_y, prime_len);
 
 	/* y = sqrt(v) */
 	y = crypto_bignum_init();
@@ -799,8 +799,8 @@ static struct crypto_ec_point * sswu(struct crypto_ec *ec, int group,
 	const_time_select_bin(is_eq, bin1, bin2, prime_len, &x_y[prime_len]);
 
 	/* output P */
-	wpa_hexdump_key(MSG_DEBUG, "SSWU: P.x", x_y, prime_len);
-	wpa_hexdump_key(MSG_DEBUG, "SSWU: P.y", &x_y[prime_len], prime_len);
+	wpa_hexdump_key("SSWU: P.x", x_y, prime_len);
+	wpa_hexdump_key("SSWU: P.y", &x_y[prime_len], prime_len);
 	p = crypto_ec_point_from_bin(ec, x_y);
 
 fail:
@@ -841,8 +841,8 @@ static int sae_pwd_seed(size_t hash_len, const u8 *ssid, size_t ssid_len,
 	addr[0] = password;
 	len[0] = password_len;
 	num_elem = 1;
-	wpa_hexdump_ascii(MSG_DEBUG, "SAE: SSID", ssid, ssid_len);
-	wpa_hexdump_ascii_key(MSG_DEBUG, "SAE: password",
+	wpa_hexdump_ascii("SAE: SSID", ssid, ssid_len);
+	wpa_hexdump_ascii_key("SAE: password",
 			      password, password_len);
 	if (identifier) {
 		wpa_printf(MSG_DEBUG, "SAE: password identifier: %s",
@@ -854,7 +854,7 @@ static int sae_pwd_seed(size_t hash_len, const u8 *ssid, size_t ssid_len,
 	if (hkdf_extract(hash_len, ssid, ssid_len, num_elem, addr, len,
 			 pwd_seed) < 0)
 		return -1;
-	wpa_hexdump_key(MSG_DEBUG, "SAE: pwd-seed", pwd_seed, hash_len);
+	wpa_hexdump_key("SAE: pwd-seed", pwd_seed, hash_len);
 	return 0;
 }
 
@@ -901,7 +901,7 @@ sae_derive_pt_ecc(struct crypto_ec *ec, int group,
 			"SAE Hash to Element u1 P1", pwd_value, pwd_value_len) <
 	    0)
 		goto fail;
-	wpa_hexdump_key(MSG_DEBUG, "SAE: pwd-value (u1 P1)",
+	wpa_hexdump_key("SAE: pwd-value (u1 P1)",
 			pwd_value, pwd_value_len);
 
 	/* u1 = pwd-value modulo p */
@@ -910,7 +910,7 @@ sae_derive_pt_ecc(struct crypto_ec *ec, int group,
 	    crypto_bignum_to_bin(bn, pwd_value, sizeof(pwd_value),
 				 prime_len) < 0)
 		goto fail;
-	wpa_hexdump_key(MSG_DEBUG, "SAE: u1", pwd_value, prime_len);
+	wpa_hexdump_key("SAE: u1", pwd_value, prime_len);
 
 	/* P1 = SSWU(u1) */
 	p1 = sswu(ec, group, bn);
@@ -923,7 +923,7 @@ sae_derive_pt_ecc(struct crypto_ec *ec, int group,
 			"SAE Hash to Element u2 P2", pwd_value,
 			pwd_value_len) < 0)
 		goto fail;
-	wpa_hexdump_key(MSG_DEBUG, "SAE: pwd-value (u2 P2)",
+	wpa_hexdump_key("SAE: pwd-value (u2 P2)",
 			pwd_value, pwd_value_len);
 
 	/* u2 = pwd-value modulo p */
@@ -933,7 +933,7 @@ sae_derive_pt_ecc(struct crypto_ec *ec, int group,
 	    crypto_bignum_to_bin(bn, pwd_value, sizeof(pwd_value),
 				 prime_len) < 0)
 		goto fail;
-	wpa_hexdump_key(MSG_DEBUG, "SAE: u2", pwd_value, prime_len);
+	wpa_hexdump_key("SAE: u2", pwd_value, prime_len);
 
 	/* P2 = SSWU(u2) */
 	p2 = sswu(ec, group, bn);
@@ -1004,7 +1004,7 @@ sae_derive_pt_ffc(const struct dh_group *dh, int group,
 	if (hkdf_expand(hash_len, pwd_seed, hash_len,
 			"SAE Hash to Element", pwd_value, pwd_value_len) < 0)
 		goto fail;
-	wpa_hexdump_key(MSG_DEBUG, "SAE: pwd-value",
+	wpa_hexdump_key("SAE: pwd-value",
 			pwd_value, pwd_value_len);
 
 	/* pwd-value = (pwd-value modulo (p-2)) + 2 */
@@ -1019,7 +1019,7 @@ sae_derive_pt_ffc(const struct dh_group *dh, int group,
 	    crypto_bignum_to_bin(bn, pwd_value, sizeof(pwd_value),
 				 prime_len) < 0)
 		goto fail;
-	wpa_hexdump_key(MSG_DEBUG, "SAE: pwd-value(reduced)",
+	wpa_hexdump_key("SAE: pwd-value(reduced)",
 			pwd_value, prime_len);
 
 	/* PT = pwd-value^((p-1)/q) modulo p */
@@ -1163,8 +1163,8 @@ sae_derive_pwe_from_pt_ecc(const struct sae_pt *pt,
 	if (crypto_ec_point_to_bin(pt->ec, pt->ecc_pt,
 				   bin, bin + prime_len) < 0)
 		return NULL;
-	wpa_hexdump_key(MSG_DEBUG, "SAE: PT.x", bin, prime_len);
-	wpa_hexdump_key(MSG_DEBUG, "SAE: PT.y", bin + prime_len, prime_len);
+	wpa_hexdump_key("SAE: PT.x", bin, prime_len);
+	wpa_hexdump_key("SAE: PT.y", bin + prime_len, prime_len);
 
 	sae_max_min_addr(addr, len, addr1, addr2);
 
@@ -1175,7 +1175,7 @@ sae_derive_pwe_from_pt_ecc(const struct sae_pt *pt,
 	os_memset(salt, 0, hash_len);
 	if (hkdf_extract(hash_len, salt, hash_len, 2, addr, len, hash) < 0)
 		goto fail;
-	wpa_hexdump(MSG_DEBUG, "SAE: val", hash, hash_len);
+	wpa_hexdump("SAE: val", hash, hash_len);
 
 	/* val = val modulo (q - 1) + 1 */
 	order = crypto_ec_get_order(pt->ec);
@@ -1198,8 +1198,8 @@ sae_derive_pwe_from_pt_ecc(const struct sae_pt *pt,
 		pwe = NULL;
 		goto fail;
 	}
-	wpa_hexdump_key(MSG_DEBUG, "SAE: PWE.x", bin, prime_len);
-	wpa_hexdump_key(MSG_DEBUG, "SAE: PWE.y", bin + prime_len, prime_len);
+	wpa_hexdump_key("SAE: PWE.x", bin, prime_len);
+	wpa_hexdump_key("SAE: PWE.y", bin + prime_len, prime_len);
 
 fail:
 	crypto_bignum_deinit(tmp, 1);
@@ -1237,7 +1237,7 @@ sae_derive_pwe_from_pt_ffc(const struct sae_pt *pt,
 	os_memset(salt, 0, hash_len);
 	if (hkdf_extract(hash_len, salt, hash_len, 2, addr, len, hash) < 0)
 		goto fail;
-	wpa_hexdump(MSG_DEBUG, "SAE: val", hash, hash_len);
+	wpa_hexdump("SAE: val", hash, hash_len);
 
 	/* val = val modulo (q - 1) + 1 */
 	tmp = crypto_bignum_init();
@@ -1464,7 +1464,7 @@ static int sae_derive_k_ecc(struct sae_data *sae, u8 *k)
 		goto fail;
 	}
 
-	wpa_hexdump_key(MSG_DEBUG, "SAE: k", k, sae->tmp->prime_len);
+	wpa_hexdump_key("SAE: k", k, sae->tmp->prime_len);
 
 	ret = 0;
 fail:
@@ -1502,7 +1502,7 @@ static int sae_derive_k_ffc(struct sae_data *sae, u8 *k)
 		goto fail;
 	}
 
-	wpa_hexdump_key(MSG_DEBUG, "SAE: k", k, sae->tmp->prime_len);
+	wpa_hexdump_key("SAE: k", k, sae->tmp->prime_len);
 
 	ret = 0;
 fail:
@@ -1604,13 +1604,13 @@ static int sae_derive_keys(struct sae_data *sae, const u8 *k)
 		salt = zero;
 		salt_len = hash_len;
 	}
-	wpa_hexdump(MSG_DEBUG, "SAE: salt for keyseed derivation",
+	wpa_hexdump("SAE: salt for keyseed derivation",
 		    salt, salt_len);
 	addr[0] = k;
 	len[0] = prime_len;
 	if (hkdf_extract(hash_len, salt, salt_len, 1, addr, len, keyseed) < 0)
 		goto fail;
-	wpa_hexdump_key(MSG_DEBUG, "SAE: keyseed", keyseed, hash_len);
+	wpa_hexdump_key("SAE: keyseed", keyseed, hash_len);
 
 	if (crypto_bignum_add(sae->tmp->own_commit_scalar,
 			      sae->peer_commit_scalar, tmp) < 0 ||
@@ -1625,7 +1625,7 @@ static int sae_derive_keys(struct sae_data *sae, const u8 *k)
 	if (crypto_bignum_to_bin(tmp, val, sizeof(val),
 				 sae->tmp->order_len) < 0)
 		goto fail;
-	wpa_hexdump(MSG_DEBUG, "SAE: PMKID", val, SAE_PMKID_LEN);
+	wpa_hexdump("SAE: PMKID", val, SAE_PMKID_LEN);
 
 #ifdef CONFIG_SAE_PK
 	if (sae->pk) {
@@ -1657,14 +1657,14 @@ static int sae_derive_keys(struct sae_data *sae, const u8 *k)
 		os_memcpy(sae->tmp->kek, keys + hash_len + SAE_PMK_LEN,
 			  hash_len);
 		sae->tmp->kek_len = hash_len;
-		wpa_hexdump_key(MSG_DEBUG, "SAE: KEK for SAE-PK",
+		wpa_hexdump_key("SAE: KEK for SAE-PK",
 				sae->tmp->kek, sae->tmp->kek_len);
 	}
 #endif /* CONFIG_SAE_PK */
 	forced_memzero(keys, sizeof(keys));
-	wpa_hexdump_key(MSG_DEBUG, "SAE: KCK",
+	wpa_hexdump_key("SAE: KCK",
 			sae->tmp->kck, sae->tmp->kck_len);
-	wpa_hexdump_key(MSG_DEBUG, "SAE: PMK", sae->pmk, sae->pmk_len);
+	wpa_hexdump_key("SAE: PMK", sae->pmk, sae->pmk_len);
 
 	ret = 0;
 fail:
@@ -1702,14 +1702,14 @@ int sae_write_commit(struct sae_data *sae, struct wpabuf *buf,
 	wpabuf_put_le16(buf, sae->group); /* Finite Cyclic Group */
 	if (!sae->h2e && token) {
 		wpabuf_put_buf(buf, token);
-		wpa_hexdump(MSG_DEBUG, "SAE: Anti-clogging token",
+		wpa_hexdump("SAE: Anti-clogging token",
 			    wpabuf_head(token), wpabuf_len(token));
 	}
 	pos = wpabuf_put(buf, sae->tmp->prime_len);
 	if (crypto_bignum_to_bin(sae->tmp->own_commit_scalar, pos,
 				 sae->tmp->prime_len, sae->tmp->prime_len) < 0)
 		return -1;
-	wpa_hexdump(MSG_DEBUG, "SAE: own commit-scalar",
+	wpa_hexdump("SAE: own commit-scalar",
 		    pos, sae->tmp->prime_len);
 	if (sae->tmp->ec) {
 		pos = wpabuf_put(buf, 2 * sae->tmp->prime_len);
@@ -1717,9 +1717,9 @@ int sae_write_commit(struct sae_data *sae, struct wpabuf *buf,
 					   sae->tmp->own_commit_element_ecc,
 					   pos, pos + sae->tmp->prime_len) < 0)
 			return -1;
-		wpa_hexdump(MSG_DEBUG, "SAE: own commit-element(x)",
+		wpa_hexdump("SAE: own commit-element(x)",
 			    pos, sae->tmp->prime_len);
-		wpa_hexdump(MSG_DEBUG, "SAE: own commit-element(y)",
+		wpa_hexdump("SAE: own commit-element(y)",
 			    pos + sae->tmp->prime_len, sae->tmp->prime_len);
 	} else {
 		pos = wpabuf_put(buf, sae->tmp->prime_len);
@@ -1727,7 +1727,7 @@ int sae_write_commit(struct sae_data *sae, struct wpabuf *buf,
 					 sae->tmp->prime_len,
 					 sae->tmp->prime_len) < 0)
 			return -1;
-		wpa_hexdump(MSG_DEBUG, "SAE: own commit-element",
+		wpa_hexdump("SAE: own commit-element",
 			    pos, sae->tmp->prime_len);
 	}
 
@@ -1742,7 +1742,7 @@ int sae_write_commit(struct sae_data *sae, struct wpabuf *buf,
 	}
 
 	if (sae->h2e && sae->tmp->own_rejected_groups) {
-		wpa_hexdump_buf(MSG_DEBUG, "SAE: own Rejected Groups",
+		wpa_hexdump_buf("SAE: own Rejected Groups",
 				sae->tmp->own_rejected_groups);
 		wpabuf_put_u8(buf, WLAN_EID_EXTENSION);
 		wpabuf_put_u8(buf,
@@ -1756,7 +1756,7 @@ int sae_write_commit(struct sae_data *sae, struct wpabuf *buf,
 		wpabuf_put_u8(buf, 1 + wpabuf_len(token));
 		wpabuf_put_u8(buf, WLAN_EID_EXT_ANTI_CLOGGING_TOKEN);
 		wpabuf_put_buf(buf, token);
-		wpa_hexdump_buf(MSG_DEBUG,
+		wpa_hexdump_buf(
 				"SAE: Anti-clogging token (in container)",
 				token);
 	}
@@ -1885,7 +1885,7 @@ static void sae_parse_commit_token(struct sae_data *sae, const u8 **pos,
 		return;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "SAE: Anti-Clogging Token", *pos, tlen);
+	wpa_hexdump("SAE: Anti-Clogging Token", *pos, tlen);
 	if (token)
 		*token = *pos;
 	if (token_len)
@@ -1902,7 +1902,7 @@ static void sae_parse_token_container(struct sae_data *sae,
 		return;
 	*token = pos + 3;
 	*token_len = pos[1] - 1;
-	wpa_hexdump(MSG_DEBUG, "SAE: Anti-Clogging Token (in container)",
+	wpa_hexdump("SAE: Anti-Clogging Token (in container)",
 		    *token, *token_len);
 }
 
@@ -1948,7 +1948,7 @@ static u16 sae_parse_commit_scalar(struct sae_data *sae, const u8 **pos,
 
 	crypto_bignum_deinit(sae->peer_commit_scalar, 0);
 	sae->peer_commit_scalar = peer_scalar;
-	wpa_hexdump(MSG_DEBUG, "SAE: Peer commit-scalar",
+	wpa_hexdump("SAE: Peer commit-scalar",
 		    *pos, sae->tmp->prime_len);
 	*pos += sae->tmp->prime_len;
 
@@ -1980,9 +1980,9 @@ static u16 sae_parse_commit_element_ecc(struct sae_data *sae, const u8 **pos,
 		return WLAN_STATUS_UNSPECIFIED_FAILURE;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "SAE: Peer commit-element(x)",
+	wpa_hexdump("SAE: Peer commit-element(x)",
 		    *pos, sae->tmp->prime_len);
-	wpa_hexdump(MSG_DEBUG, "SAE: Peer commit-element(y)",
+	wpa_hexdump("SAE: Peer commit-element(y)",
 		    *pos + sae->tmp->prime_len, sae->tmp->prime_len);
 
 	crypto_ec_point_deinit(sae->tmp->peer_commit_element_ecc, 0);
@@ -2016,7 +2016,7 @@ static u16 sae_parse_commit_element_ffc(struct sae_data *sae, const u8 **pos,
 			   "commit-element");
 		return WLAN_STATUS_UNSPECIFIED_FAILURE;
 	}
-	wpa_hexdump(MSG_DEBUG, "SAE: Peer commit-element", *pos,
+	wpa_hexdump("SAE: Peer commit-element", *pos,
 		    sae->tmp->prime_len);
 
 	crypto_bignum_deinit(sae->tmp->peer_commit_element_ffc, 0);
@@ -2117,7 +2117,7 @@ static int sae_parse_password_identifier(struct sae_data *sae, bool h2e,
 		return WLAN_STATUS_UNSPECIFIED_FAILURE;
 	os_memcpy(sae->tmp->parsed_pw_id, epos, len);
 	sae->tmp->parsed_pw_id[len] = '\0';
-	wpa_hexdump_ascii(MSG_DEBUG, "SAE: Received Password Identifier",
+	wpa_hexdump_ascii("SAE: Received Password Identifier",
 			  sae->tmp->parsed_pw_id, len);
 	*pos = epos + len;
 	return WLAN_STATUS_SUCCESS;
@@ -2155,7 +2155,7 @@ static int sae_parse_rejected_groups(struct sae_data *sae,
 	if (!sae->tmp->peer_rejected_groups)
 		return WLAN_STATUS_UNSPECIFIED_FAILURE;
 	wpabuf_put_data(sae->tmp->peer_rejected_groups, epos, len);
-	wpa_hexdump_buf(MSG_DEBUG, "SAE: Received Rejected Groups list",
+	wpa_hexdump_buf("SAE: Received Rejected Groups list",
 			sae->tmp->peer_rejected_groups);
 	*pos = epos + len;
 	return WLAN_STATUS_SUCCESS;
@@ -2221,7 +2221,7 @@ u16 sae_parse_commit(struct sae_data *sae, const u8 *data, size_t len,
 		*ie_offset = pos - data;
 
 	if (end > pos)
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "SAE: Possible elements at the end of the frame",
 			    pos, end - pos);
 
@@ -2465,9 +2465,9 @@ int sae_check_confirm(struct sae_data *sae, const u8 *data, size_t len,
 
 	if (os_memcmp_const(verifier, data + 2, hash_len) != 0) {
 		wpa_printf(MSG_DEBUG, "SAE: Confirm mismatch");
-		wpa_hexdump(MSG_DEBUG, "SAE: Received confirm",
+		wpa_hexdump("SAE: Received confirm",
 			    data + 2, hash_len);
-		wpa_hexdump(MSG_DEBUG, "SAE: Calculated verifier",
+		wpa_hexdump("SAE: Calculated verifier",
 			    verifier, hash_len);
 		return -1;
 	}

@@ -160,7 +160,7 @@ ieee802_1x_mka_dump_basic_body(struct ieee802_1x_mka_basic_body *body)
 		   be_to_host32(body->actor_mn));
 	wpa_printf(MSG_DEBUG, "\tAlgorithm Agility: %s",
 		   algo_agility_txt(body->algo_agility));
-	wpa_hexdump(MSG_DEBUG, "\tCAK Name", body->ckn,
+	wpa_hexdump("\tCAK Name", body->ckn,
 		    body_len + MKA_HDR_LEN - sizeof(*body));
 }
 
@@ -222,12 +222,12 @@ ieee802_1x_mka_dump_dist_sak_body(struct ieee802_1x_mka_dist_sak_body *body)
 	wpa_printf(MSG_DEBUG, "\tKey Number............: %d",
 		   be_to_host32(body->kn));
 	if (body_len == 28) {
-		wpa_hexdump(MSG_DEBUG, "\tAES Key Wrap of SAK...:",
+		wpa_hexdump("\tAES Key Wrap of SAK...:",
 			    body->sak, 24);
 	} else if (body_len > CS_ID_LEN - sizeof(body->kn)) {
-		wpa_hexdump(MSG_DEBUG, "\tMACsec Cipher Suite...:",
+		wpa_hexdump("\tMACsec Cipher Suite...:",
 			    body->sak, CS_ID_LEN);
-		wpa_hexdump(MSG_DEBUG, "\tAES Key Wrap of SAK...:",
+		wpa_hexdump("\tAES Key Wrap of SAK...:",
 			    body->sak + CS_ID_LEN,
 			    body_len - CS_ID_LEN - sizeof(body->kn));
 	}
@@ -1800,7 +1800,7 @@ ieee802_1x_mka_decode_dist_sak_body(
 		os_free(unwrap_sak);
 		return -1;
 	}
-	wpa_hexdump_key(MSG_DEBUG, "\tAES Key Unwrap of SAK.:",
+	wpa_hexdump_key("\tAES Key Unwrap of SAK.:",
 			unwrap_sak, sak_len);
 
 	sa_key = os_zalloc(sizeof(*sa_key));
@@ -1908,7 +1908,7 @@ ieee802_1x_mka_encode_icv_body(struct ieee802_1x_mka_participant *participant,
 		wpa_printf(MSG_ERROR, "KaY: failed to calculate ICV");
 		return -1;
 	}
-	wpa_hexdump(MSG_DEBUG, "KaY: ICV", cmac, length);
+	wpa_hexdump("KaY: ICV", cmac, length);
 
 	os_memcpy(wpabuf_put(buf, length), cmac, length);
 
@@ -2214,7 +2214,7 @@ ieee802_1x_kay_generate_new_sak(struct ieee802_1x_mka_participant *participant)
 			   key_len);
 		goto fail;
 	}
-	wpa_hexdump_key(MSG_DEBUG, "KaY: generated new SAK", key, key_len);
+	wpa_hexdump_key("KaY: generated new SAK", key, key_len);
 	os_free(context);
 	context = NULL;
 
@@ -2530,7 +2530,7 @@ ieee802_1x_participant_send_mkpdu(
 		return -1;
 	}
 
-	wpa_hexdump_buf(MSG_MSGDUMP, "KaY: Outgoing MKPDU", buf);
+	wpa_hexdump_buf("KaY: Outgoing MKPDU", buf);
 	l2_packet_send(kay->l2_mka, NULL, 0, wpabuf_head(buf), wpabuf_len(buf));
 	wpabuf_free(buf);
 
@@ -3149,7 +3149,7 @@ static int ieee802_1x_kay_mkpdu_validity_check(struct ieee802_1x_kay *kay,
 		return -1;
 	}
 
-	wpa_hexdump(MSG_MSGDUMP, "KaY: EAPOL-MKA Packet Body (MKPDU)",
+	wpa_hexdump("KaY: EAPOL-MKA Packet Body (MKPDU)",
 		    mka_hdr, mka_msg_len);
 
 	/* Room for body_len already verified in kay_l2_receive() */
@@ -3217,13 +3217,13 @@ static int ieee802_1x_kay_mkpdu_validity_check(struct ieee802_1x_kay *kay,
 		wpa_printf(MSG_WARNING, "KaY: No ICV in MKPDU - ignore it");
 		return -1;
 	}
-	wpa_hexdump(MSG_DEBUG, "KaY: Received ICV",
+	wpa_hexdump("KaY: Received ICV",
 		    msg_icv, mka_alg_tbl[kay->mka_algindex].icv_len);
 	if (os_memcmp_const(msg_icv, icv,
 			    mka_alg_tbl[kay->mka_algindex].icv_len) != 0) {
 		wpa_printf(MSG_WARNING,
 			   "KaY: Computed ICV is not equal to Received ICV");
-		wpa_hexdump(MSG_DEBUG, "KaY: Calculated ICV",
+		wpa_hexdump("KaY: Calculated ICV",
 			    icv, mka_alg_tbl[kay->mka_algindex].icv_len);
 		return -1;
 	}
@@ -3462,7 +3462,7 @@ static void kay_l2_receive(void *ctx, const u8 *src_addr, const u8 *buf,
 		return;
 	}
 	if (len > calc_len) {
-		wpa_hexdump(MSG_DEBUG,
+		wpa_hexdump(
 			    "KaY: Ignore extra octets following the Packey Body field",
 			    &buf[calc_len], len - calc_len);
 		len = calc_len;
@@ -3477,7 +3477,7 @@ static void kay_l2_receive(void *ctx, const u8 *src_addr, const u8 *buf,
 	    eapol_hdr->type != IEEE802_1X_TYPE_EAPOL_MKA)
 		return; /* ignore other EAPOL types silently here */
 
-	wpa_hexdump(MSG_DEBUG, "KaY: RX EAPOL-MKA", buf, len);
+	wpa_hexdump("KaY: RX EAPOL-MKA", buf, len);
 	if (dl_list_empty(&kay->participant_list)) {
 		wpa_printf(MSG_ERROR,
 			   "KaY: No MKA participant instance - ignore EAPOL-MKA");
@@ -3702,11 +3702,11 @@ ieee802_1x_kay_create_mka(struct ieee802_1x_kay *kay,
 
 	participant->ckn.len = ckn->len;
 	os_memcpy(participant->ckn.name, ckn->name, ckn->len);
-	wpa_hexdump(MSG_DEBUG, "KaY: CKN", participant->ckn.name,
+	wpa_hexdump("KaY: CKN", participant->ckn.name,
 		    participant->ckn.len);
 	participant->cak.len = cak->len;
 	os_memcpy(participant->cak.key, cak->key, cak->len);
-	wpa_hexdump_key(MSG_DEBUG, "KaY: CAK", participant->cak.key,
+	wpa_hexdump_key("KaY: CAK", participant->cak.key,
 			participant->cak.len);
 	if (life)
 		participant->cak_life = life + time(NULL);
@@ -3789,7 +3789,7 @@ ieee802_1x_kay_create_mka(struct ieee802_1x_kay *kay,
 		wpa_printf(MSG_ERROR, "KaY: KEK derivation failed");
 		goto fail;
 	}
-	wpa_hexdump_key(MSG_DEBUG, "KaY: Derived KEK",
+	wpa_hexdump_key("KaY: Derived KEK",
 			participant->kek.key, participant->kek.len);
 
 	/* to derive ICK from CAK and CKN */
@@ -3803,7 +3803,7 @@ ieee802_1x_kay_create_mka(struct ieee802_1x_kay *kay,
 		wpa_printf(MSG_ERROR, "KaY: ICK derivation failed");
 		goto fail;
 	}
-	wpa_hexdump_key(MSG_DEBUG, "KaY: Derived ICK",
+	wpa_hexdump_key("KaY: Derived ICK",
 			participant->ick.key, participant->ick.len);
 
 	dl_list_add(&kay->participant_list, &participant->list);
@@ -3851,7 +3851,7 @@ ieee802_1x_kay_delete_mka(struct ieee802_1x_kay *kay, struct mka_key_name *ckn)
 	/* get the participant */
 	participant = ieee802_1x_kay_get_participant(kay, ckn->name, ckn->len);
 	if (!participant) {
-		wpa_hexdump(MSG_DEBUG, "KaY: participant is not found",
+		wpa_hexdump("KaY: participant is not found",
 			    ckn->name, ckn->len);
 		return;
 	}

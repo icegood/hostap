@@ -59,7 +59,7 @@ static struct wpabuf * eap_gtc_process(struct eap_sm *sm, void *priv,
 	}
 	id = eap_get_id(reqData);
 
-	wpa_hexdump_ascii(MSG_MSGDUMP, "EAP-GTC: Request message", pos, len);
+	wpa_hexdump_ascii("EAP-GTC: Request message", pos, len);
 	if (data->prefix &&
 	    (len < 10 || os_memcmp(pos, "CHALLENGE=", 10) != 0)) {
 		wpa_printf(MSG_DEBUG, "EAP-GTC: Challenge did not start with "
@@ -111,7 +111,7 @@ static struct wpabuf * eap_gtc_process(struct eap_sm *sm, void *priv,
 		wpabuf_put_u8(resp, '\0');
 	}
 	wpabuf_put_data(resp, password, password_len);
-	wpa_hexdump_ascii_key(MSG_MSGDUMP, "EAP-GTC: Response",
+	wpa_hexdump_ascii_key("EAP-GTC: Response",
 			      wpabuf_head_u8(resp) + sizeof(struct eap_hdr) +
 			      1, plen);
 

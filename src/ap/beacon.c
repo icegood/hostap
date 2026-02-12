@@ -2162,7 +2162,7 @@ static u8 * hostapd_gen_fils_discovery(struct hostapd_data *hapd, size_t *len)
 		pos = hostapd_eid_txpower_envelope(hapd, pos);
 
 	*len = pos - (u8 *) head;
-	wpa_hexdump(MSG_DEBUG, "FILS Discovery frame template",
+	wpa_hexdump("FILS Discovery frame template",
 		    head, pos - (u8 *) head);
 	return (u8 *) head;
 }

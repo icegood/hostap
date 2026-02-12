@@ -626,7 +626,7 @@ int wps_parse_msg(const struct wpabuf *msg, struct wps_parse_attr *attr)
 			   type, len);
 		if (len > end - pos) {
 			wpa_printf(MSG_DEBUG, "WPS: Attribute overflow");
-			wpa_hexdump_buf(MSG_MSGDUMP, "WPS: Message data", msg);
+			wpa_hexdump_buf("WPS: Message data", msg);
 #ifdef WPS_WORKAROUNDS
 			/*
 			 * Some deployed APs seem to have a bug in encoding of

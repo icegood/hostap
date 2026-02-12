@@ -91,7 +91,7 @@ void mbo_ap_check_sta_assoc(struct hostapd_data *hapd, struct sta_info *sta,
 
 	pos = elems->mbo + 4;
 	len = elems->mbo_len - 4;
-	wpa_hexdump(MSG_DEBUG, "MBO: Association Request attributes", pos, len);
+	wpa_hexdump("MBO: Association Request attributes", pos, len);
 
 	attr = get_ie(pos, len, MBO_ATTR_ID_CELL_DATA_CAPA);
 	if (attr && attr[1] >= 1)

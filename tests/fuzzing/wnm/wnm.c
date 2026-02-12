@@ -37,7 +37,7 @@ static void test_send_wnm(void *eloop_data, void *user_ctx)
 	struct arg_ctx *ctx = eloop_data;
 	const struct ieee80211_mgmt *mgmt;
 
-	wpa_hexdump(MSG_MSGDUMP, "fuzzer - WNM", ctx->data, ctx->data_len);
+	wpa_hexdump("fuzzer - WNM", ctx->data, ctx->data_len);
 
 	mgmt = (const struct ieee80211_mgmt *) ctx->data;
 	ieee802_11_rx_wnm_action(&ctx->wpa_s, mgmt, ctx->data_len);

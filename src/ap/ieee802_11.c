@@ -288,8 +288,8 @@ static u16 auth_shared_key(struct hostapd_data *hapd, struct sta_info *sta,
 			   u16 auth_transaction, const u8 *challenge,
 			   int iswep)
 {
-	hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-		       HOSTAPD_LEVEL_DEBUG,
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+		       MSG_DEBUG,
 		       "authentication (shared key, transaction %d)",
 		       auth_transaction);
 
@@ -321,15 +321,15 @@ static u16 auth_shared_key(struct hostapd_data *hapd, struct sta_info *sta,
 	if (!iswep || !sta->challenge || !challenge ||
 	    os_memcmp_const(sta->challenge, challenge,
 			    WLAN_AUTH_CHALLENGE_LEN)) {
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_INFO,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+			       MSG_INFO,
 			       "shared key authentication - invalid "
 			       "challenge-response");
 		return WLAN_STATUS_CHALLENGE_FAIL;
 	}
 
-	hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-		       HOSTAPD_LEVEL_DEBUG,
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+		       MSG_DEBUG,
 		       "authentication OK (shared key)");
 	sta->flags |= WLAN_STA_AUTH;
 	wpa_auth_sm_event(sta->wpa_sm, WPA_AUTH);
@@ -467,7 +467,7 @@ static void handle_auth_ft_finish(void *ctx, const u8 *dst,
 		return;
 
 	hostapd_logger(hapd, dst, HOSTAPD_MODULE_IEEE80211,
-		       HOSTAPD_LEVEL_DEBUG, "authentication OK (FT)");
+		       MSG_DEBUG, "authentication OK (FT)");
 	sta->flags |= WLAN_STA_AUTH;
 	mlme_authenticate_indication(hapd, sta);
 }
@@ -1271,9 +1271,9 @@ static int sae_sm_step(struct hostapd_data *hapd, struct sta_info *sta,
 			sta->sae->sync = 0;
 			sae_set_retransmit_timer(hapd, sta);
 		} else {
-			hostapd_logger(hapd, sta->addr,
+			hostapd_logger(hapd, ap_sta_get_addr(sta),
 				       HOSTAPD_MODULE_IEEE80211,
-				       HOSTAPD_LEVEL_DEBUG,
+				       MSG_DEBUG,
 				       "SAE confirm before commit");
 		}
 		break;
@@ -1610,8 +1610,8 @@ static void handle_auth_sae(struct hostapd_data *hapd, struct sta_info *sta,
 		size_t token_len = 0;
 		int allow_reuse = 0;
 
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+			       MSG_DEBUG,
 			       "start SAE authentication (RX commit, status=%u (%s))",
 			       status_code, status2str(status_code));
 
@@ -1788,8 +1788,8 @@ static void handle_auth_sae(struct hostapd_data *hapd, struct sta_info *sta,
 		resp = sae_sm_step(hapd, sta, auth_transaction,
 				   status_code, allow_reuse, &sta_removed);
 	} else if (auth_transaction == 2) {
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+			       MSG_DEBUG,
 			       "SAE authentication (RX confirm, status=%u (%s))",
 			       status_code, status2str(status_code));
 		if (status_code != WLAN_STATUS_SUCCESS)
@@ -1843,8 +1843,8 @@ static void handle_auth_sae(struct hostapd_data *hapd, struct sta_info *sta,
 		resp = sae_sm_step(hapd, sta, auth_transaction,
 				   status_code, 0, &sta_removed);
 	} else {
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+			       MSG_DEBUG,
 			       "unexpected SAE authentication transaction %u (status=%u (%s))",
 			       auth_transaction, status_code,
 			       status2str(status_code));
@@ -2078,7 +2078,7 @@ void handle_auth_fils(struct hostapd_data *hapd, struct sta_info *sta,
 
 	end = pos + len;
 
-	wpa_hexdump(MSG_DEBUG, "FILS: Authentication frame fields",
+	wpa_hexdump("FILS: Authentication frame fields",
 		    pos, end - pos);
 
 	/* TODO: FILS PK */
@@ -2144,7 +2144,7 @@ void handle_auth_fils(struct hostapd_data *hapd, struct sta_info *sta,
 			resp = WLAN_STATUS_UNSPECIFIED_FAILURE;
 			goto fail;
 		}
-		wpa_hexdump_buf_key(MSG_DEBUG, "FILS: DH_SS", sta->fils_dh_ss);
+		wpa_hexdump_buf_key("FILS: DH_SS", sta->fils_dh_ss);
 		pos += elem_len;
 	} else {
 		crypto_ecdh_deinit(sta->fils_ecdh);
@@ -2154,7 +2154,7 @@ void handle_auth_fils(struct hostapd_data *hapd, struct sta_info *sta,
 	}
 #endif /* CONFIG_FILS_SK_PFS */
 
-	wpa_hexdump(MSG_DEBUG, "FILS: Remaining IEs", pos, end - pos);
+	wpa_hexdump("FILS: Remaining IEs", pos, end - pos);
 	if (ieee802_11_parse_elems(pos, end - pos, &elems, 1) == ParseFailed) {
 		wpa_printf(MSG_DEBUG, "FILS: Could not parse elements");
 		resp = WLAN_STATUS_UNSPECIFIED_FAILURE;
@@ -2162,7 +2162,7 @@ void handle_auth_fils(struct hostapd_data *hapd, struct sta_info *sta,
 	}
 
 	/* RSNE */
-	wpa_hexdump(MSG_DEBUG, "FILS: RSN element",
+	wpa_hexdump("FILS: RSN element",
 		    elems.rsn_ie, elems.rsn_ie_len);
 	if (!elems.rsn_ie ||
 	    wpa_parse_wpa_ie_rsn(elems.rsn_ie - 2, elems.rsn_ie_len + 2,
@@ -2200,7 +2200,7 @@ void handle_auth_fils(struct hostapd_data *hapd, struct sta_info *sta,
 		resp = WLAN_STATUS_UNSPECIFIED_FAILURE;
 		goto fail;
 	}
-	wpa_hexdump(MSG_DEBUG, "FILS: SNonce", elems.fils_nonce,
+	wpa_hexdump("FILS: SNonce", elems.fils_nonce,
 		    FILS_NONCE_LEN);
 	os_memcpy(sta->fils_snonce, elems.fils_nonce, FILS_NONCE_LEN);
 
@@ -2209,13 +2209,13 @@ void handle_auth_fils(struct hostapd_data *hapd, struct sta_info *sta,
 		u8 num;
 		const u8 *pmkid;
 
-		wpa_hexdump(MSG_DEBUG, "FILS: PMKID List",
+		wpa_hexdump("FILS: PMKID List",
 			    rsn.pmkid, rsn.num_pmkid * PMKID_LEN);
 
 		pmkid = rsn.pmkid;
 		num = rsn.num_pmkid;
 		while (num) {
-			wpa_hexdump(MSG_DEBUG, "FILS: PMKID", pmkid, PMKID_LEN);
+			wpa_hexdump("FILS: PMKID", pmkid, PMKID_LEN);
 			pmksa = wpa_auth_pmksa_get(hapd->wpa_auth, sta->addr,
 						   pmkid);
 			if (pmksa)
@@ -2244,13 +2244,13 @@ void handle_auth_fils(struct hostapd_data *hapd, struct sta_info *sta,
 		resp = WLAN_STATUS_UNSPECIFIED_FAILURE;
 		goto fail;
 	}
-	wpa_hexdump(MSG_DEBUG, "FILS: FILS Session", elems.fils_session,
+	wpa_hexdump("FILS: FILS Session", elems.fils_session,
 		    FILS_SESSION_LEN);
 	os_memcpy(sta->fils_session, elems.fils_session, FILS_SESSION_LEN);
 
 	/* Wrapped Data */
 	if (elems.wrapped_data) {
-		wpa_hexdump(MSG_DEBUG, "FILS: Wrapped Data",
+		wpa_hexdump("FILS: Wrapped Data",
 			    elems.wrapped_data,
 			    elems.wrapped_data_len);
 		if (!pmksa) {
@@ -2349,7 +2349,7 @@ prepare_auth_resp_fils(struct hostapd_data *hapd,
 		*resp = WLAN_STATUS_UNSPECIFIED_FAILURE;
 		goto fail;
 	}
-	wpa_hexdump(MSG_DEBUG, "RSN: Generated FILS Nonce",
+	wpa_hexdump("RSN: Generated FILS Nonce",
 		    fils_nonce, FILS_NONCE_LEN);
 
 #ifdef CONFIG_FILS_SK_PFS
@@ -2528,8 +2528,8 @@ static void handle_auth_fils_finish(struct hostapd_data *hapd,
 	wpabuf_free(data);
 
 	if (resp == WLAN_STATUS_SUCCESS) {
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+			       MSG_DEBUG,
 			       "authentication OK (FILS)");
 		sta->flags |= WLAN_STA_AUTH;
 		wpa_auth_sm_event(sta->wpa_sm, WPA_AUTH);
@@ -2619,8 +2619,8 @@ int ieee802_11_set_radius_info(struct hostapd_data *hapd, struct sta_info *sta,
 
 	if (vlan_id->notempty &&
 	    !hostapd_vlan_valid(hapd->conf->vlan, vlan_id)) {
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_RADIUS,
-			       HOSTAPD_LEVEL_INFO,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_RADIUS,
+			       MSG_INFO,
 			       "Invalid VLAN %d%s received from RADIUS server",
 			       vlan_id->untagged,
 			       vlan_id->tagged[0] ? "+" : "");
@@ -2629,8 +2629,8 @@ int ieee802_11_set_radius_info(struct hostapd_data *hapd, struct sta_info *sta,
 	if (ap_sta_set_vlan(hapd, sta, vlan_id) < 0)
 		return -1;
 	if (sta->vlan_id)
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_RADIUS,
-			       HOSTAPD_LEVEL_INFO, "VLAN ID %d", sta->vlan_id);
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_RADIUS,
+			       MSG_INFO, "VLAN ID %d", sta->vlan_id);
 
 	hostapd_free_psk_list(sta->psk);
 	if (hapd->conf->wpa_psk_radius != PSK_RADIUS_IGNORED)
@@ -2696,7 +2696,7 @@ static void pasn_fils_auth_resp(struct hostapd_data *hapd,
 		goto fail;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "RSN: Generated FILS ANonce",
+	wpa_hexdump("RSN: Generated FILS ANonce",
 		    fils->anonce, FILS_NONCE_LEN);
 
 	ret = fils_rmsk_to_pmk(pasn_get_akmp(pasn), msk, msk_len, fils->nonce,
@@ -2834,11 +2834,11 @@ static int pasn_wd_handle_fils(struct hostapd_data *hapd, struct sta_info *sta,
 		return -1;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "PASN: FILS: Nonce", elems.fils_nonce,
+	wpa_hexdump("PASN: FILS: Nonce", elems.fils_nonce,
 		    FILS_NONCE_LEN);
 	os_memcpy(fils->nonce, elems.fils_nonce, FILS_NONCE_LEN);
 
-	wpa_hexdump(MSG_DEBUG, "PASN: FILS: Session", elems.fils_session,
+	wpa_hexdump("PASN: FILS: Session", elems.fils_session,
 		    FILS_SESSION_LEN);
 	os_memcpy(fils->session, elems.fils_session, FILS_SESSION_LEN);
 
@@ -3423,9 +3423,9 @@ static void handle_auth(struct hostapd_data *hapd,
 		    sta->last_seq_ctrl != WLAN_INVALID_MGMT_SEQ &&
 		    sta->last_seq_ctrl == seq_ctrl &&
 		    sta->last_subtype == WLAN_FC_STYPE_AUTH) {
-			hostapd_logger(hapd, sta->addr,
+			hostapd_logger(hapd, ap_sta_get_addr(sta),
 				       HOSTAPD_MODULE_IEEE80211,
-				       HOSTAPD_LEVEL_DEBUG,
+				       MSG_DEBUG,
 				       "Drop repeated authentication frame seq_ctrl=0x%x",
 				       seq_ctrl);
 			return;
@@ -3558,8 +3558,8 @@ static void handle_auth(struct hostapd_data *hapd,
 
 	switch (auth_alg) {
 	case WLAN_AUTH_OPEN:
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+			       MSG_DEBUG,
 			       "authentication OK (open system)");
 		sta->flags |= WLAN_STA_AUTH;
 		wpa_auth_sm_event(sta->wpa_sm, WPA_AUTH);
@@ -3773,8 +3773,8 @@ static u16 check_ssid(struct hostapd_data *hapd, struct sta_info *sta,
 
 	if (ssid_ie_len != hapd->conf->ssid.ssid_len ||
 	    os_memcmp(ssid_ie, hapd->conf->ssid.ssid, ssid_ie_len) != 0) {
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_INFO,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+			       MSG_INFO,
 			       "Station tried to associate with unknown SSID "
 			       "'%s'", wpa_ssid_txt(ssid_ie, ssid_ie_len));
 		return WLAN_STATUS_UNSPECIFIED_FAILURE;
@@ -3793,9 +3793,9 @@ static u16 check_wmm(struct hostapd_data *hapd, struct sta_info *sta,
 		struct wmm_information_element *wmm;
 
 		if (!hostapd_eid_wmm_valid(hapd, wmm_ie, wmm_ie_len)) {
-			hostapd_logger(hapd, sta->addr,
+			hostapd_logger(hapd, ap_sta_get_addr(sta),
 				       HOSTAPD_MODULE_WPA,
-				       HOSTAPD_LEVEL_DEBUG,
+				       MSG_DEBUG,
 				       "invalid WMM element in association "
 				       "request");
 			return WLAN_STATUS_UNSPECIFIED_FAILURE;
@@ -3821,9 +3821,9 @@ static u16 check_multi_ap(struct hostapd_data *hapd, struct sta_info *sta,
 
 	if (!multi_ap_ie) {
 		if (!(hapd->conf->multi_ap & FRONTHAUL_BSS)) {
-			hostapd_logger(hapd, sta->addr,
+			hostapd_logger(hapd, ap_sta_get_addr(sta),
 				       HOSTAPD_MODULE_IEEE80211,
-				       HOSTAPD_LEVEL_INFO,
+				       MSG_INFO,
 				       "Non-Multi-AP STA tries to associate with backhaul-only BSS");
 			return WLAN_STATUS_ASSOC_DENIED_UNSPEC;
 		}
@@ -3837,17 +3837,17 @@ static u16 check_multi_ap(struct hostapd_data *hapd, struct sta_info *sta,
 		return status;
 
 	if (multi_ap.capability && multi_ap.capability != MULTI_AP_BACKHAUL_STA)
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_INFO,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+			       MSG_INFO,
 			       "Multi-AP IE with unexpected value 0x%02x",
 			       multi_ap.capability);
 
 	if (multi_ap.profile == MULTI_AP_PROFILE_1 &&
 	    (hapd->conf->multi_ap_client_disallow &
 	     PROFILE1_CLIENT_ASSOC_DISALLOW)) {
-		hostapd_logger(hapd, sta->addr,
+		hostapd_logger(hapd, ap_sta_get_addr(sta),
 			       HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_INFO,
+			       MSG_INFO,
 			       "Multi-AP Profile-1 clients not allowed");
 		return WLAN_STATUS_ASSOC_DENIED_UNSPEC;
 	}
@@ -3855,9 +3855,9 @@ static u16 check_multi_ap(struct hostapd_data *hapd, struct sta_info *sta,
 	if (multi_ap.profile >= MULTI_AP_PROFILE_2 &&
 	    (hapd->conf->multi_ap_client_disallow &
 	     PROFILE2_CLIENT_ASSOC_DISALLOW)) {
-		hostapd_logger(hapd, sta->addr,
+		hostapd_logger(hapd, ap_sta_get_addr(sta),
 			       HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_INFO,
+			       MSG_INFO,
 			       "Multi-AP Profile-2 clients not allowed");
 		return WLAN_STATUS_ASSOC_DENIED_UNSPEC;
 	}
@@ -3866,16 +3866,16 @@ static u16 check_multi_ap(struct hostapd_data *hapd, struct sta_info *sta,
 		if (hapd->conf->multi_ap & FRONTHAUL_BSS)
 			return WLAN_STATUS_SUCCESS;
 
-		hostapd_logger(hapd, sta->addr,
+		hostapd_logger(hapd, ap_sta_get_addr(sta),
 			       HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_INFO,
+			       MSG_INFO,
 			       "Non-Multi-AP STA tries to associate with backhaul-only BSS");
 		return WLAN_STATUS_ASSOC_DENIED_UNSPEC;
 	}
 
 	if (!(hapd->conf->multi_ap & BACKHAUL_BSS))
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+			       MSG_DEBUG,
 			       "Backhaul STA tries to associate with fronthaul-only BSS");
 
 	sta->flags |= WLAN_STA_MULTI_AP;
@@ -3892,16 +3892,16 @@ u16 hostapd_copy_supp_rates(struct hostapd_data *hapd, struct sta_info *sta,
 		return WLAN_STATUS_SUCCESS;
 
 	if (!elems->supp_rates) {
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+			       MSG_DEBUG,
 			       "No supported rates element in AssocReq");
 		return WLAN_STATUS_UNSPECIFIED_FAILURE;
 	}
 
 	if (elems->supp_rates_len + elems->ext_supp_rates_len >
 	    sizeof(sta->supported_rates)) {
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+			       MSG_DEBUG,
 			       "Invalid supported rates element length %d+%d",
 			       elems->supp_rates_len,
 			       elems->ext_supp_rates_len);
@@ -3997,7 +3997,7 @@ static u16 owe_process_assoc_req(struct hostapd_data *hapd,
 		wpa_printf(MSG_DEBUG, "OWE: Invalid peer DH public key");
 		return WLAN_STATUS_UNSPECIFIED_FAILURE;
 	}
-	wpa_hexdump_buf_key(MSG_DEBUG, "OWE: DH shared secret", secret);
+	wpa_hexdump_buf_key("OWE: DH shared secret", secret);
 
 	/* prk = HKDF-extract(C | A | group, z) */
 
@@ -4058,7 +4058,7 @@ static u16 owe_process_assoc_req(struct hostapd_data *hapd,
 	if (res < 0)
 		return WLAN_STATUS_UNSPECIFIED_FAILURE;
 
-	wpa_hexdump_key(MSG_DEBUG, "OWE: prk", prk, hash_len);
+	wpa_hexdump_key("OWE: prk", prk, hash_len);
 
 	/* PMK = HKDF-expand(prk, "OWE Key Generation", n) */
 
@@ -4086,8 +4086,8 @@ static u16 owe_process_assoc_req(struct hostapd_data *hapd,
 	}
 	sta->owe_pmk_len = hash_len;
 
-	wpa_hexdump_key(MSG_DEBUG, "OWE: PMK", sta->owe_pmk, sta->owe_pmk_len);
-	wpa_hexdump(MSG_DEBUG, "OWE: PMKID", pmkid, PMKID_LEN);
+	wpa_hexdump_key("OWE: PMK", sta->owe_pmk, sta->owe_pmk_len);
+	wpa_hexdump("OWE: PMKID", pmkid, PMKID_LEN);
 	wpa_auth_pmksa_add2(hapd->wpa_auth, sta->addr, sta->owe_pmk,
 			    sta->owe_pmk_len, pmkid, 0, WPA_KEY_MGMT_OWE,
 			    NULL, ap_sta_is_mld(hapd, sta));
@@ -4115,7 +4115,7 @@ u16 owe_validate_request(struct hostapd_data *hapd, const u8 *peer,
 	if (res) {
 		wpa_printf(MSG_DEBUG, "Failed to parse RSNE from " MACSTR
 			   " (res=%d)", MAC2STR(peer), res);
-		wpa_hexdump(MSG_DEBUG, "RSNE", rsn_ie, rsn_ie_len);
+		wpa_hexdump("RSNE", rsn_ie, rsn_ie_len);
 		return wpa_res_to_status_code(res);
 	}
 	if (!(data.key_mgmt & WPA_KEY_MGMT_OWE)) {
@@ -4342,8 +4342,8 @@ static int __check_assoc_ies(struct hostapd_data *hapd, struct sta_info *sta,
 		return resp;
 	if (hapd->iconf->ieee80211n && hapd->iconf->require_ht &&
 	    !(sta->flags & WLAN_STA_HT)) {
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_INFO, "Station does not support "
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+			       MSG_INFO, "Station does not support "
 			       "mandatory HT PHY - reject association");
 		return WLAN_STATUS_ASSOC_DENIED_NO_HT;
 	}
@@ -4361,8 +4361,8 @@ static int __check_assoc_ies(struct hostapd_data *hapd, struct sta_info *sta,
 
 	if (hapd->iconf->ieee80211ac && hapd->iconf->require_vht &&
 	    !(sta->flags & WLAN_STA_VHT)) {
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_INFO, "Station does not support "
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+			       MSG_INFO, "Station does not support "
 			       "mandatory VHT PHY - reject association");
 		return WLAN_STATUS_ASSOC_DENIED_NO_VHT;
 	}
@@ -4383,18 +4383,18 @@ static int __check_assoc_ies(struct hostapd_data *hapd, struct sta_info *sta,
 			return resp;
 
 		if (hapd->iconf->require_he && !(sta->flags & WLAN_STA_HE)) {
-			hostapd_logger(hapd, sta->addr,
+			hostapd_logger(hapd, ap_sta_get_addr(sta),
 				       HOSTAPD_MODULE_IEEE80211,
-				       HOSTAPD_LEVEL_INFO,
+				       MSG_INFO,
 				       "Station does not support mandatory HE PHY - reject association");
 			return WLAN_STATUS_DENIED_HE_NOT_SUPPORTED;
 		}
 
 		if (is_6ghz_op_class(hapd->iconf->op_class)) {
 			if (!(sta->flags & WLAN_STA_HE)) {
-				hostapd_logger(hapd, sta->addr,
+				hostapd_logger(hapd, ap_sta_get_addr(sta),
 					       HOSTAPD_MODULE_IEEE80211,
-					       HOSTAPD_LEVEL_INFO,
+					       MSG_INFO,
 					       "Station does not support mandatory HE PHY - reject association");
 				return WLAN_STATUS_DENIED_HE_NOT_SUPPORTED;
 			}
@@ -4484,8 +4484,8 @@ static int __check_assoc_ies(struct hostapd_data *hapd, struct sta_info *sta,
 	} else
 #endif /* CONFIG_WPS */
 	if (hapd->conf->wpa && wpa_ie == NULL) {
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_INFO,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+			       MSG_INFO,
 			       "No WPA/RSN IE in association request");
 		return WLAN_STATUS_INVALID_IE;
 	}
@@ -4663,9 +4663,9 @@ static int __check_assoc_ies(struct hostapd_data *hapd, struct sta_info *sta,
 
 		if ((sta->flags & (WLAN_STA_HT | WLAN_STA_VHT)) &&
 		    wpa_auth_get_pairwise(sta->wpa_sm) == WPA_CIPHER_TKIP) {
-			hostapd_logger(hapd, sta->addr,
+			hostapd_logger(hapd, ap_sta_get_addr(sta),
 				       HOSTAPD_MODULE_IEEE80211,
-				       HOSTAPD_LEVEL_INFO,
+				       MSG_INFO,
 				       "Station tried to use TKIP with HT "
 				       "association");
 			return WLAN_STATUS_CIPHER_REJECTED_PER_POLICY;
@@ -4822,8 +4822,8 @@ static int check_assoc_ies(struct hostapd_data *hapd, struct sta_info *sta,
 	struct ieee802_11_elems elems;
 
 	if (ieee802_11_parse_elems(ies, ies_len, &elems, 1) == ParseFailed) {
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_INFO,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+			       MSG_INFO,
 			       "Station sent an invalid association request");
 		return WLAN_STATUS_UNSPECIFIED_FAILURE;
 	}
@@ -5248,8 +5248,8 @@ static int add_associated_sta(struct hostapd_data *hapd,
 			    sta->flags | WLAN_STA_ASSOC, sta->qosinfo,
 			    sta->vht_opmode, sta->p2p_ie ? 1 : 0,
 			    set, mld_link_addr, mld_link_sta, eml_cap)) {
-		hostapd_logger(hapd, sta->addr,
-			       HOSTAPD_MODULE_IEEE80211, HOSTAPD_LEVEL_NOTICE,
+		hostapd_logger(hapd, ap_sta_get_addr(sta),
+			       HOSTAPD_MODULE_IEEE80211, MSG_INFO,
 			       "Could not %s STA to kernel driver",
 			       set ? "set" : "add");
 
@@ -5896,7 +5896,7 @@ static void handle_assoc(struct hostapd_data *hapd,
 			if (!sta) {
 				hostapd_logger(hapd, mgmt->sa,
 					       HOSTAPD_MODULE_IEEE80211,
-					       HOSTAPD_LEVEL_INFO,
+					       MSG_INFO,
 					       "Failed to add STA");
 				resp = WLAN_STATUS_AP_UNABLE_TO_HANDLE_NEW_STA;
 				goto fail;
@@ -5909,9 +5909,9 @@ static void handle_assoc(struct hostapd_data *hapd,
 				goto fail;
 			}
 
-			hostapd_logger(hapd, sta->addr,
+			hostapd_logger(hapd, ap_sta_get_addr(sta),
 				       HOSTAPD_MODULE_IEEE80211,
-				       HOSTAPD_LEVEL_DEBUG,
+				       MSG_DEBUG,
 				       "Skip authentication for DMG/IEEE 802.11ad");
 			sta->flags |= WLAN_STA_AUTH;
 			wpa_auth_sm_event(sta->wpa_sm, WPA_AUTH);
@@ -5919,7 +5919,7 @@ static void handle_assoc(struct hostapd_data *hapd,
 		} else {
 			hostapd_logger(hapd, mgmt->sa,
 				       HOSTAPD_MODULE_IEEE80211,
-				       HOSTAPD_LEVEL_INFO,
+				       MSG_INFO,
 				       "Station tried to associate before authentication (aid=%d flags=0x%x)",
 				       sta ? sta->aid : -1,
 				       sta ? sta->flags : 0);
@@ -5934,8 +5934,8 @@ static void handle_assoc(struct hostapd_data *hapd,
 	    sta->last_seq_ctrl == seq_ctrl &&
 	    sta->last_subtype == (reassoc ? WLAN_FC_STYPE_REASSOC_REQ :
 				  WLAN_FC_STYPE_ASSOC_REQ)) {
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG,
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+			       MSG_DEBUG,
 			       "Drop repeated association frame seq_ctrl=0x%x",
 			       seq_ctrl);
 		return;
@@ -5951,7 +5951,7 @@ static void handle_assoc(struct hostapd_data *hapd,
 
 	if (listen_interval > hapd->conf->max_listen_interval) {
 		hostapd_logger(hapd, mgmt->sa, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG,
+			       MSG_DEBUG,
 			       "Too large Listen Interval (%d)",
 			       listen_interval);
 		resp = WLAN_STATUS_ASSOC_DENIED_LISTEN_INT_TOO_LARGE;
@@ -6030,7 +6030,7 @@ static void handle_assoc(struct hostapd_data *hapd,
 
 	if (hostapd_get_aid(hapd, sta) < 0) {
 		hostapd_logger(hapd, mgmt->sa, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_INFO, "No room for more AIDs");
+			       MSG_INFO, "No room for more AIDs");
 		resp = WLAN_STATUS_AP_UNABLE_TO_HANDLE_NEW_STA;
 		goto fail;
 	}
@@ -6082,8 +6082,8 @@ static void handle_assoc(struct hostapd_data *hapd,
 	if (update_ht_state(hapd, sta) > 0)
 		set_beacon = true;
 
-	hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-		       HOSTAPD_LEVEL_DEBUG,
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+		       MSG_DEBUG,
 		       "association OK (aid %d)", sta->aid);
 	/* Station will be marked associated, after it acknowledges AssocResp
 	 */
@@ -6230,8 +6230,8 @@ static void hostapd_deauth_sta(struct hostapd_data *hapd,
 			WLAN_STA_ASSOC_REQ_OK);
 	hostapd_set_sta_flags(hapd, sta);
 	wpa_auth_sm_event(sta->wpa_sm, WPA_DEAUTH);
-	hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-		       HOSTAPD_LEVEL_DEBUG, "deauthenticated");
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+		       MSG_DEBUG, "deauthenticated");
 	mlme_deauthenticate_indication(
 		hapd, sta, le_to_host16(mgmt->u.deauth.reason_code));
 	sta->acct_terminate_cause = RADIUS_ACCT_TERMINATE_CAUSE_USER_REQUEST;
@@ -6253,8 +6253,8 @@ static void hostapd_disassoc_sta(struct hostapd_data *hapd,
 	sta->flags &= ~(WLAN_STA_ASSOC | WLAN_STA_ASSOC_REQ_OK);
 	hostapd_set_sta_flags(hapd, sta);
 	wpa_auth_sm_event(sta->wpa_sm, WPA_DISASSOC);
-	hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-		       HOSTAPD_LEVEL_INFO, "disassociated");
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+		       MSG_INFO, "disassociated");
 	sta->acct_terminate_cause = RADIUS_ACCT_TERMINATE_CAUSE_USER_REQUEST;
 	ieee802_1x_notify_port_enabled(sta->eapol_sm, 0);
 	/* Stop Accounting and IEEE 802.1X sessions, but leave the STA
@@ -6284,8 +6284,8 @@ static void hostapd_disassoc_sta(struct hostapd_data *hapd,
 	    hapd->iface->current_mode->mode == HOSTAPD_MODE_IEEE80211AD) {
 		sta->flags &= ~WLAN_STA_AUTH;
 		wpa_auth_sm_event(sta->wpa_sm, WPA_DEAUTH);
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG, "deauthenticated");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+			       MSG_DEBUG, "deauthenticated");
 		ap_free_sta(hapd, sta);
 	}
 }
@@ -6490,7 +6490,7 @@ static int handle_action(struct hostapd_data *hapd,
 
 	if (len < IEEE80211_HDRLEN + 2 + 1) {
 		hostapd_logger(hapd, mgmt->sa, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG,
+			       MSG_DEBUG,
 			       "handle_action - too short payload (len=%lu)",
 			       (unsigned long) len);
 		return 0;
@@ -6516,7 +6516,7 @@ static int handle_action(struct hostapd_data *hapd,
 	    !(mgmt->frame_control & host_to_le16(WLAN_FC_ISWEP)) &&
 	    robust_action_frame(mgmt->u.action.category)) {
 		hostapd_logger(hapd, mgmt->sa, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG,
+			       MSG_DEBUG,
 			       "Dropped unprotected Robust Action frame from "
 			       "an MFP STA");
 		return 0;
@@ -6530,9 +6530,9 @@ static int handle_action(struct hostapd_data *hapd,
 		    sta->last_seq_ctrl != WLAN_INVALID_MGMT_SEQ &&
 		    sta->last_seq_ctrl == seq_ctrl &&
 		    sta->last_subtype == WLAN_FC_STYPE_ACTION) {
-			hostapd_logger(hapd, sta->addr,
+			hostapd_logger(hapd, ap_sta_get_addr(sta),
 				       HOSTAPD_MODULE_IEEE80211,
-				       HOSTAPD_LEVEL_DEBUG,
+				       MSG_DEBUG,
 				       "Drop repeated action frame seq_ctrl=0x%x",
 				       seq_ctrl);
 			return 1;
@@ -6668,7 +6668,7 @@ static int handle_action(struct hostapd_data *hapd,
 	}
 
 	hostapd_logger(hapd, mgmt->sa, HOSTAPD_MODULE_IEEE80211,
-		       HOSTAPD_LEVEL_DEBUG,
+		       MSG_DEBUG,
 		       "handle_action - unknown action category %d or invalid "
 		       "frame",
 		       mgmt->u.action.category);
@@ -6805,7 +6805,7 @@ int ieee802_11_mgmt(struct hostapd_data *hapd, const u8 *buf, size_t len,
 #endif /* CONFIG_NAN_USD */
 	    !ether_addr_equal(mgmt->da, hapd->own_addr)) {
 		hostapd_logger(hapd, mgmt->sa, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG,
+			       MSG_DEBUG,
 			       "MGMT: DA=" MACSTR " not our address",
 			       MAC2STR(mgmt->da));
 		return 0;
@@ -6849,7 +6849,7 @@ int ieee802_11_mgmt(struct hostapd_data *hapd, const u8 *buf, size_t len,
 		break;
 	default:
 		hostapd_logger(hapd, mgmt->sa, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG,
+			       MSG_DEBUG,
 			       "unknown mgmt frame subtype %d", stype);
 		break;
 	}
@@ -6889,7 +6889,7 @@ static void handle_auth_cb(struct hostapd_data *hapd,
 
 	if (!ok) {
 		hostapd_logger(hapd, mgmt->da, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_NOTICE,
+			       MSG_INFO,
 			       "did not acknowledge authentication response");
 		goto fail;
 	}
@@ -6897,8 +6897,8 @@ static void handle_auth_cb(struct hostapd_data *hapd,
 	if (status_code == WLAN_STATUS_SUCCESS &&
 	    ((auth_alg == WLAN_AUTH_OPEN && auth_transaction == 2) ||
 	     (auth_alg == WLAN_AUTH_SHARED_KEY && auth_transaction == 4))) {
-		hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_INFO, "authenticated");
+		hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+			       MSG_INFO, "authenticated");
 		sta->flags |= WLAN_STA_AUTH;
 		if (sta->added_unassoc)
 			hostapd_set_sta_flags(hapd, sta);
@@ -6957,7 +6957,7 @@ static void ieee80211_ml_link_sta_assoc_cb(struct hostapd_data *hapd,
 
 	if (!ok) {
 		hostapd_logger(hapd, link->peer_addr, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG,
+			       MSG_DEBUG,
 			       "did not acknowledge association response");
 		sta->flags &= ~WLAN_STA_ASSOC_REQ_OK;
 
@@ -7071,7 +7071,7 @@ static void handle_assoc_cb(struct hostapd_data *hapd,
 
 	if (!ok) {
 		hostapd_logger(hapd, mgmt->da, HOSTAPD_MODULE_IEEE80211,
-			       HOSTAPD_LEVEL_DEBUG,
+			       MSG_DEBUG,
 			       "did not acknowledge association response");
 		sta->flags &= ~WLAN_STA_ASSOC_REQ_OK;
 		/* The STA is added only in case of SUCCESS */
@@ -7088,8 +7088,8 @@ static void handle_assoc_cb(struct hostapd_data *hapd,
 	 * new session id for the new session. */
 	accounting_sta_stop(hapd, sta);
 
-	hostapd_logger(hapd, sta->addr, HOSTAPD_MODULE_IEEE80211,
-		       HOSTAPD_LEVEL_INFO,
+	hostapd_logger(hapd, ap_sta_get_addr(sta), HOSTAPD_MODULE_IEEE80211,
+		       MSG_INFO,
 		       "associated (aid %d)",
 		       sta->aid);
 

@@ -146,7 +146,7 @@ TNC_Result TNC_IMC_ReceiveMessage(
 		   "IMC(hostap2) %s(imcID=%u, connectionID=%u, messageType=%u)",
 		   __func__, (unsigned) imcID, (unsigned) connectionID,
 		   (unsigned) messageType);
-	wpa_hexdump_ascii(MSG_INFO, "IMC(hostap2) message",
+	wpa_hexdump_ascii("IMC(hostap2) message",
 			  message, messageLength);
 
 	if (messageType == 1 && messageLength == 5 &&

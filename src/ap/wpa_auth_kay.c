@@ -371,7 +371,7 @@ static int ieee802_1x_auth_get_msk(struct hostapd_data *hapd,
 	}
 	wpa_printf(MSG_DEBUG, "MACsec: Successfully fetched key (len=%lu)",
 		   (unsigned long) keylen);
-	wpa_hexdump_key(MSG_DEBUG, "MSK: ", key, keylen);
+	wpa_hexdump_key("MSK: ", key, keylen);
 
 	if (keylen > *len)
 		keylen = *len;
@@ -418,8 +418,8 @@ void * ieee802_1x_notify_create_actor_hapd(struct hostapd_data *hapd,
 		goto fail;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "own_addr", hapd->own_addr, ETH_ALEN);
-	wpa_hexdump(MSG_DEBUG, "sta_addr", sta->addr, ETH_ALEN);
+	wpa_hexdump("own_addr", hapd->own_addr, ETH_ALEN);
+	wpa_hexdump("sta_addr", sta->addr, ETH_ALEN);
 
 	/* Derive CAK from MSK */
 	cak->len = DEFAULT_KEY_LEN;
@@ -428,7 +428,7 @@ void * ieee802_1x_notify_create_actor_hapd(struct hostapd_data *hapd,
 		wpa_printf(MSG_ERROR, "IEEE 802.1X: Deriving CAK failed");
 		goto fail;
 	}
-	wpa_hexdump_key(MSG_DEBUG, "Derived CAK", cak->key, cak->len);
+	wpa_hexdump_key("Derived CAK", cak->key, cak->len);
 
 	/* Derive CKN from MSK */
 	ckn->len = DEFAULT_CKN_LEN;
@@ -437,7 +437,7 @@ void * ieee802_1x_notify_create_actor_hapd(struct hostapd_data *hapd,
 		wpa_printf(MSG_ERROR, "IEEE 802.1X: Deriving CKN failed");
 		goto fail;
 	}
-	wpa_hexdump(MSG_DEBUG, "Derived CKN", ckn->name, ckn->len);
+	wpa_hexdump("Derived CKN", ckn->name, ckn->len);
 
 	res = ieee802_1x_kay_create_mka(hapd->kay, ckn, cak, 0, EAP_EXCHANGE,
 					true);

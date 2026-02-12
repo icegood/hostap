@@ -46,7 +46,7 @@ static struct wpabuf * read_msg(struct context *ctx)
 	}
 	wpabuf_put_data(msg, &ctx->data[ctx->data_offset], msg_len);
 	ctx->data_offset += msg_len;
-	wpa_hexdump_buf(MSG_DEBUG, "TEST: Read message from file", msg);
+	wpa_hexdump_buf("TEST: Read message from file", msg);
 
 	return msg;
 }
@@ -137,7 +137,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 	out = NULL;
 	if (!in)
 		goto fail;
-	wpa_hexdump_buf(MSG_DEBUG, "Client decrypted ApplData", in);
+	wpa_hexdump_buf("Client decrypted ApplData", in);
 
 	ret = 0;
 fail:

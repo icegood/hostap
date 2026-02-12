@@ -634,7 +634,7 @@ void p2p_rx_gas_comeback_req(struct p2p_data *p2p, const u8 *sa,
 	int more = 0;
 	unsigned int wait_time = 200;
 
-	wpa_hexdump(MSG_DEBUG, "P2P: RX GAS Comeback Request", data, len);
+	wpa_hexdump("P2P: RX GAS Comeback Request", data, len);
 	if (len < 1)
 		return;
 	dialog_token = *data;
@@ -711,7 +711,7 @@ void p2p_rx_gas_comeback_resp(struct p2p_data *p2p, const u8 *sa,
 	u16 comeback_delay;
 	u16 slen;
 
-	wpa_hexdump(MSG_DEBUG, "P2P: RX GAS Comeback Response", data, len);
+	wpa_hexdump("P2P: RX GAS Comeback Response", data, len);
 
 	if (p2p->state != P2P_SD_DURING_FIND || p2p->sd_peer == NULL ||
 	    !ether_addr_equal(sa, p2p->sd_peer->info.p2p_device_addr)) {

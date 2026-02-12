@@ -774,12 +774,12 @@ int main(int argc, char *argv[])
 	res_len = 8;
 	milenage_generate(t->opc, t->amf, t->k, sqn, _rand, buf, buf2, buf3,
 			  buf4, &res_len);
-	wpa_hexdump(MSG_DEBUG, "SQN", sqn, 6);
-	wpa_hexdump(MSG_DEBUG, "RAND", _rand, 16);
-	wpa_hexdump(MSG_DEBUG, "AUTN", buf, 16);
-	wpa_hexdump(MSG_DEBUG, "IK", buf2, 16);
-	wpa_hexdump(MSG_DEBUG, "CK", buf3, 16);
-	wpa_hexdump(MSG_DEBUG, "RES", buf4, res_len);
+	wpa_hexdump("SQN", sqn, 6);
+	wpa_hexdump("RAND", _rand, 16);
+	wpa_hexdump("AUTN", buf, 16);
+	wpa_hexdump("IK", buf2, 16);
+	wpa_hexdump("CK", buf3, 16);
+	wpa_hexdump("RES", buf4, res_len);
 
 	printf("GSM-Milenage test sets\n");
 	for (i = 0; i < NUM_GSM_TESTS; i++) {

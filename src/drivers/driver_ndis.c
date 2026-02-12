@@ -533,7 +533,7 @@ static int ndis_set_oid(struct wpa_driver_ndis_data *drv, unsigned int oid,
 	char txt[50];
 
 	os_snprintf(txt, sizeof(txt), "NDIS: Set OID %08x", oid);
-	wpa_hexdump_key(MSG_MSGDUMP, txt, (const u8 *) data, len);
+	wpa_hexdump_key(txt, (const u8 *) data, len);
 
 	buflen = sizeof(*o) + len;
 	reallen = buflen - sizeof(o->Data);
@@ -561,7 +561,7 @@ static int ndis_set_oid(struct wpa_driver_ndis_data *drv, unsigned int oid,
 	char txt[50];
 
 	os_snprintf(txt, sizeof(txt), "NDIS: Set OID %08x", oid);
-	wpa_hexdump_key(MSG_MSGDUMP, txt, (const u8 *) data, len);
+	wpa_hexdump_key(txt, (const u8 *) data, len);
 
 	buf = os_zalloc(sizeof(*o) + len);
 	if (buf == NULL)
@@ -953,7 +953,7 @@ static int wpa_driver_ndis_add_wep(struct wpa_driver_ndis_data *drv,
 	wep->KeyLength = key_len;
 	os_memcpy(wep->KeyMaterial, key, key_len);
 
-	wpa_hexdump_key(MSG_MSGDUMP, "NDIS: OID_802_11_ADD_WEP",
+	wpa_hexdump_key("NDIS: OID_802_11_ADD_WEP",
 			(u8 *) wep, len);
 	res = ndis_set_oid(drv, OID_802_11_ADD_WEP, (char *) wep, len);
 
@@ -1024,7 +1024,7 @@ static int wpa_driver_ndis_set_key(const char *ifname, void *priv,
 		os_memcpy(nkey->KeyMaterial, key, key_len);
 	}
 
-	wpa_hexdump_key(MSG_MSGDUMP, "NDIS: OID_802_11_ADD_KEY",
+	wpa_hexdump_key("NDIS: OID_802_11_ADD_KEY",
 			(u8 *) nkey, len);
 	res = ndis_set_oid(drv, OID_802_11_ADD_KEY, (char *) nkey, len);
 	os_free(nkey);
@@ -1228,7 +1228,7 @@ static int wpa_driver_ndis_set_pmkid(struct wpa_driver_ndis_data *drv)
 		os_memcpy(&p->BSSIDInfo[i].PMKID, entry->pmkid, 16);
 		entry = entry->next;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "NDIS: OID_802_11_PMKID", (u8 *) p, len);
+	wpa_hexdump("NDIS: OID_802_11_PMKID", (u8 *) p, len);
 	ret = ndis_set_oid(drv, OID_802_11_PMKID, (char *) p, len);
 	os_free(p);
 	return ret;
@@ -1341,7 +1341,7 @@ static int wpa_driver_ndis_flush_pmkid(void *priv)
 	os_memset(&p, 0, sizeof(p));
 	p.Length = 8;
 	p.BSSIDInfoCount = 0;
-	wpa_hexdump(MSG_MSGDUMP, "NDIS: OID_802_11_PMKID (flush)",
+	wpa_hexdump("NDIS: OID_802_11_PMKID (flush)",
 		    (u8 *) &p, 8);
 	ret = ndis_set_oid(drv, OID_802_11_PMKID, (char *) &p, 8);
 
@@ -1388,7 +1388,7 @@ static int wpa_driver_ndis_get_associnfo(struct wpa_driver_ndis_data *drv)
 			len = sizeof(buf);
 		}
 	}
-	wpa_hexdump(MSG_MSGDUMP, "NDIS: association information",
+	wpa_hexdump("NDIS: association information",
 		    (u8 *) buf, len);
 	if (len < sizeof(*ai)) {
 		wpa_printf(MSG_DEBUG, "NDIS: too short association "
@@ -1409,9 +1409,9 @@ static int wpa_driver_ndis_get_associnfo(struct wpa_driver_ndis_data *drv)
 		return -1;
 	}
 
-	wpa_hexdump(MSG_MSGDUMP, "NDIS: Request IEs",
+	wpa_hexdump("NDIS: Request IEs",
 		    (u8 *) buf + ai->OffsetRequestIEs, ai->RequestIELength);
-	wpa_hexdump(MSG_MSGDUMP, "NDIS: Response IEs",
+	wpa_hexdump("NDIS: Response IEs",
 		    (u8 *) buf + ai->OffsetResponseIEs, ai->ResponseIELength);
 
 	os_memset(&data, 0, sizeof(data));
@@ -1444,7 +1444,7 @@ static int wpa_driver_ndis_get_associnfo(struct wpa_driver_ndis_data *drv)
 				sizeof(NDIS_802_11_FIXED_IEs);
 			data.assoc_info.beacon_ies_len =
 				bss->IELength - sizeof(NDIS_802_11_FIXED_IEs);
-			wpa_hexdump(MSG_MSGDUMP, "NDIS: Beacon IEs",
+			wpa_hexdump("NDIS: Beacon IEs",
 				    data.assoc_info.beacon_ies,
 				    data.assoc_info.beacon_ies_len);
 			break;
@@ -1624,7 +1624,7 @@ void wpa_driver_ndis_event_media_specific(struct wpa_driver_ndis_data *drv,
 	if (data == NULL || data_len < sizeof(*status))
 		return;
 
-	wpa_hexdump(MSG_DEBUG, "NDIS: Media Specific Indication",
+	wpa_hexdump("NDIS: Media Specific Indication",
 		    data, data_len);
 
 	status = (NDIS_802_11_STATUS_INDICATION *) data;
@@ -1772,7 +1772,7 @@ static void wpa_driver_ndis_get_capability(struct wpa_driver_ndis_data *drv)
 		return;
 	}
 
-	wpa_hexdump(MSG_MSGDUMP, "OID_802_11_CAPABILITY", (u8 *) buf, len);
+	wpa_hexdump("OID_802_11_CAPABILITY", (u8 *) buf, len);
 	c = (NDIS_802_11_CAPABILITY *) buf;
 	if (len < sizeof(*c) || c->Version != 2) {
 		wpa_printf(MSG_DEBUG, "NDIS: unsupported "
@@ -2389,7 +2389,7 @@ static int wpa_driver_ndis_rebind_adapter(struct wpa_driver_ndis_data *drv)
 	{
 		wpa_printf(MSG_DEBUG, "NDIS: IOCTL_NDIS_REBIND_ADAPTER "
 			   "failed: 0x%x", (int) GetLastError());
-		wpa_hexdump_ascii(MSG_DEBUG, "NDIS: rebind multi_sz",
+		wpa_hexdump_ascii("NDIS: rebind multi_sz",
 				  (u8 *) multi, len * sizeof(TCHAR));
 		CloseHandle(ndis);
 		return -1;
@@ -2610,7 +2610,7 @@ static int wpa_driver_ndis_set_wzc(struct wpa_driver_ndis_data *drv,
 	if (intf.dwCtlFlags == -1) {
 		wpa_printf(MSG_DEBUG, "NDIS: Looks like wzcsapi has changed "
 			   "again - could not disable WZC");
-		wpa_hexdump(MSG_MSGDUMP, "NDIS: intf",
+		wpa_hexdump("NDIS: intf",
 			    (u8 *) &intf, sizeof(intf));
 		goto fail;
 	}
@@ -2758,7 +2758,7 @@ static int wpa_driver_ndis_adapter_open(struct wpa_driver_ndis_data *drv)
 			     NULL)) {
 		wpa_printf(MSG_ERROR, "NDIS: IOCTL_NDISUIO_OPEN_DEVICE "
 			   "failed: %d", (int) GetLastError());
-		wpa_hexdump_ascii(MSG_DEBUG, "NDIS: ifname",
+		wpa_hexdump_ascii("NDIS: ifname",
 				  (const u8 *) ifname, len * sizeof(WCHAR));
 		CloseHandle(drv->ndisuio);
 		drv->ndisuio = INVALID_HANDLE_VALUE;

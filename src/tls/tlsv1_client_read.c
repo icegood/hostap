@@ -43,7 +43,7 @@ static int tls_process_server_hello_extensions(struct tlsv1_client *conn,
 {
 	const u8 *end = pos + len;
 
-	wpa_hexdump(MSG_MSGDUMP, "TLSv1: ServerHello extensions",
+	wpa_hexdump("TLSv1: ServerHello extensions",
 		    pos, len);
 	while (pos < end) {
 		u16 ext, elen;
@@ -65,7 +65,7 @@ static int tls_process_server_hello_extensions(struct tlsv1_client *conn,
 
 		wpa_printf(MSG_DEBUG, "TLSv1: ServerHello ExtensionType %u",
 			   ext);
-		wpa_hexdump(MSG_DEBUG, "TLSv1: ServerHello extension data",
+		wpa_hexdump("TLSv1: ServerHello extension data",
 			    pos, elen);
 
 		pos += elen;
@@ -117,7 +117,7 @@ static int tls_process_server_hello(struct tlsv1_client *conn, u8 ct,
 
 	/* body - ServerHello */
 
-	wpa_hexdump(MSG_MSGDUMP, "TLSv1: ServerHello", pos, len);
+	wpa_hexdump("TLSv1: ServerHello", pos, len);
 	end = pos + len;
 
 	/* ProtocolVersion server_version */
@@ -144,7 +144,7 @@ static int tls_process_server_hello(struct tlsv1_client *conn, u8 ct,
 
 	os_memcpy(conn->server_random, pos, TLS_RANDOM_LEN);
 	pos += TLS_RANDOM_LEN;
-	wpa_hexdump(MSG_MSGDUMP, "TLSv1: server_random",
+	wpa_hexdump("TLSv1: server_random",
 		    conn->server_random, TLS_RANDOM_LEN);
 
 	/* SessionID session_id */
@@ -163,7 +163,7 @@ static int tls_process_server_hello(struct tlsv1_client *conn, u8 ct,
 		os_memcpy(conn->session_id, pos, conn->session_id_len);
 		pos += conn->session_id_len;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "TLSv1: session_id",
+	wpa_hexdump("TLSv1: session_id",
 		    conn->session_id, conn->session_id_len);
 
 	/* CipherSuite cipher_suite */
@@ -232,7 +232,7 @@ static int tls_process_server_hello(struct tlsv1_client *conn, u8 ct,
 	}
 
 	if (end != pos) {
-		wpa_hexdump(MSG_DEBUG, "TLSv1: Unexpected extra data in the "
+		wpa_hexdump("TLSv1: Unexpected extra data in the "
 			    "end of ServerHello", pos, end - pos);
 		goto decode_error;
 	}
@@ -520,7 +520,7 @@ static int tls_process_certificate(struct tlsv1_client *conn, u8 ct,
 			      SHA256_MAC_LEN) != 0) {
 			wpa_printf(MSG_DEBUG,
 				   "TLSv1: Server certificate hash mismatch");
-			wpa_hexdump(MSG_MSGDUMP, "TLSv1: SHA256 hash",
+			wpa_hexdump("TLSv1: SHA256 hash",
 				    hash, SHA256_MAC_LEN);
 			if (conn->event_cb) {
 				union tls_event_data ev;
@@ -689,7 +689,7 @@ static int tlsv1_process_diffie_hellman(struct tlsv1_client *conn,
 	if (bits < 768) {
 		wpa_printf(MSG_INFO, "TLSv1: Reject under 768-bit DH prime (insecure; only %u bits)",
 			   bits);
-		wpa_hexdump(MSG_DEBUG, "TLSv1: Rejected DH prime",
+		wpa_hexdump("TLSv1: Rejected DH prime",
 			    pos, conn->dh_p_len);
 		goto fail;
 	}
@@ -697,7 +697,7 @@ static int tlsv1_process_diffie_hellman(struct tlsv1_client *conn,
 	if (conn->dh_p == NULL)
 		goto fail;
 	pos += conn->dh_p_len;
-	wpa_hexdump(MSG_DEBUG, "TLSv1: DH p (prime)",
+	wpa_hexdump("TLSv1: DH p (prime)",
 		    conn->dh_p, conn->dh_p_len);
 
 	if (end - pos < 3)
@@ -711,7 +711,7 @@ static int tlsv1_process_diffie_hellman(struct tlsv1_client *conn,
 	if (conn->dh_g == NULL)
 		goto fail;
 	pos += conn->dh_g_len;
-	wpa_hexdump(MSG_DEBUG, "TLSv1: DH g (generator)",
+	wpa_hexdump("TLSv1: DH g (generator)",
 		    conn->dh_g, conn->dh_g_len);
 	if (conn->dh_g_len == 1 && conn->dh_g[0] < 2)
 		goto fail;
@@ -727,7 +727,7 @@ static int tlsv1_process_diffie_hellman(struct tlsv1_client *conn,
 	if (conn->dh_ys == NULL)
 		goto fail;
 	pos += conn->dh_ys_len;
-	wpa_hexdump(MSG_DEBUG, "TLSv1: DH Ys (server's public value)",
+	wpa_hexdump("TLSv1: DH Ys (server's public value)",
 		    conn->dh_ys, conn->dh_ys_len);
 	server_params_end = pos;
 
@@ -777,7 +777,7 @@ static int tlsv1_process_diffie_hellman(struct tlsv1_client *conn,
 
 		if (hlen < 0)
 			goto fail;
-		wpa_hexdump(MSG_MSGDUMP, "TLSv1: ServerKeyExchange hash",
+		wpa_hexdump("TLSv1: ServerKeyExchange hash",
 			    hash, hlen);
 
 		if (tls_verify_signature(conn->rl.tls_version,
@@ -1091,7 +1091,7 @@ static int tls_process_server_key_exchange(struct tlsv1_client *conn, u8 ct,
 		return -1;
 	}
 
-	wpa_hexdump(MSG_DEBUG, "TLSv1: ServerKeyExchange", pos, len);
+	wpa_hexdump("TLSv1: ServerKeyExchange", pos, len);
 	suite = tls_get_cipher_suite(conn->rl.cipher_suite);
 	if (suite && (suite->key_exchange == TLS_KEY_X_DH_anon ||
 		      suite->key_exchange == TLS_KEY_X_DHE_RSA)) {
@@ -1375,7 +1375,7 @@ static int tls_process_server_finished(struct tlsv1_client *conn, u8 ct,
 			  TLS_ALERT_DECODE_ERROR);
 		return -1;
 	}
-	wpa_hexdump(MSG_MSGDUMP, "TLSv1: verify_data in Finished",
+	wpa_hexdump("TLSv1: verify_data in Finished",
 		    pos, TLS_VERIFY_DATA_LEN);
 
 #ifdef CONFIG_TLSV12
@@ -1429,7 +1429,7 @@ static int tls_process_server_finished(struct tlsv1_client *conn, u8 ct,
 			  TLS_ALERT_DECRYPT_ERROR);
 		return -1;
 	}
-	wpa_hexdump_key(MSG_DEBUG, "TLSv1: verify_data (server)",
+	wpa_hexdump_key("TLSv1: verify_data (server)",
 			verify_data, TLS_VERIFY_DATA_LEN);
 
 	if (os_memcmp_const(pos, verify_data, TLS_VERIFY_DATA_LEN) != 0) {
@@ -1468,7 +1468,7 @@ static int tls_process_application_data(struct tlsv1_client *conn, u8 ct,
 	pos = in_data;
 	left = *in_len;
 
-	wpa_hexdump(MSG_DEBUG, "TLSv1: Application Data included in Handshake",
+	wpa_hexdump("TLSv1: Application Data included in Handshake",
 		    pos, left);
 
 	*out_data = os_malloc(left);
