@@ -455,6 +455,9 @@ int wpa_driver_nl80211_scan(struct i802_bss *bss,
 			}
 #endif /* CONFIG_IEEE80211BE */
 
+			if (ret == -EBUSY)
+				goto fail;
+
 			/*
 			 * mac80211 does not allow scan requests in AP mode, so
 			 * try to do this in station mode.
