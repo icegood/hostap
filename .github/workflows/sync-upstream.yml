@@ -1,0 +1,36 @@
+name: Sync from w1.fi hostap
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mirror upstream branches and tags
+        env:
+          UPSTREAM: https://git.w1.fi/hostap.git
+          ORIGIN: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+        run: |
+          set -eu
+          git init -q mirror && cd mirror
+          git fetch -q --no-tags "$UPSTREAM" '+refs/heads/*:refs/upstream/*' '+refs/tags/*:refs/tags/*'
+          # Only upstream branch names are touched; own branches (openwrt_*, sync) are left alone.
+          # No force: if an upstream branch was rewritten, the push fails and the run shows it.
+          refspecs=""
+          for r in $(git for-each-ref --format='%(refname)' refs/upstream/); do
+            b=${r#refs/upstream/}
+            [ "$b" = sync ] && continue
+            refspecs="$refspecs $r:refs/heads/$b"
+          done
+          git push "$ORIGIN" $refspecs
+          git push "$ORIGIN" --tags
